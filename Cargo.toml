@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/bc-core",
+    "crates/bc-bevy",
+    "crates/bc-arena",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"

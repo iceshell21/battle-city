@@ -1,0 +1,9 @@
+[package]
+name = "bc-arena"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bc-core = { version = "0.1.0", path = "../bc-core" }
+thiserror = "2.0.21"
+tracing = "0.1.45"

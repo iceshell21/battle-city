@@ -1,0 +1,10 @@
+[package]
+name = "bc-bevy"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "battle-city"
+path = "src/main.rs"
+
+[dependencies]
