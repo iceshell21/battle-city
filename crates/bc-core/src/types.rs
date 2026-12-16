@@ -209,7 +209,13 @@ pub enum LoadError {
     BotDescriptor(String),
     /// The map contains an unknown token.
     #[error("unknown map token: {0}")]
-    MapItem(char),
+    MapItem(String),
+    /// A map row is missing or shorter than the field.
+    #[error("invalid map row {0}")]
+    MapRow(usize),
+    /// A brick hex string is invalid.
+    #[error("invalid brick hex: {0}")]
+    BrickHex(String),
     /// The map does not contain exactly one eagle.
     #[error("expected exactly one eagle, found {0}")]
     EagleCount(usize),

@@ -6,6 +6,8 @@
 
 pub mod constants;
 pub mod game_loop;
+pub mod map;
+pub mod physics;
 pub mod rng;
 pub mod types;
 pub mod values;
