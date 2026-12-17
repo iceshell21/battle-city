@@ -1,0 +1,178 @@
+//! Power-up blinking, valid spawn positions and quadrant occupancy.
+
+use crate::constants::{frame, BLOCK_SIZE, FIELD_BLOCK_SIZE};
+use crate::entities::PowerUp;
+use crate::map::TerrainMap;
+use crate::physics::geometry::test_collide;
+use crate::physics::movement::CollisionSource;
+use crate::physics::rect::Rect;
+use crate::types::Point;
+
+/// Blink period of a power-up in milliseconds (8 ticks).
+pub const BLINK_PERIOD: f64 = frame(8);
+
+/// Advances blinking and stably removes dead power-ups.
+///
+/// A single subtraction per update is used, so a delta larger than one
+/// period loses the extra phase instead of toggling several times.
+pub fn update_power_ups(power_ups: &mut Vec<PowerUp>, delta: f64) {
+    for power_up in power_ups.iter_mut() {
+        power_up.blink_timer += delta;
+        if power_up.blink_timer >= BLINK_PERIOD {
+            power_up.blink_timer -= BLINK_PERIOD;
+            power_up.visible = !power_up.visible;
+        }
+    }
+    let mut write = 0;
+    for read in 0..power_ups.len() {
+        if !power_ups[read].dead {
+            if read != write {
+                power_ups.swap(read, write);
+            }
+            write += 1;
+        }
+    }
+    power_ups.truncate(write);
+}
+
+/// Number of blocked 4x4 quadrants of a power-up's centered 8x8 area.
+///
+/// A quadrant is blocked by any brick or steel index in its range, by river
+/// collision at threshold 0, or by the eagle rectangle at threshold 0.
+pub fn quadrant_collisions(terrain: &TerrainMap, x: f64, y: f64) -> usize {
+    let quadrants = [
+        Rect::new(x + 4.0, y + 4.0, 4.0, 4.0),
+        Rect::new(x + 8.0, y + 4.0, 4.0, 4.0),
+        Rect::new(x + 4.0, y + 8.0, 4.0, 4.0),
+        Rect::new(x + 8.0, y + 8.0, 4.0, 4.0),
+    ];
+    let eagle = terrain.eagle_rect();
+    quadrants
+        .iter()
+        .filter(|&&quadrant| {
+            !terrain.brick_indices_in(quadrant).is_empty()
+                || !terrain.steel_indices_in(quadrant).is_empty()
+                || terrain.collide_river(quadrant, 0.0)
+                || eagle.is_some_and(|eagle_rect| test_collide(eagle_rect, quadrant, 0.0))
+        })
+        .count()
+}
+
+/// All 8 px-aligned positions where a power-up would touch 1..=3 blocked
+/// quadrants, in row-major order.
+pub fn valid_power_up_positions(terrain: &TerrainMap) -> Vec<Point> {
+    let max = (FIELD_BLOCK_SIZE - 1) as f64 * BLOCK_SIZE;
+    let step = BLOCK_SIZE / 2.0;
+    let mut positions = Vec::new();
+    let mut y = 0.0;
+    while y < max {
+        let mut x = 0.0;
+        while x < max {
+            let blocked = quadrant_collisions(terrain, x, y);
+            if (1..=3).contains(&blocked) {
+                positions.push(Point { x, y });
+            }
+            x += step;
+        }
+        y += step;
+    }
+    tracing::debug!(
+        count = positions.len(),
+        "valid power-up positions collected"
+    );
+    positions
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::types::PowerUpName;
+
+    fn power_up(id: u64, dead: bool) -> PowerUp {
+        let mut power_up = PowerUp::new(id, PowerUpName::Star, 32.0, 32.0);
+        power_up.dead = dead;
+        power_up
+    }
+
+    #[test]
+    fn test_blinks_once_per_period() {
+        let mut power_ups = vec![power_up(1, false)];
+        update_power_ups(&mut power_ups, BLINK_PERIOD - 1.0);
+        assert!(power_ups[0].visible);
+        update_power_ups(&mut power_ups, 1.0);
+        assert!(!power_ups[0].visible);
+        assert_eq!(power_ups[0].blink_timer, 0.0);
+    }
+
+    #[test]
+    fn test_large_delta_loses_phase() {
+        let mut power_ups = vec![power_up(1, false)];
+        update_power_ups(&mut power_ups, BLINK_PERIOD * 2.0);
+        assert!(!power_ups[0].visible);
+        assert_eq!(power_ups[0].blink_timer, BLINK_PERIOD);
+    }
+
+    #[test]
+    fn test_removes_dead_powerups() {
+        let mut power_ups = vec![power_up(1, false), power_up(2, true), power_up(3, false)];
+        update_power_ups(&mut power_ups, 0.0);
+        let ids: Vec<u64> = power_ups.iter().map(|power_up| power_up.id).collect();
+        assert_eq!(ids, vec![1, 3]);
+    }
+
+    #[test]
+    fn test_quadrant_counts() {
+        let mut terrain = TerrainMap::new();
+        assert_eq!(quadrant_collisions(&terrain, 0.0, 0.0), 0);
+
+        terrain.set_brick(1, 1, true);
+        assert_eq!(quadrant_collisions(&terrain, 0.0, 0.0), 1);
+
+        let mut full = TerrainMap::new();
+        for row in 0..4 {
+            for col in 0..4 {
+                full.set_brick(row, col, true);
+            }
+        }
+        assert_eq!(quadrant_collisions(&full, 0.0, 0.0), 4);
+    }
+
+    #[test]
+    fn test_quadrants_count_river_and_eagle() {
+        let mut terrain = TerrainMap::new();
+        terrain.set_river(0, 0, true);
+        assert_eq!(quadrant_collisions(&terrain, 0.0, 0.0), 4);
+
+        let mut terrain = TerrainMap::new();
+        terrain.set_eagle(Some(Point { x: 0.0, y: 0.0 }));
+        assert_eq!(quadrant_collisions(&terrain, 0.0, 0.0), 4);
+    }
+
+    #[test]
+    fn test_valid_positions_are_aligned_and_in_range() {
+        let mut terrain = TerrainMap::new();
+        terrain.set_brick(1, 1, true);
+        let positions = valid_power_up_positions(&terrain);
+        assert!(!positions.is_empty());
+        for position in &positions {
+            assert_eq!(position.x % 8.0, 0.0);
+            assert_eq!(position.y % 8.0, 0.0);
+            assert!(position.x < 192.0);
+            assert!(position.y < 192.0);
+        }
+    }
+
+    #[test]
+    fn test_valid_positions_are_row_major() {
+        let mut terrain = TerrainMap::new();
+        terrain.set_brick(1, 1, true);
+        let positions = valid_power_up_positions(&terrain);
+        let sorted: Vec<(f64, f64)> = {
+            let mut keys: Vec<(f64, f64)> = positions.iter().map(|p| (p.y, p.x)).collect();
+            keys.sort_by(|a, b| a.partial_cmp(b).expect("finite coordinates"));
+            keys
+        };
+        let actual: Vec<(f64, f64)> = positions.iter().map(|p| (p.y, p.x)).collect();
+        assert_eq!(actual, sorted);
+    }
+}
