@@ -2,12 +2,16 @@
 
 pub mod bullet;
 pub mod explosion;
+pub mod flicker;
 pub mod powerup;
+pub mod score_popup;
 pub mod tank;
 
 pub use bullet::{Bullet, BulletInit};
 pub use explosion::{Explosion, ExplosionKind};
+pub use flicker::{Flicker, FlickerShape};
 pub use powerup::PowerUp;
+pub use score_popup::ScorePopup;
 pub use tank::Tank;
 
 /// Deterministic monotonic identifier source.

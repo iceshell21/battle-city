@@ -153,4 +153,22 @@ mod tests {
         assert_eq!(explosion.total_duration(), BIG_EXPLOSION_DURATION);
         assert_eq!(explosion.total_duration(), frame(36));
     }
+
+    #[test]
+    fn test_walks_big_timeline_shapes() {
+        let mut explosion = Explosion::new(3, Point { x: 0.0, y: 0.0 }, ExplosionKind::Big);
+        let expected = [
+            (ExplosionShape::Small0, frame(7)),
+            (ExplosionShape::Small1, frame(5)),
+            (ExplosionShape::Small2, frame(7)),
+            (ExplosionShape::Big0, frame(5)),
+            (ExplosionShape::Big1, frame(7)),
+            (ExplosionShape::Small2, frame(5)),
+        ];
+        for (shape, duration) in expected {
+            assert_eq!(explosion.shape(), shape);
+            explosion.advance(duration);
+        }
+        assert!(explosion.done);
+    }
 }

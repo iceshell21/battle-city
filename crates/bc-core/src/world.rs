@@ -1,6 +1,8 @@
 //! Aggregate of one battlefield's mutable state.
 
-use crate::entities::{Bullet, Explosion, ExplosionKind, IdAllocator, PowerUp, Tank};
+use crate::entities::{
+    Bullet, Explosion, ExplosionKind, Flicker, IdAllocator, PowerUp, ScorePopup, Tank,
+};
 use crate::map::TerrainMap;
 use crate::physics::movement::{CollisionSource, TankOccupancy};
 use crate::physics::rect::Rect;
@@ -22,6 +24,10 @@ pub struct BattleWorld {
     pub power_ups: Vec<PowerUp>,
     /// Running explosion animations.
     pub explosions: Vec<Explosion>,
+    /// Spawn-star animations holding tanks that are not on the field yet.
+    pub flickers: Vec<Flicker>,
+    /// Floating score numbers.
+    pub score_popups: Vec<ScorePopup>,
     /// Identifier source for tanks.
     pub tank_ids: IdAllocator,
     /// Identifier source for bullets.
@@ -30,6 +36,10 @@ pub struct BattleWorld {
     pub power_up_ids: IdAllocator,
     /// Identifier source for explosions.
     pub explosion_ids: IdAllocator,
+    /// Identifier source for spawn flickers.
+    pub flicker_ids: IdAllocator,
+    /// Identifier source for score popups.
+    pub score_popup_ids: IdAllocator,
 }
 
 impl Default for BattleWorld {
@@ -49,10 +59,14 @@ impl BattleWorld {
             bullets: Vec::new(),
             power_ups: Vec::new(),
             explosions: Vec::new(),
+            flickers: Vec::new(),
+            score_popups: Vec::new(),
             tank_ids: IdAllocator::new(),
             bullet_ids: IdAllocator::new(),
             power_up_ids: IdAllocator::new(),
             explosion_ids: IdAllocator::new(),
+            flicker_ids: IdAllocator::new(),
+            score_popup_ids: IdAllocator::new(),
         }
     }
 
@@ -74,6 +88,26 @@ impl BattleWorld {
     pub fn spawn_explosion(&mut self, center: Point, kind: ExplosionKind) -> u64 {
         let id = self.explosion_ids.next_id();
         self.explosions.push(Explosion::new(id, center, kind));
+        id
+    }
+
+    /// Adds a spawn flicker for a new tank and returns the flicker identifier.
+    pub fn spawn_flicker(&mut self, side: TankSide, x: f64, y: f64, speed: f64) -> u64 {
+        let tank_id = self.tank_ids.next_id();
+        let flicker_id = self.flicker_ids.next_id();
+        self.flickers.push(Flicker::with_speed(
+            flicker_id,
+            Tank::new(tank_id, side, x, y),
+            speed,
+        ));
+        flicker_id
+    }
+
+    /// Adds a score popup and returns its identifier.
+    pub fn spawn_score_popup(&mut self, score: u32, x: f64, y: f64, delay: f64) -> u64 {
+        let id = self.score_popup_ids.next_id();
+        self.score_popups
+            .push(ScorePopup::new(id, score, x, y, delay));
         id
     }
 }
@@ -156,5 +190,24 @@ mod tests {
         let occupations = world.tanks();
         assert_eq!(occupations.len(), 1);
         assert_eq!(occupations[0].id, id);
+    }
+
+    #[test]
+    fn test_spawns_flicker_with_its_tank() {
+        let mut world = BattleWorld::default();
+        let flicker = world.spawn_flicker(TankSide::Bot, 96.0, 0.0, 1.0);
+        assert_eq!(flicker, 1);
+        assert_eq!(world.flickers.len(), 1);
+        assert_eq!(world.flickers[0].tank.id, 1);
+        assert!(world.tanks.is_empty());
+    }
+
+    #[test]
+    fn test_spawns_score_popup() {
+        let mut world = BattleWorld::default();
+        let id = world.spawn_score_popup(500, 16.0, 32.0, 0.0);
+        assert_eq!(id, 1);
+        assert_eq!(world.score_popups[0].score, 500);
+        assert!(world.score_popups[0].visible());
     }
 }

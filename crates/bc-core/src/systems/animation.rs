@@ -1,6 +1,6 @@
 //! Advancement and in-place removal of time-based animations.
 
-use crate::entities::Explosion;
+use crate::entities::{Explosion, Flicker, ScorePopup};
 
 /// Anything that plays over time and finishes.
 pub trait Animation {
@@ -36,6 +36,26 @@ pub fn update_animations<T: Animation>(items: &mut Vec<T>, delta: f64) {
 impl Animation for Explosion {
     fn advance(&mut self, delta: f64) {
         Explosion::advance(self, delta);
+    }
+
+    fn done(&self) -> bool {
+        self.done
+    }
+}
+
+impl Animation for Flicker {
+    fn advance(&mut self, delta: f64) {
+        Flicker::advance(self, delta);
+    }
+
+    fn done(&self) -> bool {
+        self.done
+    }
+}
+
+impl Animation for ScorePopup {
+    fn advance(&mut self, delta: f64) {
+        ScorePopup::advance(self, delta);
     }
 
     fn done(&self) -> bool {
@@ -116,6 +136,13 @@ mod tests {
             crate::entities::ExplosionKind::Small,
         )];
         update_animations(&mut items, crate::constants::frame(9));
+        assert!(items.is_empty());
+    }
+
+    #[test]
+    fn test_removes_finished_score_popup() {
+        let mut items = vec![ScorePopup::new(1, 100, 0.0, 0.0, 0.0)];
+        update_animations(&mut items, crate::constants::SCORE_POPUP_DURATION + 1.0);
         assert!(items.is_empty());
     }
 }
