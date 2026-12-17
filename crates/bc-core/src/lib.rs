@@ -5,12 +5,15 @@
 //! seconds and is fully driven by explicit input, time and a seeded RNG.
 
 pub mod constants;
+pub mod entities;
 pub mod game_loop;
 pub mod map;
 pub mod physics;
 pub mod rng;
+pub mod systems;
 pub mod types;
 pub mod values;
+pub mod world;
 
 /// Fixed timestep of the simulation in seconds (60 Hz).
 pub const FIXED_DT: f64 = 1.0 / 60.0;

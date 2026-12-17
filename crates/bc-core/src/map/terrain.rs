@@ -281,6 +281,10 @@ impl CollisionSource for TerrainMap {
     fn collides_river(&self, rect: Rect, threshold: f64) -> bool {
         self.collide_river(rect, threshold)
     }
+
+    fn is_snow_at(&self, x: f64, y: f64) -> bool {
+        TerrainMap::is_snow_at(self, x, y)
+    }
 }
 
 fn for_each_cell(cells: &[bool], n: usize, size: f64, mut f: impl FnMut(f64, f64, usize)) {
