@@ -34,6 +34,10 @@ pub trait CollisionSource {
     fn collides_steel(&self, rect: Rect, threshold: f64) -> bool;
     /// Whether the rectangle hits river.
     fn collides_river(&self, rect: Rect, threshold: f64) -> bool;
+    /// Whether the pixel lies on ice; used only by player sliding.
+    fn is_snow_at(&self, _x: f64, _y: f64) -> bool {
+        false
+    }
     /// Restricted areas occupied by spawning tanks.
     fn restricted_rects(&self) -> Vec<Rect> {
         Vec::new()

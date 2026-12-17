@@ -112,80 +112,80 @@ Implementation status by task and milestone.
 | TASK-A-106 | M1 Core engine | Statistics view and empty counts | todo |
 | TASK-A-107 | M1 Core engine | Statistics frame schedule | todo |
 | TASK-A-108 | M1 Core engine | Statistics advance and completion | todo |
-| TASK-B-01 | M2 Simulation | Animation advancement and in-place removal | todo |
-| TASK-B-02 | M2 Simulation | Muzzle spawn position by direction | todo |
-| TASK-B-03 | M2 Simulation | Firing: cooldown, bullet limit, and bullet parameters | todo |
-| TASK-B-04 | M2 Simulation | Player directional intent: most recent key wins | todo |
-| TASK-B-05 | M2 Simulation | Keyboard controller fire signal | todo |
-| TASK-B-06 | M2 Simulation | Reserved grid coordinate maintenance | todo |
-| TASK-B-07 | M2 Simulation | Input application: stop, turn, forward | todo |
-| TASK-B-08 | M2 Simulation | Forward movement attempt and revert | todo |
-| TASK-B-09 | M2 Simulation | Player ice (snow) sliding | todo |
-| TASK-B-10 | M2 Simulation | Bullet integration step | todo |
-| TASK-B-11 | M2 Simulation | Bullet-vs-bullet collision bookkeeping and trajectory truncation | todo |
-| TASK-B-12 | M2 Simulation | Bullet-vs-eagle collision | todo |
-| TASK-B-13 | M2 Simulation | Bullet-vs-brick/steel via swept MBR | todo |
-| TASK-B-14 | M2 Simulation | Bullet-vs-field border | todo |
-| TASK-B-15 | M2 Simulation | Bullet-vs-tank rules | todo |
-| TASK-B-16 | M2 Simulation | Bullet destruction, explosion placement, and small explosion | todo |
-| TASK-B-17 | M2 Simulation | Terrain destruction by an exploding bullet | todo |
-| TASK-B-18 | M2 Simulation | Eagle destruction by spread and base-hit reporting | todo |
-| TASK-B-19 | M2 Simulation | Bullet impact audio | todo |
-| TASK-B-20 | M2 Simulation | Bullet list compaction | todo |
-| TASK-B-21 | M2 Simulation | Power-up blinking and removal | todo |
-| TASK-B-22 | M2 Simulation | Power-up quadrant occupancy test | todo |
-| TASK-B-23 | M2 Simulation | Valid power-up spawn positions | todo |
+| TASK-B-01 | M2 Simulation | Animation advancement and in-place removal | done |
+| TASK-B-02 | M2 Simulation | Muzzle spawn position by direction | done |
+| TASK-B-03 | M2 Simulation | Firing: cooldown, bullet limit, and bullet parameters | done |
+| TASK-B-04 | M2 Simulation | Player directional intent: most recent key wins | done |
+| TASK-B-05 | M2 Simulation | Keyboard controller fire signal | done |
+| TASK-B-06 | M2 Simulation | Reserved grid coordinate maintenance | done |
+| TASK-B-07 | M2 Simulation | Input application: stop, turn, forward | done |
+| TASK-B-08 | M2 Simulation | Forward movement attempt and revert | done |
+| TASK-B-09 | M2 Simulation | Player ice (snow) sliding | done |
+| TASK-B-10 | M2 Simulation | Bullet integration step | done |
+| TASK-B-11 | M2 Simulation | Bullet-vs-bullet collision bookkeeping and trajectory truncation | done |
+| TASK-B-12 | M2 Simulation | Bullet-vs-eagle collision | done |
+| TASK-B-13 | M2 Simulation | Bullet-vs-brick/steel via swept MBR | done |
+| TASK-B-14 | M2 Simulation | Bullet-vs-field border | done |
+| TASK-B-15 | M2 Simulation | Bullet-vs-tank rules | done |
+| TASK-B-16 | M2 Simulation | Bullet destruction, explosion placement, and small explosion | done |
+| TASK-B-17 | M2 Simulation | Terrain destruction by an exploding bullet | done |
+| TASK-B-18 | M2 Simulation | Eagle destruction by spread and base-hit reporting | done |
+| TASK-B-19 | M2 Simulation | Bullet impact audio | done |
+| TASK-B-20 | M2 Simulation | Bullet list compaction | done |
+| TASK-B-21 | M2 Simulation | Power-up blinking and removal | done |
+| TASK-B-22 | M2 Simulation | Power-up quadrant occupancy test | done |
+| TASK-B-23 | M2 Simulation | Valid power-up spawn positions | done |
 | TASK-B-24 | M2 Simulation | Power-up type selection | todo |
-| TASK-B-25 | M2 Simulation | Tank entity state and defaults | todo |
-| TASK-B-26 | M2 Simulation | Tank identity allocation and collision rect | todo |
-| TASK-B-27 | M2 Simulation | Bullet entity state and rects | todo |
-| TASK-B-28 | M2 Simulation | PowerUp entity and pickup rect | todo |
+| TASK-B-25 | M2 Simulation | Tank entity state and defaults | done |
+| TASK-B-26 | M2 Simulation | Tank identity allocation and collision rect | done |
+| TASK-B-27 | M2 Simulation | Bullet entity state and rects | done |
+| TASK-B-28 | M2 Simulation | PowerUp entity and pickup rect | done |
 | TASK-B-29 | M2 Simulation | Explosion timelines and shape selection | todo |
 | TASK-B-30 | M2 Simulation | Explosion lifetime and big-explosion duration | todo |
 | TASK-B-31 | M2 Simulation | Flicker timeline and duration constant | todo |
 | TASK-B-32 | M2 Simulation | Flicker speed scaling and completion | todo |
 | TASK-B-33 | M2 Simulation | Flicker geometry accessors | todo |
 | TASK-B-34 | M2 Simulation | ScorePopup delay and lifetime | todo |
-| TASK-B-35 | M2 Simulation | Range predicate `between` | in-progress |
-| TASK-B-36 | M2 Simulation | AABB predicate `testCollide` and threshold semantics | in-progress |
-| TASK-B-37 | M2 Simulation | Field-bounds predicate `isInField` | in-progress |
-| TASK-B-38 | M2 Simulation | Grid snapping helpers | in-progress |
-| TASK-B-39 | M2 Simulation | Perpendicular-direction test | in-progress |
-| TASK-B-40 | M2 Simulation | Direction axis and sign | in-progress |
-| TASK-B-41 | M2 Simulation | Tank movement legality against the world | in-progress |
-| TASK-B-42 | M2 Simulation | Tank-vs-tank blocking: front only, reserved coordinates | in-progress |
-| TASK-B-43 | M2 Simulation | Minimum bounding rect of rects | in-progress |
-| TASK-B-44 | M2 Simulation | Bullet swept MBR | in-progress |
-| TASK-B-45 | M2 Simulation | Explosion spread rect | in-progress |
-| TASK-B-46 | M2 Simulation | Clockwise rotation normalization | in-progress |
-| TASK-B-47 | M2 Simulation | Bullet hit time: head-on and same-direction cases | in-progress |
-| TASK-B-48 | M2 Simulation | Bullet hit time: perpendicular cases | in-progress |
-| TASK-B-49 | M2 Simulation | Position after a time along the path | in-progress |
-| TASK-B-50 | M2 Simulation | Bullet-vs-bullet collision query | in-progress |
-| TASK-B-51 | M2 Simulation | Explosion point from collided rects | in-progress |
-| TASK-B-52 | M2 Simulation | Border collision rect | in-progress |
-| TASK-B-53 | M2 Simulation | TerrainMap storage and construction | in-progress |
-| TASK-B-54 | M2 Simulation | Terrain iteration helpers and order | in-progress |
-| TASK-B-55 | M2 Simulation | Snow lookup at a pixel | in-progress |
-| TASK-B-56 | M2 Simulation | Terrain rect scan range and filtering | in-progress |
-| TASK-B-57 | M2 Simulation | Terrain collision semantics per type | in-progress |
-| TASK-B-58 | M2 Simulation | Index collection is boundary-inclusive | in-progress |
-| TASK-B-59 | M2 Simulation | Cell index -> pixel rect | in-progress |
-| TASK-B-60 | M2 Simulation | Brick/steel removal and version counter | in-progress |
-| TASK-B-61 | M2 Simulation | Eagle destruction flag | in-progress |
-| TASK-B-62 | M2 Simulation | Range index enumeration | in-progress |
-| TASK-B-63 | M2 Simulation | Shovel conversion to steel | in-progress |
-| TASK-B-64 | M2 Simulation | Shovel conversion to brick | in-progress |
-| TASK-B-65 | M2 Simulation | Brick hex parsing: short form | in-progress |
-| TASK-B-66 | M2 Simulation | Brick hex parsing: full form and error | in-progress |
-| TASK-B-67 | M2 Simulation | Brick bit-to-subcell mapping | in-progress |
-| TASK-B-68 | M2 Simulation | Steel bit-to-subcell mapping | in-progress |
-| TASK-B-69 | M2 Simulation | Stage map parsing: rows and item types | in-progress |
-| TASK-B-70 | M2 Simulation | Eagle placement and uniqueness | in-progress |
-| TASK-B-71 | M2 Simulation | Invalid map item error | in-progress |
-| TASK-B-72 | M2 Simulation | Bot descriptor validation | in-progress |
-| TASK-B-73 | M2 Simulation | Bot queue expansion | in-progress |
-| TASK-B-74 | M2 Simulation | Stage parse composition | in-progress |
+| TASK-B-35 | M2 Simulation | Range predicate `between` | done |
+| TASK-B-36 | M2 Simulation | AABB predicate `testCollide` and threshold semantics | done |
+| TASK-B-37 | M2 Simulation | Field-bounds predicate `isInField` | done |
+| TASK-B-38 | M2 Simulation | Grid snapping helpers | done |
+| TASK-B-39 | M2 Simulation | Perpendicular-direction test | done |
+| TASK-B-40 | M2 Simulation | Direction axis and sign | done |
+| TASK-B-41 | M2 Simulation | Tank movement legality against the world | done |
+| TASK-B-42 | M2 Simulation | Tank-vs-tank blocking: front only, reserved coordinates | done |
+| TASK-B-43 | M2 Simulation | Minimum bounding rect of rects | done |
+| TASK-B-44 | M2 Simulation | Bullet swept MBR | done |
+| TASK-B-45 | M2 Simulation | Explosion spread rect | done |
+| TASK-B-46 | M2 Simulation | Clockwise rotation normalization | done |
+| TASK-B-47 | M2 Simulation | Bullet hit time: head-on and same-direction cases | done |
+| TASK-B-48 | M2 Simulation | Bullet hit time: perpendicular cases | done |
+| TASK-B-49 | M2 Simulation | Position after a time along the path | done |
+| TASK-B-50 | M2 Simulation | Bullet-vs-bullet collision query | done |
+| TASK-B-51 | M2 Simulation | Explosion point from collided rects | done |
+| TASK-B-52 | M2 Simulation | Border collision rect | done |
+| TASK-B-53 | M2 Simulation | TerrainMap storage and construction | done |
+| TASK-B-54 | M2 Simulation | Terrain iteration helpers and order | done |
+| TASK-B-55 | M2 Simulation | Snow lookup at a pixel | done |
+| TASK-B-56 | M2 Simulation | Terrain rect scan range and filtering | done |
+| TASK-B-57 | M2 Simulation | Terrain collision semantics per type | done |
+| TASK-B-58 | M2 Simulation | Index collection is boundary-inclusive | done |
+| TASK-B-59 | M2 Simulation | Cell index -> pixel rect | done |
+| TASK-B-60 | M2 Simulation | Brick/steel removal and version counter | done |
+| TASK-B-61 | M2 Simulation | Eagle destruction flag | done |
+| TASK-B-62 | M2 Simulation | Range index enumeration | done |
+| TASK-B-63 | M2 Simulation | Shovel conversion to steel | done |
+| TASK-B-64 | M2 Simulation | Shovel conversion to brick | done |
+| TASK-B-65 | M2 Simulation | Brick hex parsing: short form | done |
+| TASK-B-66 | M2 Simulation | Brick hex parsing: full form and error | done |
+| TASK-B-67 | M2 Simulation | Brick bit-to-subcell mapping | done |
+| TASK-B-68 | M2 Simulation | Steel bit-to-subcell mapping | done |
+| TASK-B-69 | M2 Simulation | Stage map parsing: rows and item types | done |
+| TASK-B-70 | M2 Simulation | Eagle placement and uniqueness | done |
+| TASK-B-71 | M2 Simulation | Invalid map item error | done |
+| TASK-B-72 | M2 Simulation | Bot descriptor validation | done |
+| TASK-B-73 | M2 Simulation | Bot queue expansion | done |
+| TASK-B-74 | M2 Simulation | Stage parse composition | done |
 | TASK-B-75 | M2 Simulation | Pickup detection and scoring | todo |
 | TASK-B-76 | M2 Simulation | Power-up effect `tank` | todo |
 | TASK-B-77 | M2 Simulation | Power-up effect `star` | todo |
