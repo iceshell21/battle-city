@@ -4,46 +4,46 @@ Implementation status by task and milestone.
 
 | Task ID | Milestone | Description | Status |
 |---|---|---|---|
-| TASK-A-01 | M1 Core engine | Direction and tank attribute unions | in-progress |
-| TASK-A-02 | M1 Core engine | MapItemType | in-progress |
-| TASK-A-03 | M1 Core engine | Point and Input | in-progress |
-| TASK-A-04 | M1 Core engine | ExplosionShape and PowerUpName | in-progress |
-| TASK-A-05 | M1 Core engine | Audio output interface and sound names | in-progress |
-| TASK-A-06 | M1 Core engine | Stage configuration types | in-progress |
-| TASK-A-07 | M1 Core engine | frame() time conversion | in-progress |
-| TASK-A-08 | M1 Core engine | World geometry constants | in-progress |
+| TASK-A-01 | M1 Core engine | Direction and tank attribute unions | done |
+| TASK-A-02 | M1 Core engine | MapItemType | done |
+| TASK-A-03 | M1 Core engine | Point and Input | done |
+| TASK-A-04 | M1 Core engine | ExplosionShape and PowerUpName | done |
+| TASK-A-05 | M1 Core engine | Audio output interface and sound names | done |
+| TASK-A-06 | M1 Core engine | Stage configuration types | done |
+| TASK-A-07 | M1 Core engine | frame() time conversion | done |
+| TASK-A-08 | M1 Core engine | World geometry constants | done |
 | TASK-A-09 | M1 Core engine | Screen and zoom constants | out-of-scope |
 | TASK-A-10 | M1 Core engine | Tank color schemes | out-of-scope |
-| TASK-A-11 | M1 Core engine | Tank kill score table | in-progress |
-| TASK-A-12 | M1 Core engine | Terrain sub-cell sizes and counts | in-progress |
-| TASK-A-13 | M1 Core engine | TANK_LEVELS ordering | in-progress |
-| TASK-A-14 | M1 Core engine | Player spawn positions | in-progress |
-| TASK-A-15 | M1 Core engine | Life bonus threshold | in-progress |
-| TASK-A-16 | M1 Core engine | Bot spawn X rotation | in-progress |
-| TASK-A-17 | M1 Core engine | Power-up bot indices | in-progress |
-| TASK-A-18 | M1 Core engine | Max bots on field | in-progress |
-| TASK-A-19 | M1 Core engine | botSpawnInterval formula | in-progress |
-| TASK-A-20 | M1 Core engine | Bot flicker and score popup durations | in-progress |
-| TASK-A-21 | M1 Core engine | Power-up score and initial lives | in-progress |
-| TASK-A-22 | M1 Core engine | Spawn helmet duration | in-progress |
-| TASK-A-23 | M1 Core engine | Autopilot thresholds | in-progress |
-| TASK-A-24 | M1 Core engine | AI block timeout constants | in-progress |
-| TASK-A-25 | M1 Core engine | Star-on-armor score | in-progress |
-| TASK-A-26 | M1 Core engine | Timer freeze constants | in-progress |
-| TASK-A-27 | M1 Core engine | Snow slide constants | in-progress |
-| TASK-A-28 | M1 Core engine | Helmet power-up duration | in-progress |
-| TASK-A-29 | M1 Core engine | Shovel timing constants | in-progress |
-| TASK-A-30 | M1 Core engine | mulberry32 generator | in-progress |
-| TASK-A-31 | M1 Core engine | RNG determinism and usage | in-progress |
-| TASK-A-32 | M1 Core engine | Tank move speed | in-progress |
-| TASK-A-33 | M1 Core engine | Bullet speed | in-progress |
-| TASK-A-34 | M1 Core engine | Bullet power | in-progress |
-| TASK-A-35 | M1 Core engine | Fire cooldown | in-progress |
-| TASK-A-36 | M1 Core engine | Concurrent bullet limit | in-progress |
-| TASK-A-37 | M1 Core engine | Fixed-timestep loop (accumulator, delta clamp, one render per frame) | in-progress |
-| TASK-A-38 | M1 Core engine | Pause semantics (no catch-up, input suppression on resume) | in-progress |
-| TASK-A-39 | M1 Core engine | Loop start/stop idempotency and post-stop safety | in-progress |
-| TASK-A-40 | M1 Core engine | Frame-delta clamp and step-count edge | in-progress |
+| TASK-A-11 | M1 Core engine | Tank kill score table | done |
+| TASK-A-12 | M1 Core engine | Terrain sub-cell sizes and counts | done |
+| TASK-A-13 | M1 Core engine | TANK_LEVELS ordering | done |
+| TASK-A-14 | M1 Core engine | Player spawn positions | done |
+| TASK-A-15 | M1 Core engine | Life bonus threshold | done |
+| TASK-A-16 | M1 Core engine | Bot spawn X rotation | done |
+| TASK-A-17 | M1 Core engine | Power-up bot indices | done |
+| TASK-A-18 | M1 Core engine | Max bots on field | done |
+| TASK-A-19 | M1 Core engine | botSpawnInterval formula | done |
+| TASK-A-20 | M1 Core engine | Bot flicker and score popup durations | done |
+| TASK-A-21 | M1 Core engine | Power-up score and initial lives | done |
+| TASK-A-22 | M1 Core engine | Spawn helmet duration | done |
+| TASK-A-23 | M1 Core engine | Autopilot thresholds | done |
+| TASK-A-24 | M1 Core engine | AI block timeout constants | done |
+| TASK-A-25 | M1 Core engine | Star-on-armor score | done |
+| TASK-A-26 | M1 Core engine | Timer freeze constants | done |
+| TASK-A-27 | M1 Core engine | Snow slide constants | done |
+| TASK-A-28 | M1 Core engine | Helmet power-up duration | done |
+| TASK-A-29 | M1 Core engine | Shovel timing constants | done |
+| TASK-A-30 | M1 Core engine | mulberry32 generator | done |
+| TASK-A-31 | M1 Core engine | RNG determinism and usage | done |
+| TASK-A-32 | M1 Core engine | Tank move speed | done |
+| TASK-A-33 | M1 Core engine | Bullet speed | done |
+| TASK-A-34 | M1 Core engine | Bullet power | done |
+| TASK-A-35 | M1 Core engine | Fire cooldown | done |
+| TASK-A-36 | M1 Core engine | Concurrent bullet limit | done |
+| TASK-A-37 | M1 Core engine | Fixed-timestep loop (accumulator, delta clamp, one render per frame) | done |
+| TASK-A-38 | M1 Core engine | Pause semantics (no catch-up, input suppression on resume) | done |
+| TASK-A-39 | M1 Core engine | Loop start/stop idempotency and post-stop safety | done |
+| TASK-A-40 | M1 Core engine | Frame-delta clamp and step-count edge | done |
 | TASK-A-41 | M1 Core engine | Session phases and phase time | todo |
 | TASK-A-42 | M1 Core engine | Player state and player config | todo |
 | TASK-A-43 | M1 Core engine | Session options | todo |
@@ -146,46 +146,46 @@ Implementation status by task and milestone.
 | TASK-B-32 | M2 Simulation | Flicker speed scaling and completion | todo |
 | TASK-B-33 | M2 Simulation | Flicker geometry accessors | todo |
 | TASK-B-34 | M2 Simulation | ScorePopup delay and lifetime | todo |
-| TASK-B-35 | M2 Simulation | Range predicate `between` | todo |
-| TASK-B-36 | M2 Simulation | AABB predicate `testCollide` and threshold semantics | todo |
-| TASK-B-37 | M2 Simulation | Field-bounds predicate `isInField` | todo |
-| TASK-B-38 | M2 Simulation | Grid snapping helpers | todo |
-| TASK-B-39 | M2 Simulation | Perpendicular-direction test | todo |
-| TASK-B-40 | M2 Simulation | Direction axis and sign | todo |
-| TASK-B-41 | M2 Simulation | Tank movement legality against the world | todo |
-| TASK-B-42 | M2 Simulation | Tank-vs-tank blocking: front only, reserved coordinates | todo |
-| TASK-B-43 | M2 Simulation | Minimum bounding rect of rects | todo |
-| TASK-B-44 | M2 Simulation | Bullet swept MBR | todo |
-| TASK-B-45 | M2 Simulation | Explosion spread rect | todo |
-| TASK-B-46 | M2 Simulation | Clockwise rotation normalization | todo |
-| TASK-B-47 | M2 Simulation | Bullet hit time: head-on and same-direction cases | todo |
-| TASK-B-48 | M2 Simulation | Bullet hit time: perpendicular cases | todo |
-| TASK-B-49 | M2 Simulation | Position after a time along the path | todo |
-| TASK-B-50 | M2 Simulation | Bullet-vs-bullet collision query | todo |
-| TASK-B-51 | M2 Simulation | Explosion point from collided rects | todo |
-| TASK-B-52 | M2 Simulation | Border collision rect | todo |
-| TASK-B-53 | M2 Simulation | TerrainMap storage and construction | todo |
-| TASK-B-54 | M2 Simulation | Terrain iteration helpers and order | todo |
-| TASK-B-55 | M2 Simulation | Snow lookup at a pixel | todo |
-| TASK-B-56 | M2 Simulation | Terrain rect scan range and filtering | todo |
-| TASK-B-57 | M2 Simulation | Terrain collision semantics per type | todo |
-| TASK-B-58 | M2 Simulation | Index collection is boundary-inclusive | todo |
-| TASK-B-59 | M2 Simulation | Cell index -> pixel rect | todo |
-| TASK-B-60 | M2 Simulation | Brick/steel removal and version counter | todo |
-| TASK-B-61 | M2 Simulation | Eagle destruction flag | todo |
-| TASK-B-62 | M2 Simulation | Range index enumeration | todo |
-| TASK-B-63 | M2 Simulation | Shovel conversion to steel | todo |
-| TASK-B-64 | M2 Simulation | Shovel conversion to brick | todo |
-| TASK-B-65 | M2 Simulation | Brick hex parsing: short form | todo |
-| TASK-B-66 | M2 Simulation | Brick hex parsing: full form and error | todo |
-| TASK-B-67 | M2 Simulation | Brick bit-to-subcell mapping | todo |
-| TASK-B-68 | M2 Simulation | Steel bit-to-subcell mapping | todo |
-| TASK-B-69 | M2 Simulation | Stage map parsing: rows and item types | todo |
-| TASK-B-70 | M2 Simulation | Eagle placement and uniqueness | todo |
-| TASK-B-71 | M2 Simulation | Invalid map item error | todo |
-| TASK-B-72 | M2 Simulation | Bot descriptor validation | todo |
-| TASK-B-73 | M2 Simulation | Bot queue expansion | todo |
-| TASK-B-74 | M2 Simulation | Stage parse composition | todo |
+| TASK-B-35 | M2 Simulation | Range predicate `between` | in-progress |
+| TASK-B-36 | M2 Simulation | AABB predicate `testCollide` and threshold semantics | in-progress |
+| TASK-B-37 | M2 Simulation | Field-bounds predicate `isInField` | in-progress |
+| TASK-B-38 | M2 Simulation | Grid snapping helpers | in-progress |
+| TASK-B-39 | M2 Simulation | Perpendicular-direction test | in-progress |
+| TASK-B-40 | M2 Simulation | Direction axis and sign | in-progress |
+| TASK-B-41 | M2 Simulation | Tank movement legality against the world | in-progress |
+| TASK-B-42 | M2 Simulation | Tank-vs-tank blocking: front only, reserved coordinates | in-progress |
+| TASK-B-43 | M2 Simulation | Minimum bounding rect of rects | in-progress |
+| TASK-B-44 | M2 Simulation | Bullet swept MBR | in-progress |
+| TASK-B-45 | M2 Simulation | Explosion spread rect | in-progress |
+| TASK-B-46 | M2 Simulation | Clockwise rotation normalization | in-progress |
+| TASK-B-47 | M2 Simulation | Bullet hit time: head-on and same-direction cases | in-progress |
+| TASK-B-48 | M2 Simulation | Bullet hit time: perpendicular cases | in-progress |
+| TASK-B-49 | M2 Simulation | Position after a time along the path | in-progress |
+| TASK-B-50 | M2 Simulation | Bullet-vs-bullet collision query | in-progress |
+| TASK-B-51 | M2 Simulation | Explosion point from collided rects | in-progress |
+| TASK-B-52 | M2 Simulation | Border collision rect | in-progress |
+| TASK-B-53 | M2 Simulation | TerrainMap storage and construction | in-progress |
+| TASK-B-54 | M2 Simulation | Terrain iteration helpers and order | in-progress |
+| TASK-B-55 | M2 Simulation | Snow lookup at a pixel | in-progress |
+| TASK-B-56 | M2 Simulation | Terrain rect scan range and filtering | in-progress |
+| TASK-B-57 | M2 Simulation | Terrain collision semantics per type | in-progress |
+| TASK-B-58 | M2 Simulation | Index collection is boundary-inclusive | in-progress |
+| TASK-B-59 | M2 Simulation | Cell index -> pixel rect | in-progress |
+| TASK-B-60 | M2 Simulation | Brick/steel removal and version counter | in-progress |
+| TASK-B-61 | M2 Simulation | Eagle destruction flag | in-progress |
+| TASK-B-62 | M2 Simulation | Range index enumeration | in-progress |
+| TASK-B-63 | M2 Simulation | Shovel conversion to steel | in-progress |
+| TASK-B-64 | M2 Simulation | Shovel conversion to brick | in-progress |
+| TASK-B-65 | M2 Simulation | Brick hex parsing: short form | in-progress |
+| TASK-B-66 | M2 Simulation | Brick hex parsing: full form and error | in-progress |
+| TASK-B-67 | M2 Simulation | Brick bit-to-subcell mapping | in-progress |
+| TASK-B-68 | M2 Simulation | Steel bit-to-subcell mapping | in-progress |
+| TASK-B-69 | M2 Simulation | Stage map parsing: rows and item types | in-progress |
+| TASK-B-70 | M2 Simulation | Eagle placement and uniqueness | in-progress |
+| TASK-B-71 | M2 Simulation | Invalid map item error | in-progress |
+| TASK-B-72 | M2 Simulation | Bot descriptor validation | in-progress |
+| TASK-B-73 | M2 Simulation | Bot queue expansion | in-progress |
+| TASK-B-74 | M2 Simulation | Stage parse composition | in-progress |
 | TASK-B-75 | M2 Simulation | Pickup detection and scoring | todo |
 | TASK-B-76 | M2 Simulation | Power-up effect `tank` | todo |
 | TASK-B-77 | M2 Simulation | Power-up effect `star` | todo |
