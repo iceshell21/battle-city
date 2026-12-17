@@ -109,9 +109,9 @@ Implementation status by task and milestone.
 | TASK-A-103 | M1 Core engine | Demo step pipeline | out-of-scope |
 | TASK-A-104 | M1 Core engine | Demo shooter rhythm | out-of-scope |
 | TASK-A-105 | M1 Core engine | Demo bot respawn and spawn | out-of-scope |
-| TASK-A-106 | M1 Core engine | Statistics view and empty counts | todo |
-| TASK-A-107 | M1 Core engine | Statistics frame schedule | todo |
-| TASK-A-108 | M1 Core engine | Statistics advance and completion | todo |
+| TASK-A-106 | M1 Core engine | Statistics view and empty counts | done |
+| TASK-A-107 | M1 Core engine | Statistics frame schedule | done |
+| TASK-A-108 | M1 Core engine | Statistics advance and completion | done |
 | TASK-B-01 | M2 Simulation | Animation advancement and in-place removal | done |
 | TASK-B-02 | M2 Simulation | Muzzle spawn position by direction | done |
 | TASK-B-03 | M2 Simulation | Firing: cooldown, bullet limit, and bullet parameters | done |
