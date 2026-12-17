@@ -1,7 +1,7 @@
 //! Power-up blinking, valid spawn positions and quadrant occupancy.
 
-use crate::constants::{frame, BLOCK_SIZE, FIELD_BLOCK_SIZE};
-use crate::entities::PowerUp;
+use crate::constants::{frame, BLOCK_SIZE, FIELD_BLOCK_SIZE, HELMET_POWERUP_DURATION};
+use crate::entities::{PowerUp, Tank};
 use crate::map::TerrainMap;
 use crate::physics::geometry::test_collide;
 use crate::physics::movement::CollisionSource;
@@ -83,10 +83,57 @@ pub fn valid_power_up_positions(terrain: &TerrainMap) -> Vec<Point> {
     positions
 }
 
+/// Grants the helmet power-up to a tank.
+pub fn apply_helmet(tank: &mut Tank) {
+    tank.helmet_duration = HELMET_POWERUP_DURATION;
+    tracing::debug!(
+        tank_id = tank.id,
+        duration = HELMET_POWERUP_DURATION,
+        "helmet applied"
+    );
+}
+
+/// Decrements a tank's timed effects, clamped at zero.
+///
+/// The frozen blink (`visible`) belongs to the scene timer decay and is not
+/// handled here.
+pub fn decay_tank_timers(tank: &mut Tank, delta: f64) {
+    if tank.helmet_duration > 0.0 {
+        tank.helmet_duration = (tank.helmet_duration - delta).max(0.0);
+    }
+    if tank.frozen_timeout > 0.0 {
+        tank.frozen_timeout = (tank.frozen_timeout - delta).max(0.0);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::types::PowerUpName;
+    use crate::types::{PowerUpName, TankSide};
+
+    fn tank() -> Tank {
+        Tank::new(1, TankSide::Player, 0.0, 0.0)
+    }
+
+    #[test]
+    fn test_applies_helmet_duration() {
+        let mut tank = tank();
+        apply_helmet(&mut tank);
+        assert_eq!(tank.helmet_duration, HELMET_POWERUP_DURATION);
+        assert_eq!(HELMET_POWERUP_DURATION, frame(630));
+    }
+
+    #[test]
+    fn test_decays_timers_to_zero() {
+        let mut tank = tank();
+        tank.helmet_duration = 10.0;
+        tank.frozen_timeout = 20.0;
+        decay_tank_timers(&mut tank, 15.0);
+        assert_eq!(tank.helmet_duration, 0.0);
+        assert_eq!(tank.frozen_timeout, 5.0);
+        decay_tank_timers(&mut tank, 100.0);
+        assert_eq!(tank.frozen_timeout, 0.0);
+    }
 
     fn power_up(id: u64, dead: bool) -> PowerUp {
         let mut power_up = PowerUp::new(id, PowerUpName::Star, 32.0, 32.0);

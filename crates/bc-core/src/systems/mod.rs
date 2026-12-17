@@ -6,3 +6,4 @@ pub mod fire;
 pub mod input;
 pub mod movement;
 pub mod powerup;
+pub mod shovel;
