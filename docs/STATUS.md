@@ -140,12 +140,12 @@ Implementation status by task and milestone.
 | TASK-B-26 | M2 Simulation | Tank identity allocation and collision rect | done |
 | TASK-B-27 | M2 Simulation | Bullet entity state and rects | done |
 | TASK-B-28 | M2 Simulation | PowerUp entity and pickup rect | done |
-| TASK-B-29 | M2 Simulation | Explosion timelines and shape selection | todo |
-| TASK-B-30 | M2 Simulation | Explosion lifetime and big-explosion duration | todo |
-| TASK-B-31 | M2 Simulation | Flicker timeline and duration constant | todo |
-| TASK-B-32 | M2 Simulation | Flicker speed scaling and completion | todo |
-| TASK-B-33 | M2 Simulation | Flicker geometry accessors | todo |
-| TASK-B-34 | M2 Simulation | ScorePopup delay and lifetime | todo |
+| TASK-B-29 | M2 Simulation | Explosion timelines and shape selection | done |
+| TASK-B-30 | M2 Simulation | Explosion lifetime and big-explosion duration | done |
+| TASK-B-31 | M2 Simulation | Flicker timeline and duration constant | done |
+| TASK-B-32 | M2 Simulation | Flicker speed scaling and completion | done |
+| TASK-B-33 | M2 Simulation | Flicker geometry accessors | done |
+| TASK-B-34 | M2 Simulation | ScorePopup delay and lifetime | done |
 | TASK-B-35 | M2 Simulation | Range predicate `between` | done |
 | TASK-B-36 | M2 Simulation | AABB predicate `testCollide` and threshold semantics | done |
 | TASK-B-37 | M2 Simulation | Field-bounds predicate `isInField` | done |
@@ -191,8 +191,8 @@ Implementation status by task and milestone.
 | TASK-B-77 | M2 Simulation | Power-up effect `star` | todo |
 | TASK-B-78 | M2 Simulation | Power-up effect `grenade` | todo |
 | TASK-B-79 | M2 Simulation | Power-up effect `timer` | todo |
-| TASK-B-80 | M2 Simulation | Power-up effect `helmet` | todo |
-| TASK-B-81 | M2 Simulation | Power-up effect `shovel` state machine | todo |
+| TASK-B-80 | M2 Simulation | Power-up effect `helmet` | done |
+| TASK-B-81 | M2 Simulation | Power-up effect `shovel` state machine | done |
 | TASK-C-01 | M3 AI | AIContext: the per-tick input bundle | todo |
 | TASK-C-02 | M3 AI | TankController contract and tick ordering | todo |
 | TASK-C-03 | M3 AI | Spot grid and coordinate conversions | todo |
