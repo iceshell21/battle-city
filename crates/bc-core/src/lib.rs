@@ -11,6 +11,7 @@ pub mod game_loop;
 pub mod map;
 pub mod physics;
 pub mod rng;
+pub mod scene;
 pub mod session;
 pub mod statistics;
 pub mod systems;

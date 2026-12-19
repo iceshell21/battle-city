@@ -1,0 +1,646 @@
+//! Battle scene of one stage: world, spawns and per-player slots.
+
+use std::collections::{BTreeMap, VecDeque};
+
+use crate::ai::context::SceneWorld;
+use crate::ai::controller::{TankController, TankIntent};
+use crate::ai::spots::{build_spots, Spot};
+use crate::constants::{
+    bot_spawn_interval, BOT_FLICKER_DURATION, BOT_SPAWN_X, MAX_BOT_ON_FIELD_MULTI,
+    MAX_BOT_ON_FIELD_SINGLE, POWER_UP_BOT_INDICES, SPAWN_HELMET_DURATION,
+};
+use crate::entities::flicker::speed_for_duration;
+use crate::entities::{Flicker, Tank};
+use crate::map::TerrainMap;
+use crate::physics::rect::Rect;
+use crate::session::PlayerState;
+use crate::statistics::{empty_counts, LevelCounts};
+use crate::systems::shovel::ShovelState;
+use crate::types::{Direction, TankLevel, TankSide};
+use crate::world::BattleWorld;
+
+/// Outcome of one stage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StageStatus {
+    /// The battle is running.
+    Playing,
+    /// The stage was cleared.
+    Won,
+    /// The stage was lost.
+    Lost,
+}
+
+/// Why a stage was lost.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoseReason {
+    /// Every player ran out of tanks.
+    Dead,
+    /// The eagle was destroyed.
+    Eagle,
+}
+
+/// Per-player bookkeeping of one scene.
+pub struct PlayerSlot {
+    /// Index of this player in the session's player array.
+    pub player_index: usize,
+    /// Placed tank id, if the tank is on the field.
+    pub tank: Option<u64>,
+    /// Spawn animation holding the next tank, if spawning.
+    pub flicker: Option<Flicker>,
+    /// Milliseconds until the next respawn.
+    pub respawn_timer: f64,
+    /// Controller of this player's tank.
+    pub brain: Option<Box<dyn TankController>>,
+}
+
+impl PlayerSlot {
+    /// Creates an empty slot for a player index.
+    pub fn new(player_index: usize) -> Self {
+        Self {
+            player_index,
+            tank: None,
+            flicker: None,
+            respawn_timer: 0.0,
+            brain: None,
+        }
+    }
+}
+
+/// One stage's battlefield: the mutable world plus spawn bookkeeping.
+///
+/// Player states stay owned by the session; slots only hold their indices
+/// and receive `&mut [PlayerState]` per call. The audio port and RNG are
+/// lent per call for the same reason.
+pub struct BattleScene {
+    /// Terrain, tanks, bullets, power-ups, explosions and id allocators.
+    pub world: BattleWorld,
+    /// Bots that have not started spawning yet, in roster order.
+    pub remaining_bots: VecDeque<TankLevel>,
+    /// One slot per player, in player order.
+    pub player_slots: Vec<PlayerSlot>,
+    /// Per-player kills by level.
+    pub kill_info: Vec<LevelCounts>,
+    /// Bot cap on the field including spawning and dying bots.
+    pub max_bots_on_field: usize,
+    /// Milliseconds between bot spawns for this stage.
+    pub bot_spawn_interval: f64,
+    /// 1-based stage number.
+    pub stage_number: u32,
+    /// Milliseconds left before the next bot spawn attempt.
+    pub bot_spawn_timer: f64,
+    /// Next index into the rotating spawn columns.
+    pub next_bot_spawn_index: usize,
+    /// Number of bots that already started spawning.
+    pub spawned_bot_count: u32,
+    /// Bot spawn animations in array order.
+    pub bot_flickers: Vec<Flicker>,
+    /// Remaining lifetimes of destroyed bots that still occupy their slot.
+    pub dying_bot_timers: Vec<f64>,
+    /// Timer power-up counter; while positive bots are skipped.
+    pub bot_freeze_ticks: u32,
+    /// Eagle-wall shovel state machine.
+    pub shovel: ShovelState,
+    /// Cached spot map with the terrain version it was built from.
+    pub spots: Option<(u32, Vec<Spot>)>,
+    /// Stage logical time in milliseconds.
+    pub time: f64,
+    /// Outcome of the stage.
+    pub status: StageStatus,
+    /// Why the stage was lost, when it was.
+    pub lose_reason: Option<LoseReason>,
+    /// Controllers of placed tanks by tank id.
+    pub brains: BTreeMap<u64, Box<dyn TankController>>,
+    /// Last intent of every driven tank by tank id.
+    pub intents: BTreeMap<u64, TankIntent>,
+}
+
+impl BattleScene {
+    /// Builds an empty scene for one stage.
+    ///
+    /// The bot roster is copied into [`Self::remaining_bots`], one slot is
+    /// created per player, and every collection starts empty.
+    pub fn new(
+        terrain: TerrainMap,
+        bots: Vec<TankLevel>,
+        player_count: usize,
+        stage_number: u32,
+    ) -> Self {
+        let multi = player_count > 1;
+        let max_bots_on_field = if multi {
+            MAX_BOT_ON_FIELD_MULTI
+        } else {
+            MAX_BOT_ON_FIELD_SINGLE
+        };
+        tracing::debug!(
+            player_count,
+            stage_number,
+            bots = bots.len(),
+            max_bots_on_field,
+            "battle scene created"
+        );
+        Self {
+            world: BattleWorld::new(terrain),
+            remaining_bots: bots.into(),
+            player_slots: (0..player_count).map(PlayerSlot::new).collect(),
+            kill_info: (0..player_count).map(|_| empty_counts(0)).collect(),
+            max_bots_on_field,
+            bot_spawn_interval: bot_spawn_interval(stage_number, multi),
+            stage_number,
+            bot_spawn_timer: 0.0,
+            next_bot_spawn_index: 0,
+            spawned_bot_count: 0,
+            bot_flickers: Vec::new(),
+            dying_bot_timers: Vec::new(),
+            bot_freeze_ticks: 0,
+            shovel: ShovelState::default(),
+            spots: None,
+            time: 0.0,
+            status: StageStatus::Playing,
+            lose_reason: None,
+            brains: BTreeMap::new(),
+            intents: BTreeMap::new(),
+        }
+    }
+
+    /// Starts the stage: spawns every player in slot order.
+    pub fn start(&mut self, players: &mut [PlayerState]) {
+        for slot_index in 0..self.player_slots.len() {
+            self.spawn_player(slot_index, players);
+        }
+    }
+
+    /// Spawns one player tank, consuming a life or a reserved level.
+    ///
+    /// A reserved level is free and cleared; otherwise one spare tank is
+    /// consumed and the tank is basic. Without either nothing spawns. The
+    /// new tank appears at the spawn position facing up with a spawn helmet
+    /// inside a speed-1 flicker, and the slot's timer and brain are reset.
+    pub fn spawn_player(&mut self, slot_index: usize, players: &mut [PlayerState]) {
+        let Some(slot) = self.player_slots.get_mut(slot_index) else {
+            return;
+        };
+        let Some(state) = players.get_mut(slot.player_index) else {
+            return;
+        };
+        let level = match state.reserved_tank_level.take() {
+            Some(level) => level,
+            None => {
+                if state.lives == 0 {
+                    tracing::debug!(player = slot.player_index, "no spare tanks, no spawn");
+                    return;
+                }
+                state.lives -= 1;
+                TankLevel::Basic
+            }
+        };
+
+        let tank_id = self.world.tank_ids.next_id();
+        let mut tank = Tank::new(
+            tank_id,
+            TankSide::Player,
+            state.spawn_pos.x,
+            state.spawn_pos.y,
+        );
+        tank.level = level;
+        tank.color = state.color;
+        tank.direction = Direction::Up;
+        tank.hp = 1;
+        tank.helmet_duration = SPAWN_HELMET_DURATION;
+
+        let flicker_id = self.world.flicker_ids.next_id();
+        slot.flicker = Some(Flicker::new(flicker_id, tank));
+        slot.respawn_timer = 0.0;
+        slot.brain = None;
+        tracing::debug!(
+            player = slot.player_index,
+            tank_id,
+            ?level,
+            lives = state.lives,
+            "player spawn started"
+        );
+    }
+
+    /// Stores the level of each player's current tank for the next stage.
+    ///
+    /// A live placed tank or spawning tank reserves its level; the tank is
+    /// then dropped. Only the reserved tanks are cleaned up here; general
+    /// dead-tank cleanup belongs to the scene step.
+    pub fn reserve_tanks(&mut self, players: &mut [PlayerState]) {
+        for slot in &mut self.player_slots {
+            let mut reserved = None;
+            if let Some(id) = slot.tank {
+                if let Some(tank) = self.world.tanks.iter_mut().find(|tank| tank.id == id) {
+                    if tank.alive {
+                        reserved = Some(tank.level);
+                    }
+                    tank.alive = false;
+                }
+            } else if let Some(flicker) = &slot.flicker {
+                if flicker.tank.alive {
+                    reserved = Some(flicker.tank.level);
+                }
+            }
+            if let Some(level) = reserved {
+                if let Some(player) = players.get_mut(slot.player_index) {
+                    player.reserved_tank_level = Some(level);
+                    tracing::debug!(player = slot.player_index, ?level, "tank level reserved");
+                }
+            }
+            slot.tank = None;
+            slot.flicker = None;
+        }
+        self.world.tanks.retain(|tank| tank.alive);
+    }
+
+    /// Cells kept clear by spawn animations: player slots in order, then
+    /// bot flickers.
+    pub fn restricted_areas(&self) -> Vec<Rect> {
+        let mut areas = Vec::new();
+        for slot in &self.player_slots {
+            if let Some(flicker) = &slot.flicker {
+                areas.push(flicker.rect());
+            }
+        }
+        for flicker in &self.bot_flickers {
+            areas.push(flicker.rect());
+        }
+        areas
+    }
+
+    /// Collision view over the current terrain, tanks and spawn areas.
+    pub fn world(&self) -> SceneWorld<'_> {
+        SceneWorld {
+            terrain: &self.world.terrain,
+            tanks: &self.world.tanks,
+            restricted: self.restricted_areas(),
+        }
+    }
+
+    /// Spare tanks of every slot, in slot order.
+    pub fn lives(&self, players: &[PlayerState]) -> Vec<u32> {
+        self.player_slots
+            .iter()
+            .filter_map(|slot| players.get(slot.player_index).map(|player| player.lives))
+            .collect()
+    }
+
+    /// Whether a slot has a placed tank.
+    pub fn controllable(&self, slot_index: usize) -> bool {
+        self.player_slots
+            .get(slot_index)
+            .is_some_and(|slot| slot.tank.is_some())
+    }
+
+    /// Bots that have not started spawning yet.
+    pub fn remaining_bot_count(&self) -> usize {
+        self.remaining_bots.len()
+    }
+
+    /// Cached spot map, rebuilt when the terrain version changed.
+    pub fn spots(&mut self) -> &[Spot] {
+        let version = self.world.terrain.version();
+        let stale = self
+            .spots
+            .as_ref()
+            .is_none_or(|(cached, _)| *cached != version);
+        if stale {
+            tracing::trace!(version, "rebuilding spot cache");
+            let spots = build_spots(&self.world.terrain);
+            self.spots = Some((version, spots));
+        }
+        self.spots
+            .as_ref()
+            .map(|(_, spots)| spots.as_slice())
+            .unwrap_or(&[])
+    }
+
+    /// Schedules and spawns bots once per tick.
+    ///
+    /// A positive timer is only decremented (nothing spawns on the tick it
+    /// reaches zero). Otherwise a spawn happens when the roster is non-empty
+    /// and the in-use count (alive bots, spawn flickers, dying timers) is
+    /// below the cap; the timer is then rearmed for this stage.
+    pub fn update_bot_spawn(&mut self, delta: f64) {
+        if self.bot_spawn_timer > 0.0 {
+            self.bot_spawn_timer = (self.bot_spawn_timer - delta).max(0.0);
+            return;
+        }
+        let in_use = self.alive_bot_count() + self.bot_flickers.len() + self.dying_bot_timers.len();
+        if self.remaining_bots.is_empty() || in_use >= self.max_bots_on_field {
+            return;
+        }
+        self.spawn_bot();
+        self.bot_spawn_timer = self.bot_spawn_interval;
+    }
+
+    /// Number of alive bots in the world.
+    pub fn alive_bot_count(&self) -> usize {
+        self.world
+            .tanks
+            .iter()
+            .filter(|tank| tank.side == TankSide::Bot && tank.alive)
+            .count()
+    }
+
+    /// Starts the next bot's spawn animation.
+    ///
+    /// The spawn column rotates center, right, left. The next level is taken
+    /// from the roster. Spawns 3, 10 and 17 carry a power-up and first clear
+    /// every power-up on the field. No occupancy check is made.
+    pub fn spawn_bot(&mut self) {
+        let x = BOT_SPAWN_X[self.next_bot_spawn_index];
+        self.next_bot_spawn_index = (self.next_bot_spawn_index + 1) % BOT_SPAWN_X.len();
+
+        let Some(level) = self.remaining_bots.pop_front() else {
+            return;
+        };
+        let with_power_up = POWER_UP_BOT_INDICES.contains(&(self.spawned_bot_count as usize));
+        if with_power_up {
+            self.world.power_ups.clear();
+        }
+        self.spawned_bot_count += 1;
+
+        let tank_id = self.world.tank_ids.next_id();
+        let mut tank = Tank::new(tank_id, TankSide::Bot, x, 0.0);
+        tank.level = level;
+        tank.direction = Direction::Down;
+        tank.hp = if level == TankLevel::Armor { 4 } else { 1 };
+        tank.with_power_up = with_power_up;
+
+        let flicker_id = self.world.flicker_ids.next_id();
+        let speed = speed_for_duration(BOT_FLICKER_DURATION);
+        self.bot_flickers
+            .push(Flicker::with_speed(flicker_id, tank, speed));
+        tracing::debug!(
+            tank_id,
+            ?level,
+            x,
+            with_power_up,
+            remaining = self.remaining_bots.len(),
+            "bot spawn started"
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ai::spots::N;
+    use crate::constants::{
+        bot_spawn_interval, MAX_BOT_ON_FIELD_MULTI, MAX_BOT_ON_FIELD_SINGLE, SPAWN_HELMET_DURATION,
+    };
+    use crate::session::Pilot;
+    use crate::systems::input::{KeyCode, PlayerControls};
+    use crate::systems::shovel::ShovelPhase;
+    use crate::types::{Point, TankColor};
+
+    fn controls() -> PlayerControls {
+        PlayerControls::new(
+            KeyCode::new(1),
+            KeyCode::new(2),
+            KeyCode::new(3),
+            KeyCode::new(4),
+            KeyCode::new(5),
+        )
+    }
+
+    fn player_state() -> PlayerState {
+        PlayerState {
+            control: controls(),
+            color: TankColor::Yellow,
+            spawn_pos: Point { x: 64.0, y: 192.0 },
+            lives: 3,
+            score: 0,
+            reserved_tank_level: None,
+            pilot: Pilot::Human,
+            idle_time: 0.0,
+            touched_this_stage: false,
+        }
+    }
+
+    fn scene(bots: Vec<TankLevel>, player_count: usize) -> BattleScene {
+        BattleScene::new(TerrainMap::new(), bots, player_count, 1)
+    }
+
+    #[test]
+    fn test_constructs_slots_and_queue() {
+        let scene = scene(vec![TankLevel::Basic, TankLevel::Fast], 2);
+        assert_eq!(scene.player_slots.len(), 2);
+        assert_eq!(scene.remaining_bots.len(), 2);
+        assert_eq!(scene.max_bots_on_field, MAX_BOT_ON_FIELD_MULTI);
+        assert_eq!(scene.bot_spawn_interval, bot_spawn_interval(1, true));
+        assert_eq!(scene.kill_info.len(), 2);
+        assert!(scene.brains.is_empty());
+        assert!(scene.intents.is_empty());
+    }
+
+    #[test]
+    fn test_single_player_cap_and_interval() {
+        let scene = scene(vec![], 1);
+        assert_eq!(scene.max_bots_on_field, MAX_BOT_ON_FIELD_SINGLE);
+        assert_eq!(scene.bot_spawn_interval, bot_spawn_interval(1, false));
+    }
+
+    #[test]
+    fn test_initial_state() {
+        let scene = scene(vec![], 1);
+        assert_eq!(scene.status, StageStatus::Playing);
+        assert_eq!(scene.lose_reason, None);
+        assert_eq!(scene.time, 0.0);
+        assert_eq!(scene.bot_spawn_timer, 0.0);
+        assert_eq!(scene.spawned_bot_count, 0);
+        assert_eq!(scene.bot_freeze_ticks, 0);
+        assert_eq!(scene.shovel.phase(), ShovelPhase::None);
+        assert!(scene.spots.is_none());
+        assert!(scene.world.tanks.is_empty());
+    }
+
+    #[test]
+    fn test_start_spawns_players() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        scene.start(&mut players);
+        assert_eq!(players[0].lives, 2);
+        let slot = &scene.player_slots[0];
+        assert!(slot.tank.is_none());
+        let flicker = slot.flicker.as_ref().expect("flicker spawned");
+        assert_eq!(flicker.tank.helmet_duration, SPAWN_HELMET_DURATION);
+        assert_eq!(flicker.tank.direction, Direction::Up);
+        assert_eq!(flicker.tank.color, TankColor::Yellow);
+    }
+
+    #[test]
+    fn test_spawn_uses_reserved_level_without_life() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        players[0].reserved_tank_level = Some(TankLevel::Power);
+        scene.start(&mut players);
+        assert_eq!(players[0].lives, 3);
+        assert_eq!(players[0].reserved_tank_level, None);
+        let flicker = scene.player_slots[0].flicker.as_ref().expect("spawned");
+        assert_eq!(flicker.tank.level, TankLevel::Power);
+    }
+
+    #[test]
+    fn test_no_spawn_without_lives() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        players[0].lives = 0;
+        scene.start(&mut players);
+        assert!(scene.player_slots[0].flicker.is_none());
+    }
+
+    #[test]
+    fn test_reserve_tanks_stores_level() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        scene.start(&mut players);
+        scene.reserve_tanks(&mut players);
+        assert_eq!(players[0].reserved_tank_level, Some(TankLevel::Basic));
+        assert!(scene.player_slots[0].flicker.is_none());
+        assert!(scene.world.tanks.is_empty());
+    }
+
+    #[test]
+    fn test_reserve_dead_tank_reserves_nothing() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        scene.start(&mut players);
+        scene.player_slots[0]
+            .flicker
+            .as_mut()
+            .expect("spawned")
+            .tank
+            .alive = false;
+        scene.reserve_tanks(&mut players);
+        assert_eq!(players[0].reserved_tank_level, None);
+    }
+
+    #[test]
+    fn test_restricted_areas_follow_spawns() {
+        let mut scene = scene(vec![TankLevel::Basic], 1);
+        let mut players = vec![player_state()];
+        scene.start(&mut players);
+        assert_eq!(
+            scene.restricted_areas(),
+            vec![Rect::new(64.0, 192.0, 16.0, 16.0)]
+        );
+        scene.spawn_bot();
+        let areas = scene.restricted_areas();
+        assert_eq!(areas.len(), 2);
+        assert_eq!(areas[1], Rect::new(96.0, 0.0, 16.0, 16.0));
+    }
+
+    #[test]
+    fn test_controllable_requires_placed_tank() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        scene.start(&mut players);
+        assert!(!scene.controllable(0));
+        scene.player_slots[0].tank = Some(1);
+        assert!(scene.controllable(0));
+        assert!(!scene.controllable(1));
+    }
+
+    #[test]
+    fn test_lives_in_slot_order() {
+        let scene = scene(vec![], 2);
+        let mut players = vec![player_state(), player_state()];
+        players[1].lives = 1;
+        assert_eq!(scene.lives(&players), vec![3, 1]);
+    }
+
+    #[test]
+    fn test_spot_cache_reuses_and_rebuilds() {
+        let mut scene = scene(vec![], 1);
+        scene.world.terrain.set_brick(0, 0, true);
+        assert!(!scene.spots()[N + 1].can_pass);
+
+        scene.world.terrain.set_brick(4, 4, true);
+        assert!(scene.spots()[3 * N + 3].can_pass);
+
+        scene.world.terrain.remove_bricks(&[0]);
+        assert!(!scene.spots()[3 * N + 3].can_pass);
+    }
+
+    #[test]
+    fn test_first_bot_spawns_on_first_step() {
+        let mut scene = scene(vec![TankLevel::Basic], 1);
+        scene.update_bot_spawn(16.0);
+        assert_eq!(scene.bot_flickers.len(), 1);
+        assert_eq!(scene.bot_spawn_timer, scene.bot_spawn_interval);
+        assert_eq!(scene.next_bot_spawn_index, 1);
+        assert_eq!(scene.remaining_bot_count(), 0);
+    }
+
+    #[test]
+    fn test_timer_blocks_the_next_spawn() {
+        let mut scene = scene(vec![TankLevel::Basic, TankLevel::Basic], 1);
+        scene.update_bot_spawn(16.0);
+        scene.update_bot_spawn(16.0);
+        assert_eq!(scene.bot_flickers.len(), 1);
+        assert!(scene.bot_spawn_timer < scene.bot_spawn_interval);
+    }
+
+    #[test]
+    fn test_cap_counts_flickers_and_dying_timers() {
+        let mut scene = scene(vec![TankLevel::Basic; 10], 1);
+        for _ in 0..3 {
+            scene.bot_spawn_timer = 0.0;
+            scene.update_bot_spawn(16.0);
+        }
+        assert_eq!(scene.bot_flickers.len(), 3);
+        scene.dying_bot_timers.push(100.0);
+        scene.bot_spawn_timer = 0.0;
+        scene.update_bot_spawn(16.0);
+        assert_eq!(scene.bot_flickers.len(), 3);
+    }
+
+    #[test]
+    fn test_spawn_x_rotates() {
+        let mut scene = scene(vec![TankLevel::Basic; 3], 1);
+        scene.spawn_bot();
+        scene.spawn_bot();
+        scene.spawn_bot();
+        let xs: Vec<f64> = scene
+            .bot_flickers
+            .iter()
+            .map(|flicker| flicker.tank.x)
+            .collect();
+        assert_eq!(xs, vec![96.0, 192.0, 0.0]);
+        assert_eq!(scene.next_bot_spawn_index, 0);
+    }
+
+    #[test]
+    fn test_power_up_carrier_clears_field() {
+        let mut scene = scene(vec![TankLevel::Basic; 4], 1);
+        scene.spawn_bot();
+        scene.spawn_bot();
+        scene.spawn_bot();
+        scene
+            .world
+            .spawn_power_up(crate::types::PowerUpName::Star, 8.0, 8.0);
+        scene.spawn_bot();
+        assert!(scene.world.power_ups.is_empty());
+        assert!(scene.bot_flickers[3].tank.with_power_up);
+        assert!(!scene.bot_flickers[0].tank.with_power_up);
+    }
+
+    #[test]
+    fn test_armor_bot_has_four_hp() {
+        let mut scene = scene(vec![TankLevel::Armor], 1);
+        scene.spawn_bot();
+        assert_eq!(scene.bot_flickers[0].tank.hp, 4);
+        assert_eq!(scene.bot_flickers[0].tank.level, TankLevel::Armor);
+    }
+
+    #[test]
+    fn test_bot_flicker_uses_bot_speed() {
+        let mut scene = scene(vec![TankLevel::Basic], 1);
+        scene.spawn_bot();
+        assert_eq!(
+            scene.bot_flickers[0].speed(),
+            speed_for_duration(BOT_FLICKER_DURATION)
+        );
+    }
+}
