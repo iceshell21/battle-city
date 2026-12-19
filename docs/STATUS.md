@@ -75,6 +75,7 @@ Implementation status by task and milestone.
 | TASK-A-72 | M1 Core engine | Bullet-vs-tank hit resolution | done |
 | TASK-A-73 | M1 Core engine | AI context assembly | done |
 | TASK-A-74 | M1 Core engine | Tank driving pipeline | done |
+| TASK-A-75 | M1 Core engine | Player controller selection | todo |
 | TASK-A-76 | M1 Core engine | Per-step system order | done |
 | TASK-A-77 | M1 Core engine | Bot freeze lifecycle | done |
 | TASK-A-79 | M1 Core engine | Power-up pickup | done |
@@ -94,6 +95,17 @@ Implementation status by task and milestone.
 | TASK-A-106 | M1 Core engine | Statistics view and empty counts | done |
 | TASK-A-107 | M1 Core engine | Statistics frame schedule | done |
 | TASK-A-108 | M1 Core engine | Statistics advance and completion | done |
+| TASK-A-109 | M1 Core engine | Stage registry aggregation and ordering | todo |
+| TASK-A-110 | M1 Core engine | `RawStageConfig` schema | todo |
+| TASK-A-111 | M1 Core engine | Stage file roster and naming | todo |
+| TASK-A-112 | M1 Core engine | Map grid geometry and encoding | todo |
+| TASK-A-113 | M1 Core engine | Map cell token vocabulary | todo |
+| TASK-A-114 | M1 Core engine | Eagle cell rules | todo |
+| TASK-A-115 | M1 Core engine | Bot descriptor grammar and validation | todo |
+| TASK-A-116 | M1 Core engine | Bot roster totals and spawn order | todo |
+| TASK-A-117 | M1 Core engine | Difficulty field | todo |
+| TASK-A-118 | M1 Core engine | Complete built-in stage roster | todo |
+| TASK-A-119 | M1 Core engine | Stage data integrity contract | todo |
 | TASK-B-01 | M1 Core engine | Animation advancement and in-place removal | done |
 | TASK-B-02 | M1 Core engine | Muzzle spawn position by direction | done |
 | TASK-B-03 | M1 Core engine | Firing: cooldown, bullet limit, and bullet parameters | done |
@@ -263,7 +275,6 @@ Implementation status by task and milestone.
 | TASK-C-86 | M1 Core engine | `defenseGoals`: dig routes that shorten defense | todo |
 | TASK-C-87 | M1 Core engine | `guardGoals`: stand near the eagle | todo |
 | TASK-C-88 | M1 Core engine | `side`: two-player split | todo |
-| TASK-C-89 | M1 Core engine | Player controller selection | todo |
 | TASK-D-01 | M2 Rendering and input | Logical screen, 2x zoom and coordinate space | todo |
 | TASK-D-02 | M2 Rendering and input | Screen background fill | todo |
 | TASK-D-03 | M2 Rendering and input | Battlefield black background and offset | todo |
@@ -337,6 +348,69 @@ Implementation status by task and milestone.
 | TASK-D-71 | M2 Rendering and input | HUD content layout | todo |
 | TASK-D-72 | M2 Rendering and input | Battlefield text overlays | todo |
 | TASK-D-73 | M2 Rendering and input | Pixel snapping, anchors and sampling | todo |
+| TASK-D-74 | M2 Rendering and input | Resource inventory: documents | todo |
+| TASK-D-75 | M2 Rendering and input | Resource inventory: images and sprite sheets | todo |
+| TASK-G-01 | M2 Rendering and input | Default Player 1 keymap | todo |
+| TASK-G-02 | M2 Rendering and input | Default Player 2 keymap | todo |
+| TASK-G-03 | M2 Rendering and input | `PlayerControl` is five required key-code strings | todo |
+| TASK-G-04 | M2 Rendering and input | Canonical direction order and derived code lists | todo |
+| TASK-G-05 | M2 Rendering and input | Direction resolution from a key code | todo |
+| TASK-G-06 | M2 Rendering and input | Bindings are user-configurable, persisted, and resettable | todo |
+| TASK-G-07 | M2 Rendering and input | Key conflicts are not enforced | todo |
+| TASK-G-08 | M2 Rendering and input | Handled-key set for default suppression | todo |
+| TASK-G-09 | M2 Rendering and input | InputManager state model | todo |
+| TASK-G-10 | M2 Rendering and input | New key press | todo |
+| TASK-G-11 | M2 Rendering and input | Auto-repeat and suppressed key-downs | todo |
+| TASK-G-12 | M2 Rendering and input | Key release | todo |
+| TASK-G-13 | M2 Rendering and input | Press-order tracking and `lastPressed` | todo |
+| TASK-G-14 | M2 Rendering and input | `isDown` excludes suppressed keys | todo |
+| TASK-G-15 | M2 Rendering and input | `consumeFire` is held-or-edge and non-destructive | todo |
+| TASK-G-16 | M2 Rendering and input | `firePressed` is edge-only | todo |
+| TASK-G-17 | M2 Rendering and input | `touched` is per-player activity since the last tick | todo |
+| TASK-G-18 | M2 Rendering and input | `held` counts physically held keys after `releaseAll` | todo |
+| TASK-G-19 | M2 Rendering and input | `endTick` clears tick-scoped edges | todo |
+| TASK-G-20 | M2 Rendering and input | `releaseAll` suspends currently held keys | todo |
+| TASK-G-21 | M2 Rendering and input | Focus loss clears all state | todo |
+| TASK-G-22 | M2 Rendering and input | `attach` and `detach` | todo |
+| TASK-G-23 | M2 Rendering and input | `preventDefault` applies to key-down and key-up | todo |
+| TASK-G-24 | M2 Rendering and input | Multiple held directions resolve to the most recent press | todo |
+| TASK-G-25 | M2 Rendering and input | A held key after `releaseAll` stays suppressed until key-up | todo |
+| TASK-G-26 | M2 Rendering and input | Unbound keys are tracked but not intercepted | todo |
+| TASK-G-27 | M2 Rendering and input | A sub-tick fire tap is preserved | todo |
+| TASK-G-28 | M2 Rendering and input | Holding fire requests fire on every tick | todo |
+| TASK-G-29 | M2 Rendering and input | No release edge and no per-direction edge | todo |
+| TASK-G-30 | M2 Rendering and input | Empty-control construction supports headless driving | todo |
+| TASK-G-31 | M2 Rendering and input | Player movement intent: turn, forward, or stop | todo |
+| TASK-G-32 | M2 Rendering and input | Keyboard controller: move and fire | todo |
+| TASK-G-33 | M2 Rendering and input | Fixed-step loop with `endTick` after every logic step | todo |
+| TASK-G-34 | M2 Rendering and input | Pause and resume semantics | todo |
+| TASK-G-35 | M2 Rendering and input | Autopilot presence detection | todo |
+| TASK-G-36 | M2 Rendering and input | Two-player life borrowing uses the fire edge | todo |
+| TASK-G-37 | M2 Rendering and input | LAN input sampling and virtual key replay | todo |
+| TASK-G-38 | M2 Rendering and input | `AudioPort` contract | todo |
+| TASK-G-39 | M2 Rendering and input | `SoundName` is a closed set of twelve names | todo |
+| TASK-G-40 | M2 Rendering and input | Sound asset inventory and name derivation | todo |
+| TASK-G-41 | M2 Rendering and input | Preload is idempotent and cached | todo |
+| TASK-G-42 | M2 Rendering and input | Loading decodes every asset and tolerates failures | todo |
+| TASK-G-43 | M2 Rendering and input | Audio context is created lazily and failure disables audio | todo |
+| TASK-G-44 | M2 Rendering and input | Autoplay lock and gesture-driven unlock | todo |
+| TASK-G-45 | M2 Rendering and input | `play()` decision order | todo |
+| TASK-G-46 | M2 Rendering and input | Overlap policy: unlimited independent voices | todo |
+| TASK-G-47 | M2 Rendering and input | No volume control; mute gates new playback only | todo |
+| TASK-G-48 | M2 Rendering and input | One shared AudioManager singleton | todo |
+| TASK-G-49 | M2 Rendering and input | Missing sound falls back to silence | todo |
+| TASK-G-50 | M2 Rendering and input | `stage_start` | todo |
+| TASK-G-51 | M2 Rendering and input | `game_over` | todo |
+| TASK-G-52 | M2 Rendering and input | `bullet_shot` | todo |
+| TASK-G-53 | M2 Rendering and input | `bullet_hit_1` | todo |
+| TASK-G-54 | M2 Rendering and input | `bullet_hit_2` | todo |
+| TASK-G-55 | M2 Rendering and input | `explosion_1` | todo |
+| TASK-G-56 | M2 Rendering and input | `explosion_2` | todo |
+| TASK-G-57 | M2 Rendering and input | `pause` | todo |
+| TASK-G-58 | M2 Rendering and input | `powerup_appear` | todo |
+| TASK-G-59 | M2 Rendering and input | `powerup_pick` | todo |
+| TASK-G-60 | M2 Rendering and input | `statistics_1` | todo |
+| TASK-G-61 | M2 Rendering and input | `snow_slide` | todo |
 | TASK-E-01 | M3 UI shell | Root mount contract | todo |
 | TASK-E-02 | M3 UI shell | Startup audio preload | todo |
 | TASK-E-03 | M3 UI shell | First-gesture audio unlock | todo |
@@ -549,67 +623,6 @@ Implementation status by task and milestone.
 | TASK-F-121 | M3 UI shell | Menu key subscription | todo |
 | TASK-F-122 | M3 UI shell | Key code display names | todo |
 | TASK-F-123 | M3 UI shell | Direction label | todo |
-| TASK-G-01 | M2 Rendering and input | Default Player 1 keymap | todo |
-| TASK-G-02 | M2 Rendering and input | Default Player 2 keymap | todo |
-| TASK-G-03 | M2 Rendering and input | `PlayerControl` is five required key-code strings | todo |
-| TASK-G-04 | M2 Rendering and input | Canonical direction order and derived code lists | todo |
-| TASK-G-05 | M2 Rendering and input | Direction resolution from a key code | todo |
-| TASK-G-06 | M2 Rendering and input | Bindings are user-configurable, persisted, and resettable | todo |
-| TASK-G-07 | M2 Rendering and input | Key conflicts are not enforced | todo |
-| TASK-G-08 | M2 Rendering and input | Handled-key set for default suppression | todo |
-| TASK-G-09 | M2 Rendering and input | InputManager state model | todo |
-| TASK-G-10 | M2 Rendering and input | New key press | todo |
-| TASK-G-11 | M2 Rendering and input | Auto-repeat and suppressed key-downs | todo |
-| TASK-G-12 | M2 Rendering and input | Key release | todo |
-| TASK-G-13 | M2 Rendering and input | Press-order tracking and `lastPressed` | todo |
-| TASK-G-14 | M2 Rendering and input | `isDown` excludes suppressed keys | todo |
-| TASK-G-15 | M2 Rendering and input | `consumeFire` is held-or-edge and non-destructive | todo |
-| TASK-G-16 | M2 Rendering and input | `firePressed` is edge-only | todo |
-| TASK-G-17 | M2 Rendering and input | `touched` is per-player activity since the last tick | todo |
-| TASK-G-18 | M2 Rendering and input | `held` counts physically held keys after `releaseAll` | todo |
-| TASK-G-19 | M2 Rendering and input | `endTick` clears tick-scoped edges | todo |
-| TASK-G-20 | M2 Rendering and input | `releaseAll` suspends currently held keys | todo |
-| TASK-G-21 | M2 Rendering and input | Focus loss clears all state | todo |
-| TASK-G-22 | M2 Rendering and input | `attach` and `detach` | todo |
-| TASK-G-23 | M2 Rendering and input | `preventDefault` applies to key-down and key-up | todo |
-| TASK-G-24 | M2 Rendering and input | Multiple held directions resolve to the most recent press | todo |
-| TASK-G-25 | M2 Rendering and input | A held key after `releaseAll` stays suppressed until key-up | todo |
-| TASK-G-26 | M2 Rendering and input | Unbound keys are tracked but not intercepted | todo |
-| TASK-G-27 | M2 Rendering and input | A sub-tick fire tap is preserved | todo |
-| TASK-G-28 | M2 Rendering and input | Holding fire requests fire on every tick | todo |
-| TASK-G-29 | M2 Rendering and input | No release edge and no per-direction edge | todo |
-| TASK-G-30 | M2 Rendering and input | Empty-control construction supports headless driving | todo |
-| TASK-G-31 | M2 Rendering and input | Player movement intent: turn, forward, or stop | todo |
-| TASK-G-32 | M2 Rendering and input | Keyboard controller: move and fire | todo |
-| TASK-G-33 | M2 Rendering and input | Fixed-step loop with `endTick` after every logic step | todo |
-| TASK-G-34 | M2 Rendering and input | Pause and resume semantics | todo |
-| TASK-G-35 | M2 Rendering and input | Autopilot presence detection | todo |
-| TASK-G-36 | M2 Rendering and input | Two-player life borrowing uses the fire edge | todo |
-| TASK-G-37 | M2 Rendering and input | LAN input sampling and virtual key replay | todo |
-| TASK-G-38 | M2 Rendering and input | `AudioPort` contract | todo |
-| TASK-G-39 | M2 Rendering and input | `SoundName` is a closed set of twelve names | todo |
-| TASK-G-40 | M2 Rendering and input | Sound asset inventory and name derivation | todo |
-| TASK-G-41 | M2 Rendering and input | Preload is idempotent and cached | todo |
-| TASK-G-42 | M2 Rendering and input | Loading decodes every asset and tolerates failures | todo |
-| TASK-G-43 | M2 Rendering and input | Audio context is created lazily and failure disables audio | todo |
-| TASK-G-44 | M2 Rendering and input | Autoplay lock and gesture-driven unlock | todo |
-| TASK-G-45 | M2 Rendering and input | `play()` decision order | todo |
-| TASK-G-46 | M2 Rendering and input | Overlap policy: unlimited independent voices | todo |
-| TASK-G-47 | M2 Rendering and input | No volume control; mute gates new playback only | todo |
-| TASK-G-48 | M2 Rendering and input | One shared AudioManager singleton | todo |
-| TASK-G-49 | M2 Rendering and input | Missing sound falls back to silence | todo |
-| TASK-G-50 | M2 Rendering and input | `stage_start` | todo |
-| TASK-G-51 | M2 Rendering and input | `game_over` | todo |
-| TASK-G-52 | M2 Rendering and input | `bullet_shot` | todo |
-| TASK-G-53 | M2 Rendering and input | `bullet_hit_1` | todo |
-| TASK-G-54 | M2 Rendering and input | `bullet_hit_2` | todo |
-| TASK-G-55 | M2 Rendering and input | `explosion_1` | todo |
-| TASK-G-56 | M2 Rendering and input | `explosion_2` | todo |
-| TASK-G-57 | M2 Rendering and input | `pause` | todo |
-| TASK-G-58 | M2 Rendering and input | `powerup_appear` | todo |
-| TASK-G-59 | M2 Rendering and input | `powerup_pick` | todo |
-| TASK-G-60 | M2 Rendering and input | `statistics_1` | todo |
-| TASK-G-61 | M2 Rendering and input | `snow_slide` | todo |
 | TASK-H-01 | M4 LAN multiplayer | Fixed endpoint addresses and transport address derivation | todo |
 | TASK-H-02 | M4 LAN multiplayer | Wire format and transport limits | todo |
 | TASK-H-03 | M4 LAN multiplayer | Connection handshake | todo |
@@ -675,22 +688,9 @@ Implementation status by task and milestone.
 | TASK-H-63 | M4 LAN multiplayer | No reconnection or room resume | todo |
 | TASK-H-64 | M4 LAN multiplayer | Peer trust surface | todo |
 | TASK-H-65 | M4 LAN multiplayer | Relay shutdown | todo |
+| TASK-H-66 | M4 LAN multiplayer | LAN relay service | todo |
 | TASK-I-09 | M5 Platform and data | Build-time version and build timestamp constants | todo |
-| TASK-I-11 | M4 LAN multiplayer | LAN relay service | todo |
-| TASK-I-16 | M5 Platform and data | Application entry wiring | todo |
-| TASK-I-25 | M1 Core engine | Stage registry aggregation and ordering | todo |
-| TASK-I-26 | M1 Core engine | `RawStageConfig` schema | todo |
-| TASK-I-27 | M1 Core engine | Stage file roster and naming | todo |
-| TASK-I-28 | M1 Core engine | Map grid geometry and encoding | todo |
-| TASK-I-29 | M1 Core engine | Map cell token vocabulary | todo |
-| TASK-I-30 | M1 Core engine | Eagle cell rules | todo |
-| TASK-I-31 | M1 Core engine | Bot descriptor grammar and validation | todo |
-| TASK-I-32 | M1 Core engine | Bot roster totals and spawn order | todo |
-| TASK-I-33 | M1 Core engine | Difficulty field | todo |
-| TASK-I-34 | M1 Core engine | Complete built-in stage roster | todo |
-| TASK-I-35 | M1 Core engine | Stage data integrity contract | todo |
-| TASK-I-36 | M2 Rendering and input | Resource inventory: documents | todo |
-| TASK-I-37 | M2 Rendering and input | Resource inventory: images and sprite sheets | todo |
+| TASK-I-15 | M5 Platform and data | Application entry wiring | todo |
 | TASK-J-01 | M6 Behavioral contracts | Eight-pixel alignment helpers | todo |
 | TASK-J-02 | M6 Behavioral contracts | Rectangle collision threshold | todo |
 | TASK-J-03 | M6 Behavioral contracts | Direction helpers | todo |
