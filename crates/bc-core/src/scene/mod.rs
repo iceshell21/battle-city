@@ -6,6 +6,7 @@ use crate::ai::bot_brain::BotBrain;
 use crate::ai::context::{AIContext, SceneWorld};
 use crate::ai::controller::{TankController, TankIntent};
 use crate::ai::spots::{build_spots, Spot};
+use crate::ai::teammate_brain::TeammateBrain;
 use crate::constants::{
     bot_spawn_interval, kill_score, BLOCK_SIZE, BOT_FLICKER_DURATION, BOT_SPAWN_X, FREEZE_DURATION,
     LIFE_BONUS_SCORE, MAX_BOT_ON_FIELD_MULTI, MAX_BOT_ON_FIELD_SINGLE, POWER_UP_BOT_INDICES,
@@ -1037,15 +1038,13 @@ impl BattleScene {
                     self.drive(tank_id, &mut controller, delta, players, random, audio);
                 }
                 Pilot::Autopilot => {
-                    let Some(mut brain) = self.player_slots[slot_index].brain.take() else {
-                        tracing::trace!(
-                            slot = slot_index,
-                            "autopilot without a brain, tank not driven"
-                        );
-                        continue;
-                    };
-                    self.drive(tank_id, &mut *brain, delta, players, random, audio);
-                    self.player_slots[slot_index].brain = Some(brain);
+                    if self.player_slots[slot_index].brain.is_none() {
+                        self.player_slots[slot_index].brain = Some(Box::new(TeammateBrain::new()));
+                    }
+                    if let Some(mut brain) = self.player_slots[slot_index].brain.take() {
+                        self.drive(tank_id, &mut *brain, delta, players, random, audio);
+                        self.player_slots[slot_index].brain = Some(brain);
+                    }
                 }
             }
         }
@@ -2096,6 +2095,42 @@ mod tests {
         scene.step(16.0, &input, &mut players, &mut rng, &mut audio);
         assert_eq!(scene.world.tanks[0].direction, Direction::Left);
         assert_eq!(scene.world.bullets.len(), 1);
+    }
+
+    #[test]
+    fn test_autopilot_creates_and_reuses_brain() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        players[0].pilot = Pilot::Autopilot;
+        place_tank(&mut scene, 0, TankLevel::Basic);
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        let input = EdgeInput {
+            fire: false,
+            direction: None,
+        };
+        scene.step(16.0, &input, &mut players, &mut rng, &mut audio);
+        let first = format!(
+            "{:p}",
+            scene.player_slots[0]
+                .brain
+                .as_ref()
+                .map(|brain| &**brain as *const dyn TankController)
+                .expect("autopilot brain is created")
+        );
+        scene.step(16.0, &input, &mut players, &mut rng, &mut audio);
+        let second = format!(
+            "{:p}",
+            scene.player_slots[0]
+                .brain
+                .as_ref()
+                .map(|brain| &**brain as *const dyn TankController)
+                .expect("autopilot brain is kept")
+        );
+        assert_eq!(first, second);
+        players[0].pilot = Pilot::Human;
+        scene.step(16.0, &input, &mut players, &mut rng, &mut audio);
+        assert!(scene.player_slots[0].brain.is_none());
     }
 
     #[test]
