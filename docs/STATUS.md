@@ -200,15 +200,15 @@ Implementation status by task and milestone.
 | TASK-C-22 | M3 AI | `digDistances`: weighted Dijkstra over spots | done |
 | TASK-C-23 | M3 AI | `digPath` reconstruction and MinHeap | done |
 | TASK-C-24 | M3 AI | `findPath`: BFS over spots | done |
-| TASK-C-25 | M3 AI | PathFollower state and contract | todo |
-| TASK-C-26 | M3 AI | `begin` | todo |
-| TASK-C-27 | M3 AI | `nextSegment`: collinear merging | todo |
-| TASK-C-28 | M3 AI | `advancing` and `heading` | todo |
-| TASK-C-29 | M3 AI | `step` | todo |
-| TASK-C-30 | M3 AI | `detectBlocked`: 200 ms without displacement | todo |
-| TASK-C-31 | M3 AI | FireEstimate, AI shot count and fire resistance | todo |
-| TASK-C-32 | M3 AI | `getIdealFireEstMap`: per-ray cumulative estimates | todo |
-| TASK-C-33 | M3 AI | `mergeEstMap` and `calculateFireEstimateMap` | todo |
+| TASK-C-25 | M3 AI | PathFollower state and contract | done |
+| TASK-C-26 | M3 AI | `begin` | done |
+| TASK-C-27 | M3 AI | `nextSegment`: collinear merging | done |
+| TASK-C-28 | M3 AI | `advancing` and `heading` | done |
+| TASK-C-29 | M3 AI | `step` | done |
+| TASK-C-30 | M3 AI | `detectBlocked`: 200 ms without displacement | done |
+| TASK-C-31 | M3 AI | FireEstimate, AI shot count and fire resistance | done |
+| TASK-C-32 | M3 AI | `getIdealFireEstMap`: per-ray cumulative estimates | done |
+| TASK-C-33 | M3 AI | `mergeEstMap` and `calculateFireEstimateMap` | done |
 | TASK-C-34 | M3 AI | Defense constants and `toSpot` | todo |
 | TASK-C-35 | M3 AI | `interceptSpots`: four positions around the eagle | todo |
 | TASK-C-36 | M3 AI | `defenseRoutes`: dig routes that shorten defense | todo |
