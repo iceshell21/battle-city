@@ -227,24 +227,24 @@ Implementation status by task and milestone.
 | TASK-C-49 | M3 AI | `sidestep`: choose a lateral move to align or escape | todo |
 | TASK-C-50 | M3 AI | `canFire`: can this bot shoot right now | todo |
 | TASK-C-51 | M3 AI | `holdBeforeAim`: wait before crossing a bot's aim | todo |
-| TASK-C-52 | M3 AI | BotBrain tuning constants | todo |
-| TASK-C-53 | M3 AI | `rampedChance` | todo |
-| TASK-C-54 | M3 AI | `randomPassableSpot` | todo |
-| TASK-C-55 | M3 AI | BotBrain state and phase machine | todo |
-| TASK-C-56 | M3 AI | `onBaseHit` and base penalty | todo |
-| TASK-C-57 | M3 AI | `move`: aim-turn override | todo |
-| TASK-C-58 | M3 AI | `move`: following and digging | todo |
-| TASK-C-59 | M3 AI | `move`: attack phases and waiting | todo |
-| TASK-C-60 | M3 AI | Fire readiness check | todo |
-| TASK-C-61 | M3 AI | `wantFire`: priority among fire modes | todo |
-| TASK-C-62 | M3 AI | `plan`: eagle-attack roll | todo |
-| TASK-C-63 | M3 AI | `plan`: attack target and walk-vs-dig route | todo |
-| TASK-C-64 | M3 AI | `plan`: wander branch | todo |
-| TASK-C-65 | M3 AI | `beginPath` and `arrive` | todo |
-| TASK-C-66 | M3 AI | `simpleFire`: timed probabilistic fire | todo |
-| TASK-C-67 | M3 AI | `sideTarget`: a player in a perpendicular lane | todo |
-| TASK-C-68 | M3 AI | `aimsAtBase`: would this shot reach the eagle | todo |
-| TASK-C-69 | M3 AI | `attackFire`: burst fire at the eagle | todo |
+| TASK-C-52 | M3 AI | BotBrain tuning constants | done |
+| TASK-C-53 | M3 AI | `rampedChance` | done |
+| TASK-C-54 | M3 AI | `randomPassableSpot` | done |
+| TASK-C-55 | M3 AI | BotBrain state and phase machine | done |
+| TASK-C-56 | M3 AI | `onBaseHit` and base penalty | done |
+| TASK-C-57 | M3 AI | `move`: aim-turn override | done |
+| TASK-C-58 | M3 AI | `move`: following and digging | done |
+| TASK-C-59 | M3 AI | `move`: attack phases and waiting | done |
+| TASK-C-60 | M3 AI | Fire readiness check | done |
+| TASK-C-61 | M3 AI | `wantFire`: priority among fire modes | done |
+| TASK-C-62 | M3 AI | `plan`: eagle-attack roll | done |
+| TASK-C-63 | M3 AI | `plan`: attack target and walk-vs-dig route | done |
+| TASK-C-64 | M3 AI | `plan`: wander branch | done |
+| TASK-C-65 | M3 AI | `beginPath` and `arrive` | done |
+| TASK-C-66 | M3 AI | `simpleFire`: timed probabilistic fire | done |
+| TASK-C-67 | M3 AI | `sideTarget`: a player in a perpendicular lane | done |
+| TASK-C-68 | M3 AI | `aimsAtBase`: would this shot reach the eagle | done |
+| TASK-C-69 | M3 AI | `attackFire`: burst fire at the eagle | done |
 | TASK-C-70 | M3 AI | TeammateBrain tuning constants | todo |
 | TASK-C-71 | M3 AI | `startSpot`: the tank's spot, adjusted off blocked cells | todo |
 | TASK-C-72 | M3 AI | Geometry helpers: tank rect, power-up spots, nearest distance | todo |

@@ -1,5 +1,6 @@
 //! AI helpers and decision rules.
 
+pub mod bot_brain;
 pub mod context;
 pub mod controller;
 pub mod dig_path;
@@ -10,6 +11,10 @@ pub mod path_follower;
 pub mod pathfinding;
 pub mod spots;
 
+pub use bot_brain::{
+    ramped_chance, random_passable_spot, BotBrain, BotPhase, AIM_CHANCE, AIM_HOLD, AIM_RAMP,
+    AIM_RANGE, ATTACK_CHANCE, ATTACK_RAMP, BASE_HIT_PENALTY, DIG_LAYER_COST, DIRECTIONS,
+};
 pub use context::{AIContext, SceneWorld};
 pub use controller::{TankController, TankIntent};
 pub use dig_path::{
