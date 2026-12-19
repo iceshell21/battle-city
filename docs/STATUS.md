@@ -90,12 +90,12 @@ Implementation status by task and milestone.
 | TASK-A-84 | M1 Core engine | Shovel: exclusion rects and start | done |
 | TASK-A-85 | M1 Core engine | Shovel: blink state machine | done |
 | TASK-A-86 | M1 Core engine | Tank timer decay and freeze blink | done |
-| TASK-A-87 | M1 Core engine | Borrow-life eligibility | todo |
-| TASK-A-88 | M1 Core engine | Borrow-life action | todo |
+| TASK-A-87 | M1 Core engine | Borrow-life eligibility | done |
+| TASK-A-88 | M1 Core engine | Borrow-life action | done |
 | TASK-A-89 | M1 Core engine | Dying bot timers | done |
 | TASK-A-90 | M1 Core engine | Tank cleanup | done |
 | TASK-A-91 | M1 Core engine | Stage outcome judgement | done |
-| TASK-A-92 | M1 Core engine | Numeric rounding | todo |
+| TASK-A-92 | M1 Core engine | Numeric rounding | done |
 | TASK-A-93 | M1 Core engine | Snapshot schema | out-of-scope |
 | TASK-A-94 | M1 Core engine | Terrain snapshot | out-of-scope |
 | TASK-A-95 | M1 Core engine | Entity snapshots | out-of-scope |
