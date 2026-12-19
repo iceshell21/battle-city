@@ -12,8 +12,6 @@ Implementation status by task and milestone.
 | TASK-A-06 | M1 Core engine | Stage configuration types | done |
 | TASK-A-07 | M1 Core engine | frame() time conversion | done |
 | TASK-A-08 | M1 Core engine | World geometry constants | done |
-| TASK-A-09 | M1 Core engine | Screen and zoom constants | out-of-scope |
-| TASK-A-10 | M1 Core engine | Tank color schemes | out-of-scope |
 | TASK-A-11 | M1 Core engine | Tank kill score table | done |
 | TASK-A-12 | M1 Core engine | Terrain sub-cell sizes and counts | done |
 | TASK-A-13 | M1 Core engine | TANK_LEVELS ordering | done |
@@ -60,7 +58,6 @@ Implementation status by task and milestone.
 | TASK-A-54 | M1 Core engine | Statistics start | done |
 | TASK-A-55 | M1 Core engine | Statistics completion and stage progression | done |
 | TASK-A-56 | M1 Core engine | Game over phase | done |
-| TASK-A-57 | M1 Core engine | Session snapshot | out-of-scope |
 | TASK-A-58 | M1 Core engine | Scene construction and fields | done |
 | TASK-A-59 | M1 Core engine | Player spawn and life consumption | done |
 | TASK-A-60 | M1 Core engine | reserveTanks | done |
@@ -81,7 +78,6 @@ Implementation status by task and milestone.
 | TASK-A-75 | M1 Core engine | Player controller selection | todo |
 | TASK-A-76 | M1 Core engine | Per-step system order | done |
 | TASK-A-77 | M1 Core engine | Bot freeze lifecycle | done |
-| TASK-A-78 | M1 Core engine | Scene snapshot | out-of-scope |
 | TASK-A-79 | M1 Core engine | Power-up pickup | done |
 | TASK-A-80 | M1 Core engine | Power-up effects: tank and star | done |
 | TASK-A-81 | M1 Core engine | Tank upgrade table | done |
@@ -96,19 +92,6 @@ Implementation status by task and milestone.
 | TASK-A-90 | M1 Core engine | Tank cleanup | done |
 | TASK-A-91 | M1 Core engine | Stage outcome judgement | done |
 | TASK-A-92 | M1 Core engine | Numeric rounding | done |
-| TASK-A-93 | M1 Core engine | Snapshot schema | out-of-scope |
-| TASK-A-94 | M1 Core engine | Terrain snapshot | out-of-scope |
-| TASK-A-95 | M1 Core engine | Entity snapshots | out-of-scope |
-| TASK-A-96 | M1 Core engine | Text view header and player lines | out-of-scope |
-| TASK-A-97 | M1 Core engine | Intent description | out-of-scope |
-| TASK-A-98 | M1 Core engine | Field grid reduction | out-of-scope |
-| TASK-A-99 | M1 Core engine | Overlay placement and ordering | out-of-scope |
-| TASK-A-100 | M1 Core engine | Demo stage map | out-of-scope |
-| TASK-A-101 | M1 Core engine | Demo timing constants | out-of-scope |
-| TASK-A-102 | M1 Core engine | Demo world construction | out-of-scope |
-| TASK-A-103 | M1 Core engine | Demo step pipeline | out-of-scope |
-| TASK-A-104 | M1 Core engine | Demo shooter rhythm | out-of-scope |
-| TASK-A-105 | M1 Core engine | Demo bot respawn and spawn | out-of-scope |
 | TASK-A-106 | M1 Core engine | Statistics view and empty counts | done |
 | TASK-A-107 | M1 Core engine | Statistics frame schedule | done |
 | TASK-A-108 | M1 Core engine | Statistics advance and completion | done |
@@ -692,30 +675,9 @@ Implementation status by task and milestone.
 | TASK-H-63 | M8 LAN multiplayer | No reconnection or room resume | todo |
 | TASK-H-64 | M8 LAN multiplayer | Peer trust surface | todo |
 | TASK-H-65 | M8 LAN multiplayer | Relay shutdown | todo |
-| TASK-I-01 | M9 Platform and data | Distribution metadata | out-of-scope |
-| TASK-I-02 | M9 Platform and data | Command-line launcher shim | out-of-scope |
-| TASK-I-03 | M9 Platform and data | Published file set and build artifacts | out-of-scope |
-| TASK-I-04 | M9 Platform and data | Dependency split | out-of-scope |
-| TASK-I-05 | M9 Platform and data | Script matrix | out-of-scope |
-| TASK-I-06 | M9 Platform and data | Production build configuration | out-of-scope |
-| TASK-I-07 | M9 Platform and data | Formatting policy | out-of-scope |
-| TASK-I-08 | M9 Platform and data | Development server configuration | out-of-scope |
 | TASK-I-09 | M9 Platform and data | Build-time version and build timestamp constants | todo |
-| TASK-I-10 | M9 Platform and data | Test runner configuration | out-of-scope |
 | TASK-I-11 | M9 Platform and data | LAN relay service | todo |
-| TASK-I-12 | M9 Platform and data | Document shell | out-of-scope |
-| TASK-I-13 | M9 Platform and data | Presentation styles | out-of-scope |
-| TASK-I-14 | M9 Platform and data | Compiler configuration | out-of-scope |
-| TASK-I-15 | M9 Platform and data | Package-manager policy | out-of-scope |
 | TASK-I-16 | M9 Platform and data | Application entry wiring | todo |
-| TASK-I-17 | M9 Platform and data | Command surface and help text | out-of-scope |
-| TASK-I-18 | M9 Platform and data | Argument parsing and validation | out-of-scope |
-| TASK-I-19 | M9 Platform and data | Interface language selection | out-of-scope |
-| TASK-I-20 | M9 Platform and data | Static file server | out-of-scope |
-| TASK-I-21 | M9 Platform and data | Listener address selection | out-of-scope |
-| TASK-I-22 | M9 Platform and data | LAN host mode | out-of-scope |
-| TASK-I-23 | M9 Platform and data | Launcher and process lifetime | out-of-scope |
-| TASK-I-24 | M9 Platform and data | Console output | out-of-scope |
 | TASK-I-25 | M9 Platform and data | Stage registry aggregation and ordering | todo |
 | TASK-I-26 | M9 Platform and data | `RawStageConfig` schema | todo |
 | TASK-I-27 | M9 Platform and data | Stage file roster and naming | todo |
@@ -785,7 +747,6 @@ Implementation status by task and milestone.
 | TASK-J-54 | M10 Behavioral contracts | Message forwarding and playing state | todo |
 | TASK-J-55 | M10 Behavioral contracts | Guest leaves | todo |
 | TASK-J-56 | M10 Behavioral contracts | Host leaves | todo |
-| TASK-J-57 | M10 Behavioral contracts | Relay request routing and path ownership | out-of-scope |
 | TASK-J-58 | M10 Behavioral contracts | LAN address selection order | todo |
 | TASK-J-59 | M10 Behavioral contracts | Input bit encoding round-trips | todo |
 | TASK-J-60 | M10 Behavioral contracts | Host-side virtual keys from remote input | todo |
@@ -796,11 +757,9 @@ Implementation status by task and milestone.
 | TASK-J-65 | M10 Behavioral contracts | Frame mirror fidelity | todo |
 | TASK-J-66 | M10 Behavioral contracts | Frame size budget | todo |
 | TASK-J-67 | M10 Behavioral contracts | Full terrain is resent per `BattleScene` | todo |
-| TASK-J-68 | M10 Behavioral contracts | Connection address follows session transport | out-of-scope |
 | TASK-J-69 | M10 Behavioral contracts | Guest client message handling | todo |
 | TASK-J-70 | M10 Behavioral contracts | Host notices a guest leaving mid-game | todo |
 | TASK-J-71 | M10 Behavioral contracts | Guest handles room closure | todo |
-| TASK-J-72 | M10 Behavioral contracts | Lobby route parsing | out-of-scope |
 | TASK-J-73 | M10 Behavioral contracts | Entry curtain sequence | todo |
 | TASK-J-74 | M10 Behavioral contracts | Stage clear carries level and score, costs no life | todo |
 | TASK-J-75 | M10 Behavioral contracts | Final stage ends the game as cleared | todo |
@@ -812,12 +771,6 @@ Implementation status by task and milestone.
 | TASK-J-81 | M10 Behavioral contracts | Last life still spawning is not a loss | todo |
 | TASK-J-82 | M10 Behavioral contracts | Two-player life borrowing | todo |
 | TASK-J-83 | M10 Behavioral contracts | Snow sliding inside a real session | todo |
-| TASK-J-84 | M10 Behavioral contracts | Snapshot is pure data | out-of-scope |
-| TASK-J-85 | M10 Behavioral contracts | Snapshot reproducibility | out-of-scope |
-| TASK-J-86 | M10 Behavioral contracts | Snapshot records spawn slots and per-tick intents | out-of-scope |
-| TASK-J-87 | M10 Behavioral contracts | Text view format | out-of-scope |
-| TASK-J-88 | M10 Behavioral contracts | Trace recording and comparison contract | out-of-scope |
-| TASK-J-89 | M10 Behavioral contracts | Recorded trace fingerprints | out-of-scope |
 | TASK-J-90 | M10 Behavioral contracts | Bot breaks out when walled in | todo |
 | TASK-J-91 | M10 Behavioral contracts | Bot switches goal to the eagle over time | todo |
 | TASK-J-92 | M10 Behavioral contracts | Bot turns to a nearby side player and fires | todo |
