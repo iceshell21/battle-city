@@ -143,6 +143,7 @@ fn spawn_render_root(mut commands: Commands) {
                 0.0,
             )
             .with_scale(Vec3::splat(ZOOM_LEVEL)),
+            Visibility::default(),
         ))
         .with_children(|root| {
             root.spawn((
@@ -153,6 +154,7 @@ fn spawn_render_root(mut commands: Commands) {
             root.spawn((
                 Battlefield,
                 Transform::from_xyz(FIELD_ORIGIN.x, FIELD_ORIGIN.y, 0.0),
+                Visibility::default(),
             ))
             .with_children(|battlefield| {
                 battlefield.spawn((
