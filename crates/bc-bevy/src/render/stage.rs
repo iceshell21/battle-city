@@ -6,7 +6,12 @@
 //! per generation, the sync runs every frame and handles the river animation,
 //! the terrain re-bake after a version bump and the broken-eagle swap.
 
+use std::collections::{BTreeMap, BTreeSet};
+
+use bc_core::entities::flicker::FlickerShape;
+use bc_core::entities::{Bullet, Flicker, PowerUp, ScorePopup};
 use bc_core::map::TerrainMap;
+use bc_core::types::PowerUpName;
 use bevy::prelude::*;
 
 use super::atlas::{image_from_canvas, SharedAtlas};
@@ -23,6 +28,28 @@ pub struct StageSnapshot {
     pub map: TerrainMap,
     /// Simulation time in milliseconds.
     pub time: f64,
+    /// Bullets in flight.
+    pub bullets: Vec<Bullet>,
+    /// Power-ups on the field.
+    pub power_ups: Vec<PowerUp>,
+    /// Spawn stars.
+    pub flickers: Vec<Flicker>,
+    /// Score popups.
+    pub score_popups: Vec<ScorePopup>,
+}
+
+impl StageSnapshot {
+    /// Empty snapshot of one stage.
+    fn new(map: TerrainMap) -> Self {
+        Self {
+            map,
+            time: 0.0,
+            bullets: Vec::new(),
+            power_ups: Vec::new(),
+            flickers: Vec::new(),
+            score_popups: Vec::new(),
+        }
+    }
 }
 
 /// Current scene snapshot plus the generation of the stage switch.
@@ -38,7 +65,7 @@ impl StageView {
     /// Replaces the snapshot with a new stage and bumps the generation.
     pub fn set_stage(&mut self, map: TerrainMap) {
         self.generation += 1;
-        self.snapshot = Some(StageSnapshot { map, time: 0.0 });
+        self.snapshot = Some(StageSnapshot::new(map));
     }
 
     /// Sets the simulation time without remounting.
@@ -270,6 +297,198 @@ pub fn preview_stage(mut view: ResMut<StageView>) {
 /// Advances the preview clock from the application clock.
 pub fn advance_preview_time(time: Res<Time>, mut view: ResMut<StageView>) {
     view.advance_time(time.delta_secs_f64() * 1000.0);
+}
+
+/// Sprite pools of the entity layers, keyed by entity id.
+#[derive(Debug, Default, Resource)]
+pub struct SpritePools {
+    bullets: BTreeMap<u64, Entity>,
+    power_ups: BTreeMap<u64, Entity>,
+    flickers: BTreeMap<u64, Entity>,
+    score_popups: BTreeMap<u64, Entity>,
+}
+
+/// Keeps one child sprite per id in a layer and despawns the stale ones.
+fn reconcile(
+    commands: &mut Commands,
+    pool: &mut BTreeMap<u64, Entity>,
+    ids: &[u64],
+    layer: Entity,
+    spawn: impl Fn(&mut Commands) -> Entity,
+) {
+    let seen: BTreeSet<u64> = ids.iter().copied().collect();
+    for id in ids {
+        if pool.contains_key(id) {
+            continue;
+        }
+        let entity = spawn(commands);
+        commands.entity(layer).add_child(entity);
+        pool.insert(*id, entity);
+    }
+    let stale: Vec<u64> = pool
+        .keys()
+        .filter(|id| !seen.contains(id))
+        .copied()
+        .collect();
+    for id in stale {
+        if let Some(entity) = pool.remove(&id) {
+            commands.entity(entity).despawn();
+        }
+    }
+}
+
+/// Atlas key of a power-up sprite.
+fn power_up_key(name: PowerUpName) -> &'static str {
+    match name {
+        PowerUpName::Tank => "powerup/tank",
+        PowerUpName::Star => "powerup/star",
+        PowerUpName::Grenade => "powerup/grenade",
+        PowerUpName::Timer => "powerup/timer",
+        PowerUpName::Helmet => "powerup/helmet",
+        PowerUpName::Shovel => "powerup/shovel",
+    }
+}
+
+/// Atlas key of a spawn-star shape.
+fn flicker_key(shape: FlickerShape) -> &'static str {
+    match shape {
+        FlickerShape::Zero => "flicker/0",
+        FlickerShape::One => "flicker/1",
+        FlickerShape::Two => "flicker/2",
+        FlickerShape::Three => "flicker/3",
+    }
+}
+
+/// Mirrors the entity lists of the snapshot into their layers.
+pub(crate) fn sync_entities(
+    mut commands: Commands,
+    view: Res<StageView>,
+    mut pools: ResMut<SpritePools>,
+    atlas: Res<SharedAtlas>,
+    layers: Query<(Entity, &LayerEntity)>,
+) {
+    let Some(snapshot) = &view.snapshot else {
+        return;
+    };
+    let layers = layer_entities(&layers);
+
+    if let (Some(layer), Ok(handle)) = (find_layer(&layers, Layer::Bullet), atlas.0.get("bullet")) {
+        let items: Vec<&Bullet> = snapshot
+            .bullets
+            .iter()
+            .filter(|bullet| !bullet.dead)
+            .collect();
+        let ids: Vec<u64> = items.iter().map(|bullet| bullet.id).collect();
+        reconcile(&mut commands, &mut pools.bullets, &ids, layer, |commands| {
+            commands.spawn(Sprite::default()).id()
+        });
+        for bullet in items {
+            if let Some(entity) = pools.bullets.get(&bullet.id) {
+                commands.entity(*entity).insert((
+                    Sprite::from_image(handle.clone()),
+                    Transform::from_xyz(bullet.x as f32, bullet.y as f32, 0.0),
+                ));
+            }
+        }
+    }
+
+    if let Some(layer) = find_layer(&layers, Layer::PowerUp) {
+        let items: Vec<&PowerUp> = snapshot
+            .power_ups
+            .iter()
+            .filter(|power_up| !power_up.dead)
+            .collect();
+        let ids: Vec<u64> = items.iter().map(|power_up| power_up.id).collect();
+        reconcile(
+            &mut commands,
+            &mut pools.power_ups,
+            &ids,
+            layer,
+            |commands| commands.spawn(Sprite::default()).id(),
+        );
+        for power_up in items {
+            let Some(entity) = pools.power_ups.get(&power_up.id) else {
+                continue;
+            };
+            let key = power_up_key(power_up.name);
+            let Ok(handle) = atlas.0.get(key) else {
+                bevy::log::error!(key, "missing power-up texture");
+                continue;
+            };
+            commands.entity(*entity).insert((
+                Sprite::from_image(handle),
+                Transform::from_xyz(power_up.x as f32, power_up.y as f32, 0.0),
+                if power_up.visible {
+                    Visibility::Visible
+                } else {
+                    Visibility::Hidden
+                },
+            ));
+        }
+    }
+
+    if let Some(layer) = find_layer(&layers, Layer::Flicker) {
+        let items: Vec<&Flicker> = snapshot
+            .flickers
+            .iter()
+            .filter(|flicker| !flicker.done)
+            .collect();
+        let ids: Vec<u64> = items.iter().map(|flicker| flicker.id).collect();
+        reconcile(
+            &mut commands,
+            &mut pools.flickers,
+            &ids,
+            layer,
+            |commands| commands.spawn(Sprite::default()).id(),
+        );
+        for flicker in items {
+            let Some(entity) = pools.flickers.get(&flicker.id) else {
+                continue;
+            };
+            let key = flicker_key(flicker.shape());
+            if let Ok(handle) = atlas.0.get(key) {
+                commands.entity(*entity).insert((
+                    Sprite::from_image(handle),
+                    Transform::from_xyz(flicker.x() as f32, flicker.y() as f32, 0.0),
+                ));
+            }
+        }
+    }
+
+    if let Some(layer) = find_layer(&layers, Layer::Score) {
+        let items: Vec<&ScorePopup> = snapshot
+            .score_popups
+            .iter()
+            .filter(|popup| !popup.done)
+            .collect();
+        let ids: Vec<u64> = items.iter().map(|popup| popup.id).collect();
+        reconcile(
+            &mut commands,
+            &mut pools.score_popups,
+            &ids,
+            layer,
+            |commands| commands.spawn(Sprite::default()).id(),
+        );
+        for popup in items {
+            let Some(entity) = pools.score_popups.get(&popup.id) else {
+                continue;
+            };
+            let key = format!("score/{}", popup.score);
+            let Ok(handle) = atlas.0.get(&key) else {
+                bevy::log::error!(key, "missing score texture");
+                continue;
+            };
+            commands.entity(*entity).insert((
+                Sprite::from_image(handle),
+                Transform::from_xyz(popup.x as f32, popup.y as f32, 0.0),
+                if popup.visible() {
+                    Visibility::Visible
+                } else {
+                    Visibility::Hidden
+                },
+            ));
+        }
+    }
 }
 
 #[cfg(test)]
