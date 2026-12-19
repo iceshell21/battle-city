@@ -74,6 +74,14 @@ mod tests {
             true
         }
 
+        fn touched(&self, _controls: &PlayerControls) -> bool {
+            true
+        }
+
+        fn held(&self, _controls: &PlayerControls) -> bool {
+            true
+        }
+
         fn end_tick(&mut self) {}
     }
 
