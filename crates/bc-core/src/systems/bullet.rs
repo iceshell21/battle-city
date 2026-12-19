@@ -19,6 +19,10 @@ pub struct TankHit {
     pub bullet_id: u64,
     /// Identity of the hit tank.
     pub tank_id: u64,
+    /// Side that fired the bullet, copied before compaction.
+    pub side: TankSide,
+    /// Identity of the firing tank, copied before compaction.
+    pub shooter_id: u64,
 }
 
 /// Everything one bullet update produced.
@@ -203,6 +207,8 @@ impl BattleWorld {
                 tank_hits.push(TankHit {
                     bullet_id: bullet.id,
                     tank_id: tank.id,
+                    side: bullet.side,
+                    shooter_id: bullet.tank_id,
                 });
                 tracing::trace!(bullet = bullet.id, tank = tank.id, "bullet hit tank");
                 break;
@@ -577,6 +583,8 @@ mod tests {
             vec![TankHit {
                 bullet_id: bullet,
                 tank_id: target,
+                side: TankSide::Player,
+                shooter_id: shooter,
             }]
         );
         assert_eq!(world.explosions.len(), 1);

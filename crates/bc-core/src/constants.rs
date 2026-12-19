@@ -21,6 +21,9 @@ pub const FIELD_SIZE: f64 = BLOCK_SIZE * FIELD_BLOCK_SIZE as f64;
 pub const BULLET_SIZE: f64 = 3.0;
 /// Minimum bullet power that destroys steel.
 pub const STEEL_POWER: u8 = 3;
+/// Freeze duration applied to a teammate hit by friendly fire, in
+/// milliseconds.
+pub const FREEZE_DURATION: f64 = 1000.0;
 
 /// Score awarded for destroying a bot of the given level.
 pub fn kill_score(level: TankLevel) -> u32 {
