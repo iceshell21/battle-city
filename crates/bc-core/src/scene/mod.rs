@@ -6,17 +6,19 @@ use crate::ai::context::SceneWorld;
 use crate::ai::controller::{TankController, TankIntent};
 use crate::ai::spots::{build_spots, Spot};
 use crate::constants::{
-    bot_spawn_interval, BOT_FLICKER_DURATION, BOT_SPAWN_X, MAX_BOT_ON_FIELD_MULTI,
-    MAX_BOT_ON_FIELD_SINGLE, POWER_UP_BOT_INDICES, SPAWN_HELMET_DURATION,
+    bot_spawn_interval, kill_score, BOT_FLICKER_DURATION, BOT_SPAWN_X, LIFE_BONUS_SCORE,
+    MAX_BOT_ON_FIELD_MULTI, MAX_BOT_ON_FIELD_SINGLE, POWER_UP_BOT_INDICES, SCORE_POPUP_DURATION,
+    SPAWN_HELMET_DURATION,
 };
+use crate::entities::explosion::BIG_EXPLOSION_DURATION;
 use crate::entities::flicker::speed_for_duration;
-use crate::entities::{Flicker, Tank};
+use crate::entities::{ExplosionKind, Flicker, Tank};
 use crate::map::TerrainMap;
 use crate::physics::rect::Rect;
 use crate::session::PlayerState;
 use crate::statistics::{empty_counts, LevelCounts};
 use crate::systems::shovel::ShovelState;
-use crate::types::{Direction, TankLevel, TankSide};
+use crate::types::{AudioPort, Direction, Point, SoundName, TankLevel, TankSide};
 use crate::world::BattleWorld;
 
 /// Outcome of one stage.
@@ -380,6 +382,120 @@ impl BattleScene {
             "bot spawn started"
         );
     }
+
+    /// Adds score to a player slot and grants one life per crossed
+    /// 10,000-point boundary.
+    pub fn add_score(&self, players: &mut [PlayerState], slot_index: usize, amount: u32) {
+        let Some(player_index) = self
+            .player_slots
+            .get(slot_index)
+            .map(|slot| slot.player_index)
+        else {
+            return;
+        };
+        let Some(player) = players.get_mut(player_index) else {
+            return;
+        };
+        let before = player.score;
+        player.score += amount;
+        let bonuses = player.score / LIFE_BONUS_SCORE - before / LIFE_BONUS_SCORE;
+        if bonuses > 0 {
+            player.lives += bonuses;
+            tracing::debug!(
+                player = player_index,
+                bonuses,
+                lives = player.lives,
+                "life bonus granted"
+            );
+        }
+    }
+
+    /// Counts one kill of a level for a player slot.
+    pub fn count_kill(&mut self, slot_index: usize, level: TankLevel) {
+        if let Some(info) = self.kill_info.get_mut(slot_index) {
+            let value = info.get(level) + 1;
+            info.set(level, value);
+        }
+    }
+
+    /// Slot of the placed tank with this id, if any.
+    pub fn player_slot_of_tank(&self, tank_id: u64) -> Option<usize> {
+        self.player_slots
+            .iter()
+            .position(|slot| slot.tank == Some(tank_id))
+    }
+
+    /// Destroys a bot, crediting the shooter when its tank is still placed.
+    ///
+    /// The big explosion and the delayed score popup are always created; the
+    /// kill count and the score only when the shooter's tank is on the field.
+    /// The dying-bot timer keeps the spawn slot occupied for an explosion
+    /// plus a popup.
+    pub fn kill_bot(
+        &mut self,
+        tank_id: u64,
+        shooter_id: u64,
+        players: &mut [PlayerState],
+        audio: &mut dyn AudioPort,
+    ) {
+        let Some(index) = self.world.tanks.iter().position(|tank| tank.id == tank_id) else {
+            return;
+        };
+        let (level, x, y) = {
+            let bot = &mut self.world.tanks[index];
+            bot.alive = false;
+            (bot.level, bot.x, bot.y)
+        };
+        let score = kill_score(level);
+        self.world.spawn_explosion(
+            Point {
+                x: x + 8.0,
+                y: y + 8.0,
+            },
+            ExplosionKind::Big,
+        );
+        audio.play(SoundName::Explosion1);
+        self.world
+            .spawn_score_popup(score, x, y, BIG_EXPLOSION_DURATION);
+        if let Some(slot) = self.player_slot_of_tank(shooter_id) {
+            self.count_kill(slot, level);
+            self.add_score(players, slot, score);
+        }
+        self.dying_bot_timers
+            .push(BIG_EXPLOSION_DURATION + SCORE_POPUP_DURATION);
+        tracing::debug!(tank_id, shooter_id, score, "bot destroyed");
+    }
+
+    /// Destroys a player's placed tank and arms its respawn timer.
+    ///
+    /// Does nothing when the slot has no tank.
+    pub fn kill_player(&mut self, slot_index: usize, audio: &mut dyn AudioPort) {
+        let Some(slot) = self.player_slots.get_mut(slot_index) else {
+            return;
+        };
+        let Some(tank_id) = slot.tank else {
+            return;
+        };
+        let center = self
+            .world
+            .tanks
+            .iter_mut()
+            .find(|tank| tank.id == tank_id)
+            .map(|tank| {
+                tank.alive = false;
+                Point {
+                    x: tank.x + 8.0,
+                    y: tank.y + 8.0,
+                }
+            });
+        if let Some(center) = center {
+            self.world.spawn_explosion(center, ExplosionKind::Big);
+        }
+        audio.play(SoundName::Explosion1);
+        slot.tank = None;
+        slot.respawn_timer = BIG_EXPLOSION_DURATION;
+        tracing::debug!(slot = slot_index, tank_id, "player destroyed");
+    }
 }
 
 #[cfg(test)]
@@ -642,5 +758,126 @@ mod tests {
             scene.bot_flickers[0].speed(),
             speed_for_duration(BOT_FLICKER_DURATION)
         );
+    }
+
+    #[test]
+    fn test_bot_flicker_speed_matches_duration() {
+        let speed = speed_for_duration(BOT_FLICKER_DURATION);
+        let mut flicker = Flicker::with_speed(1, Tank::new(1, TankSide::Bot, 0.0, 0.0), speed);
+        flicker.advance(BOT_FLICKER_DURATION + 1.0);
+        assert!(flicker.done);
+    }
+
+    #[derive(Default)]
+    struct RecordingAudio {
+        sounds: Vec<SoundName>,
+    }
+
+    impl AudioPort for RecordingAudio {
+        fn play(&mut self, name: SoundName) {
+            self.sounds.push(name);
+        }
+    }
+
+    #[test]
+    fn test_add_score_and_life_bonus() {
+        let scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        scene.add_score(&mut players, 0, 500);
+        assert_eq!(players[0].score, 500);
+        assert_eq!(players[0].lives, 3);
+        scene.add_score(&mut players, 0, 9_500);
+        assert_eq!(players[0].score, 10_000);
+        assert_eq!(players[0].lives, 4);
+        scene.add_score(&mut players, 0, 20_000);
+        assert_eq!(players[0].score, 30_000);
+        assert_eq!(players[0].lives, 6);
+    }
+
+    #[test]
+    fn test_count_kill_per_slot_and_level() {
+        let mut scene = scene(vec![], 2);
+        scene.count_kill(0, TankLevel::Basic);
+        scene.count_kill(0, TankLevel::Basic);
+        scene.count_kill(1, TankLevel::Armor);
+        assert_eq!(scene.kill_info[0].basic, 2);
+        assert_eq!(scene.kill_info[0].armor, 0);
+        assert_eq!(scene.kill_info[1].armor, 1);
+    }
+
+    #[test]
+    fn test_player_slot_of_tank() {
+        let mut scene = scene(vec![], 2);
+        assert_eq!(scene.player_slot_of_tank(5), None);
+        scene.player_slots[1].tank = Some(5);
+        assert_eq!(scene.player_slot_of_tank(5), Some(1));
+    }
+
+    #[test]
+    fn test_kill_bot_credits_shooter() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let shooter = scene.world.spawn_tank(TankSide::Player, 0.0, 0.0);
+        scene.player_slots[0].tank = Some(shooter);
+        let bot = scene.world.spawn_tank(TankSide::Bot, 100.0, 100.0);
+        scene.world.tanks[1].level = TankLevel::Fast;
+        let mut audio = RecordingAudio::default();
+
+        scene.kill_bot(bot, shooter, &mut players, &mut audio);
+
+        assert!(!scene.world.tanks[1].alive);
+        assert_eq!(players[0].score, 200);
+        assert_eq!(scene.kill_info[0].fast, 1);
+        assert_eq!(scene.world.score_popups.len(), 1);
+        assert_eq!(scene.world.score_popups[0].score, 200);
+        assert_eq!(scene.world.score_popups[0].delay(), BIG_EXPLOSION_DURATION);
+        assert_eq!(scene.world.explosions.len(), 1);
+        assert_eq!(scene.world.explosions[0].kind, ExplosionKind::Big);
+        assert_eq!(
+            scene.dying_bot_timers,
+            vec![BIG_EXPLOSION_DURATION + SCORE_POPUP_DURATION]
+        );
+        assert_eq!(audio.sounds, vec![SoundName::Explosion1]);
+    }
+
+    #[test]
+    fn test_kill_bot_without_shooter_keeps_score() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let bot = scene.world.spawn_tank(TankSide::Bot, 100.0, 100.0);
+        let mut audio = RecordingAudio::default();
+
+        scene.kill_bot(bot, 999, &mut players, &mut audio);
+
+        assert_eq!(players[0].score, 0);
+        assert_eq!(scene.kill_info[0].basic, 0);
+        assert_eq!(scene.world.score_popups.len(), 1);
+        assert_eq!(scene.dying_bot_timers.len(), 1);
+    }
+
+    #[test]
+    fn test_kill_player_arms_respawn() {
+        let mut scene = scene(vec![], 1);
+        let tank = scene.world.spawn_tank(TankSide::Player, 100.0, 100.0);
+        scene.player_slots[0].tank = Some(tank);
+        let mut audio = RecordingAudio::default();
+
+        scene.kill_player(0, &mut audio);
+
+        assert!(scene.player_slots[0].tank.is_none());
+        assert_eq!(scene.player_slots[0].respawn_timer, BIG_EXPLOSION_DURATION);
+        assert!(!scene.world.tanks[0].alive);
+        assert_eq!(scene.world.explosions.len(), 1);
+        assert_eq!(audio.sounds, vec![SoundName::Explosion1]);
+    }
+
+    #[test]
+    fn test_kill_player_without_tank_does_nothing() {
+        let mut scene = scene(vec![], 1);
+        let mut audio = RecordingAudio::default();
+        scene.kill_player(0, &mut audio);
+        assert!(scene.world.explosions.is_empty());
+        assert!(audio.sounds.is_empty());
+        assert_eq!(scene.player_slots[0].respawn_timer, 0.0);
     }
 }
