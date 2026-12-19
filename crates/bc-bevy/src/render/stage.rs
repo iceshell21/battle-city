@@ -8,10 +8,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use bc_core::constants::frame;
 use bc_core::entities::flicker::FlickerShape;
-use bc_core::entities::{Bullet, Flicker, PowerUp, ScorePopup};
+use bc_core::entities::{Bullet, Explosion, Flicker, PowerUp, ScorePopup, Tank};
 use bc_core::map::TerrainMap;
-use bc_core::types::PowerUpName;
+use bc_core::types::{Direction, ExplosionShape, PowerUpName, TankColor, TankLevel, TankSide};
 use bevy::prelude::*;
 
 use super::atlas::{image_from_canvas, SharedAtlas};
@@ -28,8 +29,12 @@ pub struct StageSnapshot {
     pub map: TerrainMap,
     /// Simulation time in milliseconds.
     pub time: f64,
+    /// Tanks on the field.
+    pub tanks: Vec<Tank>,
     /// Bullets in flight.
     pub bullets: Vec<Bullet>,
+    /// Explosions.
+    pub explosions: Vec<Explosion>,
     /// Power-ups on the field.
     pub power_ups: Vec<PowerUp>,
     /// Spawn stars.
@@ -44,7 +49,9 @@ impl StageSnapshot {
         Self {
             map,
             time: 0.0,
+            tanks: Vec::new(),
             bullets: Vec::new(),
+            explosions: Vec::new(),
             power_ups: Vec::new(),
             flickers: Vec::new(),
             score_popups: Vec::new(),
@@ -302,10 +309,20 @@ pub fn advance_preview_time(time: Res<Time>, mut view: ResMut<StageView>) {
 /// Sprite pools of the entity layers, keyed by entity id.
 #[derive(Debug, Default, Resource)]
 pub struct SpritePools {
+    tanks: BTreeMap<u64, TankSprite>,
+    helmets: BTreeMap<u64, Entity>,
     bullets: BTreeMap<u64, Entity>,
+    explosions: BTreeMap<u64, Entity>,
     power_ups: BTreeMap<u64, Entity>,
     flickers: BTreeMap<u64, Entity>,
     score_popups: BTreeMap<u64, Entity>,
+}
+
+/// One tank sprite with its retained tread shape.
+#[derive(Debug, Clone, Copy)]
+struct TankSprite {
+    entity: Entity,
+    last_shape: u32,
 }
 
 /// Keeps one child sprite per id in a layer and despawns the stale ones.
@@ -359,7 +376,94 @@ fn flicker_key(shape: FlickerShape) -> &'static str {
     }
 }
 
+/// Spawns a default sprite as a child of a layer.
+fn spawn_child(commands: &mut Commands, layer: Entity) -> Entity {
+    let entity = commands.spawn(Sprite::default()).id();
+    commands.entity(layer).add_child(entity);
+    entity
+}
+
+/// Name of a tank side in atlas keys.
+fn side_name(side: TankSide) -> &'static str {
+    match side {
+        TankSide::Player => "player",
+        TankSide::Bot => "bot",
+    }
+}
+
+/// Name of a tank level in atlas keys.
+fn level_name(level: TankLevel) -> &'static str {
+    match level {
+        TankLevel::Basic => "basic",
+        TankLevel::Fast => "fast",
+        TankLevel::Power => "power",
+        TankLevel::Armor => "armor",
+    }
+}
+
+/// Name of a tank color in atlas keys.
+fn color_name(color: TankColor) -> &'static str {
+    match color {
+        TankColor::Yellow => "yellow",
+        TankColor::Green => "green",
+        TankColor::Silver => "silver",
+        TankColor::Red => "red",
+    }
+}
+
+/// Atlas key of a tank sprite.
+fn tank_key(tank: &Tank, shape: u32) -> String {
+    format!(
+        "tank/{}/{}/{}/{shape}",
+        side_name(tank.side),
+        level_name(tank.level),
+        color_name(tank.color)
+    )
+}
+
+/// Current tread shape: an 80 ms two-phase cycle while moving, else retained.
+fn tread_shape(moving: bool, time: f64, last: u32) -> u32 {
+    if !moving {
+        return last;
+    }
+    if ((time % 160.0) / 80.0).floor() == 0.0 {
+        0
+    } else {
+        1
+    }
+}
+
+/// Sprite rotation of a tank direction: the art faces up.
+fn direction_rotation(direction: Direction) -> f32 {
+    match direction {
+        Direction::Up => 0.0,
+        Direction::Right => std::f32::consts::FRAC_PI_2,
+        Direction::Down => std::f32::consts::PI,
+        Direction::Left => -std::f32::consts::FRAC_PI_2,
+    }
+}
+
+/// Atlas key of an explosion shape.
+fn explosion_key(shape: ExplosionShape) -> &'static str {
+    match shape {
+        ExplosionShape::Small0 => "explosion/s0",
+        ExplosionShape::Small1 => "explosion/s1",
+        ExplosionShape::Small2 => "explosion/s2",
+        ExplosionShape::Big0 => "explosion/b0",
+        ExplosionShape::Big1 => "explosion/b1",
+    }
+}
+
+/// Atlas key of the helmet blink at a time.
+fn helmet_key(time: f64) -> String {
+    let blink = ((time / frame(2)).floor() as i64).rem_euclid(2);
+    format!("helmet/{blink}")
+}
+
 /// Mirrors the entity lists of the snapshot into their layers.
+///
+/// Order per frame: power-ups, tanks with their helmets, bullets,
+/// explosions, spawn stars and score popups.
 pub(crate) fn sync_entities(
     mut commands: Commands,
     view: Res<StageView>,
@@ -371,117 +475,107 @@ pub(crate) fn sync_entities(
         return;
     };
     let layers = layer_entities(&layers);
+    sync_power_ups(&mut commands, &mut pools, snapshot, &atlas, &layers);
+    sync_tanks(&mut commands, &mut pools, snapshot, &atlas, &layers);
+    sync_bullets(&mut commands, &mut pools, snapshot, &atlas, &layers);
+    sync_explosions(&mut commands, &mut pools, snapshot, &atlas, &layers);
+    sync_flickers(&mut commands, &mut pools, snapshot, &atlas, &layers);
+    sync_score_popups(&mut commands, &mut pools, snapshot, &atlas, &layers);
+}
 
-    if let (Some(layer), Ok(handle)) = (find_layer(&layers, Layer::Bullet), atlas.0.get("bullet")) {
-        let items: Vec<&Bullet> = snapshot
-            .bullets
-            .iter()
-            .filter(|bullet| !bullet.dead)
-            .collect();
-        let ids: Vec<u64> = items.iter().map(|bullet| bullet.id).collect();
-        reconcile(&mut commands, &mut pools.bullets, &ids, layer, |commands| {
-            commands.spawn(Sprite::default()).id()
-        });
-        for bullet in items {
-            if let Some(entity) = pools.bullets.get(&bullet.id) {
-                commands.entity(*entity).insert((
-                    Sprite::from_image(handle.clone()),
-                    Transform::from_xyz(bullet.x as f32, bullet.y as f32, 0.0),
-                ));
-            }
-        }
+/// Syncs the power-up sprites.
+fn sync_power_ups(
+    commands: &mut Commands,
+    pools: &mut SpritePools,
+    snapshot: &StageSnapshot,
+    atlas: &SharedAtlas,
+    layers: &[(Layer, Entity)],
+) {
+    let Some(layer) = find_layer(layers, Layer::PowerUp) else {
+        return;
+    };
+    let items: Vec<&PowerUp> = snapshot
+        .power_ups
+        .iter()
+        .filter(|power_up| !power_up.dead)
+        .collect();
+    let ids: Vec<u64> = items.iter().map(|power_up| power_up.id).collect();
+    reconcile(commands, &mut pools.power_ups, &ids, layer, |commands| {
+        spawn_child(commands, layer)
+    });
+    for power_up in items {
+        let Some(entity) = pools.power_ups.get(&power_up.id) else {
+            continue;
+        };
+        let key = power_up_key(power_up.name);
+        let Ok(handle) = atlas.0.get(key) else {
+            bevy::log::error!(key, "missing power-up texture");
+            continue;
+        };
+        commands.entity(*entity).insert((
+            Sprite::from_image(handle),
+            Transform::from_xyz(power_up.x as f32, power_up.y as f32, 0.0),
+            if power_up.visible {
+                Visibility::Visible
+            } else {
+                Visibility::Hidden
+            },
+        ));
     }
+}
 
-    if let Some(layer) = find_layer(&layers, Layer::PowerUp) {
-        let items: Vec<&PowerUp> = snapshot
-            .power_ups
-            .iter()
-            .filter(|power_up| !power_up.dead)
-            .collect();
-        let ids: Vec<u64> = items.iter().map(|power_up| power_up.id).collect();
-        reconcile(
-            &mut commands,
-            &mut pools.power_ups,
-            &ids,
-            layer,
-            |commands| commands.spawn(Sprite::default()).id(),
-        );
-        for power_up in items {
-            let Some(entity) = pools.power_ups.get(&power_up.id) else {
+/// Syncs the tank sprites and their helmet shields.
+fn sync_tanks(
+    commands: &mut Commands,
+    pools: &mut SpritePools,
+    snapshot: &StageSnapshot,
+    atlas: &SharedAtlas,
+    layers: &[(Layer, Entity)],
+) {
+    if let Some(layer) = find_layer(layers, Layer::Tank) {
+        let items: Vec<&Tank> = snapshot.tanks.iter().filter(|tank| tank.alive).collect();
+        let ids: Vec<u64> = items.iter().map(|tank| tank.id).collect();
+        for id in &ids {
+            if pools.tanks.contains_key(id) {
                 continue;
-            };
-            let key = power_up_key(power_up.name);
-            let Ok(handle) = atlas.0.get(key) else {
-                bevy::log::error!(key, "missing power-up texture");
-                continue;
-            };
-            commands.entity(*entity).insert((
-                Sprite::from_image(handle),
-                Transform::from_xyz(power_up.x as f32, power_up.y as f32, 0.0),
-                if power_up.visible {
-                    Visibility::Visible
-                } else {
-                    Visibility::Hidden
+            }
+            let entity = spawn_child(commands, layer);
+            pools.tanks.insert(
+                *id,
+                TankSprite {
+                    entity,
+                    last_shape: 0,
                 },
-            ));
+            );
         }
-    }
-
-    if let Some(layer) = find_layer(&layers, Layer::Flicker) {
-        let items: Vec<&Flicker> = snapshot
-            .flickers
-            .iter()
-            .filter(|flicker| !flicker.done)
+        let seen: BTreeSet<u64> = ids.iter().copied().collect();
+        let stale: Vec<u64> = pools
+            .tanks
+            .keys()
+            .filter(|id| !seen.contains(id))
+            .copied()
             .collect();
-        let ids: Vec<u64> = items.iter().map(|flicker| flicker.id).collect();
-        reconcile(
-            &mut commands,
-            &mut pools.flickers,
-            &ids,
-            layer,
-            |commands| commands.spawn(Sprite::default()).id(),
-        );
-        for flicker in items {
-            let Some(entity) = pools.flickers.get(&flicker.id) else {
-                continue;
-            };
-            let key = flicker_key(flicker.shape());
-            if let Ok(handle) = atlas.0.get(key) {
-                commands.entity(*entity).insert((
-                    Sprite::from_image(handle),
-                    Transform::from_xyz(flicker.x() as f32, flicker.y() as f32, 0.0),
-                ));
+        for id in stale {
+            if let Some(entry) = pools.tanks.remove(&id) {
+                commands.entity(entry.entity).despawn();
             }
         }
-    }
-
-    if let Some(layer) = find_layer(&layers, Layer::Score) {
-        let items: Vec<&ScorePopup> = snapshot
-            .score_popups
-            .iter()
-            .filter(|popup| !popup.done)
-            .collect();
-        let ids: Vec<u64> = items.iter().map(|popup| popup.id).collect();
-        reconcile(
-            &mut commands,
-            &mut pools.score_popups,
-            &ids,
-            layer,
-            |commands| commands.spawn(Sprite::default()).id(),
-        );
-        for popup in items {
-            let Some(entity) = pools.score_popups.get(&popup.id) else {
+        for tank in items {
+            let Some(entry) = pools.tanks.get_mut(&tank.id) else {
                 continue;
             };
-            let key = format!("score/{}", popup.score);
+            let shape = tread_shape(tank.moving, snapshot.time, entry.last_shape);
+            entry.last_shape = shape;
+            let key = tank_key(tank, shape);
             let Ok(handle) = atlas.0.get(&key) else {
-                bevy::log::error!(key, "missing score texture");
+                bevy::log::error!(key, "missing tank texture");
                 continue;
             };
-            commands.entity(*entity).insert((
+            commands.entity(entry.entity).insert((
                 Sprite::from_image(handle),
-                Transform::from_xyz(popup.x as f32, popup.y as f32, 0.0),
-                if popup.visible() {
+                Transform::from_xyz(tank.x as f32 + 8.0, tank.y as f32 + 8.0, 0.0)
+                    .with_rotation(Quat::from_rotation_z(direction_rotation(tank.direction))),
+                if tank.visible {
                     Visibility::Visible
                 } else {
                     Visibility::Hidden
@@ -489,6 +583,198 @@ pub(crate) fn sync_entities(
             ));
         }
     }
+
+    let Some(layer) = find_layer(layers, Layer::Helmet) else {
+        return;
+    };
+    let items: Vec<&Tank> = snapshot
+        .tanks
+        .iter()
+        .filter(|tank| tank.alive && tank.helmet_duration > 0.0)
+        .collect();
+    let ids: Vec<u64> = items.iter().map(|tank| tank.id).collect();
+    reconcile(commands, &mut pools.helmets, &ids, layer, |commands| {
+        spawn_child(commands, layer)
+    });
+    let key = helmet_key(snapshot.time);
+    let Ok(handle) = atlas.0.get(&key) else {
+        bevy::log::error!(key, "missing helmet texture");
+        return;
+    };
+    for tank in items {
+        if let Some(entity) = pools.helmets.get(&tank.id) {
+            commands.entity(*entity).insert((
+                Sprite::from_image(handle.clone()),
+                Transform::from_xyz(tank.x as f32, tank.y as f32, 0.0),
+            ));
+        }
+    }
+}
+
+/// Syncs the bullet sprites.
+fn sync_bullets(
+    commands: &mut Commands,
+    pools: &mut SpritePools,
+    snapshot: &StageSnapshot,
+    atlas: &SharedAtlas,
+    layers: &[(Layer, Entity)],
+) {
+    let Some(layer) = find_layer(layers, Layer::Bullet) else {
+        return;
+    };
+    let Ok(handle) = atlas.0.get("bullet") else {
+        return;
+    };
+    let items: Vec<&Bullet> = snapshot
+        .bullets
+        .iter()
+        .filter(|bullet| !bullet.dead)
+        .collect();
+    let ids: Vec<u64> = items.iter().map(|bullet| bullet.id).collect();
+    reconcile(commands, &mut pools.bullets, &ids, layer, |commands| {
+        spawn_child(commands, layer)
+    });
+    for bullet in items {
+        if let Some(entity) = pools.bullets.get(&bullet.id) {
+            commands.entity(*entity).insert((
+                Sprite::from_image(handle.clone()),
+                Transform::from_xyz(bullet.x as f32, bullet.y as f32, 0.0),
+            ));
+        }
+    }
+}
+
+/// Syncs the explosion sprites.
+fn sync_explosions(
+    commands: &mut Commands,
+    pools: &mut SpritePools,
+    snapshot: &StageSnapshot,
+    atlas: &SharedAtlas,
+    layers: &[(Layer, Entity)],
+) {
+    let Some(layer) = find_layer(layers, Layer::Explosion) else {
+        return;
+    };
+    let items: Vec<&Explosion> = snapshot
+        .explosions
+        .iter()
+        .filter(|explosion| !explosion.done)
+        .collect();
+    let ids: Vec<u64> = items.iter().map(|explosion| explosion.id).collect();
+    reconcile(commands, &mut pools.explosions, &ids, layer, |commands| {
+        spawn_child(commands, layer)
+    });
+    for explosion in items {
+        let Some(entity) = pools.explosions.get(&explosion.id) else {
+            continue;
+        };
+        let key = explosion_key(explosion.shape());
+        let Ok(handle) = atlas.0.get(key) else {
+            bevy::log::error!(key, "missing explosion texture");
+            continue;
+        };
+        commands.entity(*entity).insert((
+            Sprite::from_image(handle),
+            Transform::from_xyz(explosion.cx as f32, explosion.cy as f32, 0.0),
+        ));
+    }
+}
+
+/// Syncs the spawn-star sprites.
+fn sync_flickers(
+    commands: &mut Commands,
+    pools: &mut SpritePools,
+    snapshot: &StageSnapshot,
+    atlas: &SharedAtlas,
+    layers: &[(Layer, Entity)],
+) {
+    let Some(layer) = find_layer(layers, Layer::Flicker) else {
+        return;
+    };
+    let items: Vec<&Flicker> = snapshot
+        .flickers
+        .iter()
+        .filter(|flicker| !flicker.done)
+        .collect();
+    let ids: Vec<u64> = items.iter().map(|flicker| flicker.id).collect();
+    reconcile(commands, &mut pools.flickers, &ids, layer, |commands| {
+        spawn_child(commands, layer)
+    });
+    for flicker in items {
+        let Some(entity) = pools.flickers.get(&flicker.id) else {
+            continue;
+        };
+        let key = flicker_key(flicker.shape());
+        if let Ok(handle) = atlas.0.get(key) {
+            commands.entity(*entity).insert((
+                Sprite::from_image(handle),
+                Transform::from_xyz(flicker.x() as f32, flicker.y() as f32, 0.0),
+            ));
+        }
+    }
+}
+
+/// Syncs the score popup sprites.
+fn sync_score_popups(
+    commands: &mut Commands,
+    pools: &mut SpritePools,
+    snapshot: &StageSnapshot,
+    atlas: &SharedAtlas,
+    layers: &[(Layer, Entity)],
+) {
+    let Some(layer) = find_layer(layers, Layer::Score) else {
+        return;
+    };
+    let items: Vec<&ScorePopup> = snapshot
+        .score_popups
+        .iter()
+        .filter(|popup| !popup.done)
+        .collect();
+    let ids: Vec<u64> = items.iter().map(|popup| popup.id).collect();
+    reconcile(commands, &mut pools.score_popups, &ids, layer, |commands| {
+        spawn_child(commands, layer)
+    });
+    for popup in items {
+        let Some(entity) = pools.score_popups.get(&popup.id) else {
+            continue;
+        };
+        let key = format!("score/{}", popup.score);
+        let Ok(handle) = atlas.0.get(&key) else {
+            bevy::log::error!(key, "missing score texture");
+            continue;
+        };
+        commands.entity(*entity).insert((
+            Sprite::from_image(handle),
+            Transform::from_xyz(popup.x as f32, popup.y as f32, 0.0),
+            if popup.visible() {
+                Visibility::Visible
+            } else {
+                Visibility::Hidden
+            },
+        ));
+    }
+}
+
+/// Releases the stage-owned sprites when the application exits.
+///
+/// Baked textures and pooled sprites go away with their entities; the shared
+/// sprite atlas is a resource and stays untouched.
+pub(crate) fn teardown_stage(
+    mut commands: Commands,
+    mut exits: MessageReader<AppExit>,
+    layers: Query<Entity, With<LayerEntity>>,
+    mut pools: ResMut<SpritePools>,
+    mut state: ResMut<StageRender>,
+) {
+    if exits.read().next().is_none() {
+        return;
+    }
+    for entity in &layers {
+        commands.entity(entity).despawn_children();
+    }
+    *pools = SpritePools::default();
+    *state = StageRender::default();
+    bevy::log::debug!("stage teardown requested");
 }
 
 #[cfg(test)]

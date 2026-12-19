@@ -1,7 +1,7 @@
 use super::*;
 use std::collections::BTreeMap;
 
-use bc_core::entities::{BulletInit, Tank};
+use bc_core::entities::{BulletInit, ExplosionKind, Tank};
 use bc_core::map::stage::parse_stage_map;
 use bc_core::types::{Direction, TankSide};
 use bevy::transform::TransformPlugin;
@@ -326,6 +326,165 @@ fn test_syncs_power_up_visibility() {
         .0
         .get("powerup/star")
         .expect("texture");
+    assert_eq!(image, expected);
+}
+
+#[test]
+fn test_tears_down_stage_on_exit() {
+    let mut app = test_app();
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .set_stage(stage_map(&[(12, 6, "e")]));
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .snapshot
+        .as_mut()
+        .expect("snapshot")
+        .bullets
+        .push(bullet(1, 0.0, 0.0));
+    app.update();
+    assert_eq!(layer_counts(&mut app).get(&Layer::Terrain), Some(&2));
+    app.world_mut().write_message(AppExit::Success);
+    app.update();
+    let counts = layer_counts(&mut app);
+    assert!(counts.values().all(|count| *count == 0));
+    assert_eq!(app.world().resource::<SharedAtlas>().0.len(), 96);
+}
+
+#[test]
+fn test_syncs_tank_sprite_and_tread() {
+    let mut app = test_app();
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .set_stage(stage_map(&[]));
+    let mut tank = Tank::new(1, TankSide::Player, 32.0, 48.0);
+    tank.direction = Direction::Right;
+    tank.moving = true;
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .snapshot
+        .as_mut()
+        .expect("snapshot")
+        .tanks
+        .push(tank.clone());
+    app.update();
+    let entity = first_child(&mut app, Layer::Tank).expect("tank");
+    let transform = app.world().get::<Transform>(entity).expect("transform");
+    assert_eq!(transform.translation, Vec3::new(40.0, 56.0, 0.0));
+    let (_, _, rotation) = transform.rotation.to_euler(EulerRot::XYZ);
+    assert!((rotation - std::f32::consts::FRAC_PI_2).abs() < 1e-6);
+    let sprite = |app: &App| {
+        app.world()
+            .get::<Sprite>(entity)
+            .map(|sprite| sprite.image.clone())
+            .expect("sprite")
+    };
+    let expected = |app: &App, shape: u32| {
+        app.world()
+            .resource::<SharedAtlas>()
+            .0
+            .get(&tank_key(&tank, shape))
+            .expect("tank texture")
+    };
+    assert_eq!(sprite(&app), expected(&app, 0));
+
+    app.world_mut().resource_mut::<StageView>().set_time(80.0);
+    app.update();
+    assert_eq!(sprite(&app), expected(&app, 1));
+
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .snapshot
+        .as_mut()
+        .expect("snapshot")
+        .tanks[0]
+        .moving = false;
+    app.world_mut().resource_mut::<StageView>().set_time(160.0);
+    app.update();
+    assert_eq!(sprite(&app), expected(&app, 1));
+}
+
+#[test]
+fn test_syncs_helmet_blink() {
+    let mut app = test_app();
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .set_stage(stage_map(&[]));
+    let mut tank = Tank::new(1, TankSide::Player, 32.0, 48.0);
+    tank.helmet_duration = 100.0;
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .snapshot
+        .as_mut()
+        .expect("snapshot")
+        .tanks
+        .push(tank);
+    app.update();
+    let entity = first_child(&mut app, Layer::Helmet).expect("helmet");
+    let image = |app: &App| {
+        app.world()
+            .get::<Sprite>(entity)
+            .map(|sprite| sprite.image.clone())
+            .expect("sprite")
+    };
+    let expected = |app: &App, blink: usize| {
+        app.world()
+            .resource::<SharedAtlas>()
+            .0
+            .get(&format!("helmet/{blink}"))
+            .expect("helmet texture")
+    };
+    assert_eq!(image(&app), expected(&app, 0));
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .set_time(frame(2));
+    app.update();
+    assert_eq!(image(&app), expected(&app, 1));
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .snapshot
+        .as_mut()
+        .expect("snapshot")
+        .tanks[0]
+        .helmet_duration = 0.0;
+    app.update();
+    assert_eq!(layer_counts(&mut app).get(&Layer::Helmet), Some(&0));
+}
+
+#[test]
+fn test_syncs_explosion_sprite() {
+    let mut app = test_app();
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .set_stage(stage_map(&[]));
+    let explosion = Explosion::new(
+        1,
+        bc_core::types::Point { x: 64.0, y: 96.0 },
+        ExplosionKind::Big,
+    );
+    let expected_key = explosion_key(explosion.shape()).to_string();
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .snapshot
+        .as_mut()
+        .expect("snapshot")
+        .explosions
+        .push(explosion);
+    app.update();
+    let entity = first_child(&mut app, Layer::Explosion).expect("explosion");
+    let transform = app.world().get::<Transform>(entity).expect("transform");
+    assert_eq!(transform.translation, Vec3::new(64.0, 96.0, 0.0));
+    let image = app
+        .world()
+        .get::<Sprite>(entity)
+        .map(|sprite| sprite.image.clone())
+        .expect("sprite");
+    let expected = app
+        .world()
+        .resource::<SharedAtlas>()
+        .0
+        .get(&expected_key)
+        .expect("explosion texture");
     assert_eq!(image, expected);
 }
 

@@ -142,7 +142,8 @@ impl Plugin for RenderPlugin {
                 (stage::sync_stage, stage::sync_entities, sync_render)
                     .chain()
                     .in_set(RenderSet::Sync),
-            );
+            )
+            .add_systems(Last, stage::teardown_stage);
     }
 }
 
