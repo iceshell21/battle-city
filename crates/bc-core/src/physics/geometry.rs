@@ -44,6 +44,12 @@ pub fn js_round(value: f64) -> f64 {
     (value + 0.5).floor()
 }
 
+/// Rounds to three decimals with the JavaScript tie rule (ties towards
+/// positive infinity), applied to the scaled value.
+pub fn round3(value: f64) -> f64 {
+    js_round(value * 1000.0) / 1000.0
+}
+
 /// Whether a direction is vertical (up or down).
 pub fn is_vertical(direction: Direction) -> bool {
     matches!(direction, Direction::Up | Direction::Down)
@@ -114,6 +120,15 @@ mod tests {
         assert_eq!(round8(-4.0), 0.0);
         assert_eq!(floor8(15.9), 8.0);
         assert_eq!(ceil8(8.1), 16.0);
+    }
+
+    #[test]
+    fn test_rounds_three_decimals_with_javascript_ties() {
+        assert_eq!(round3(1.23456), 1.235);
+        assert_eq!(round3(2.5), 2.5);
+        assert_eq!(round3(0.0625), 0.063);
+        assert_eq!(round3(-0.0625), -0.062);
+        assert_eq!(round3(0.0), 0.0);
     }
 
     #[test]

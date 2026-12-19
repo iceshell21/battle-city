@@ -19,6 +19,7 @@ use crate::physics::rect::Rect;
 use crate::rng::SeededRng;
 use crate::session::{Pilot, PlayerState};
 use crate::statistics::{empty_counts, LevelCounts};
+use crate::systems::input::InputState;
 use crate::systems::powerup::apply_helmet;
 use crate::systems::shovel::{shovel_excludes, ShovelPhase, ShovelState};
 use crate::types::{AudioPort, Direction, Point, PowerUpName, SoundName, TankLevel, TankSide};
@@ -752,6 +753,67 @@ impl BattleScene {
             tracing::debug!("stage won");
         }
     }
+
+    /// Lender slot for a player that may borrow a life, if any.
+    ///
+    /// A player can borrow only when it has no placed tank, no spawning
+    /// flicker and zero lives. The lender is the first other slot with at
+    /// least one life, whether or not it has a tank.
+    pub fn lender_of(&self, slot_index: usize, players: &[PlayerState]) -> Option<usize> {
+        let slot = self.player_slots.get(slot_index)?;
+        let state = players.get(slot.player_index)?;
+        if slot.tank.is_some() || slot.flicker.is_some() || state.lives > 0 {
+            return None;
+        }
+        self.player_slots
+            .iter()
+            .enumerate()
+            .find_map(|(index, other)| {
+                if index == slot_index {
+                    return None;
+                }
+                let other_state = players.get(other.player_index)?;
+                (other_state.lives > 0).then_some(index)
+            })
+    }
+
+    /// Per-slot borrow availability for the UI.
+    pub fn can_borrow_life(&self, players: &[PlayerState]) -> Vec<bool> {
+        (0..self.player_slots.len())
+            .map(|index| self.lender_of(index, players).is_some())
+            .collect()
+    }
+
+    /// Lets out-of-tanks players borrow a life from a teammate on a fire
+    /// edge.
+    ///
+    /// The lender loses one life, the borrower gains one, and the spawn that
+    /// follows consumes it, so the borrower holds zero lives again while its
+    /// tank spawns. A held key does not repeat because the edge is cleared by
+    /// the input manager at the end of each tick.
+    pub fn borrow_lives(&mut self, input: &dyn InputState, players: &mut [PlayerState]) {
+        for slot_index in 0..self.player_slots.len() {
+            let Some(lender_slot) = self.lender_of(slot_index, players) else {
+                continue;
+            };
+            let borrower_index = self.player_slots[slot_index].player_index;
+            let Some(control) = players.get(borrower_index).map(|player| player.control) else {
+                continue;
+            };
+            if !input.fire_pressed(&control) {
+                continue;
+            }
+            let lender_index = self.player_slots[lender_slot].player_index;
+            if let Some(lender) = players.get_mut(lender_index) {
+                lender.lives -= 1;
+            }
+            if let Some(borrower) = players.get_mut(borrower_index) {
+                borrower.lives += 1;
+            }
+            self.spawn_player(slot_index, players);
+            tracing::debug!(slot = slot_index, lender = lender_slot, "life borrowed");
+        }
+    }
 }
 
 /// Next level of the tank upgrade table: basic → fast → power → armor.
@@ -775,7 +837,7 @@ mod tests {
         bot_spawn_interval, MAX_BOT_ON_FIELD_MULTI, MAX_BOT_ON_FIELD_SINGLE, SPAWN_HELMET_DURATION,
     };
     use crate::session::Pilot;
-    use crate::systems::input::{KeyCode, PlayerControls};
+    use crate::systems::input::{InputState, KeyCode, PlayerControls};
     use crate::systems::shovel::ShovelPhase;
     use crate::types::{Point, TankColor};
 
@@ -1466,5 +1528,103 @@ mod tests {
         let mut scene = scene(vec![], 0);
         scene.judge(&[]);
         assert_eq!(scene.status, StageStatus::Won);
+    }
+
+    struct EdgeInput {
+        fire: bool,
+    }
+
+    impl InputState for EdgeInput {
+        fn last_pressed(&self, _codes: &[KeyCode]) -> Option<KeyCode> {
+            None
+        }
+
+        fn consume_fire(&self, _code: KeyCode) -> bool {
+            false
+        }
+
+        fn fire_pressed(&self, _controls: &PlayerControls) -> bool {
+            self.fire
+        }
+
+        fn touched(&self, _controls: &PlayerControls) -> bool {
+            false
+        }
+
+        fn held(&self, _controls: &PlayerControls) -> bool {
+            false
+        }
+
+        fn end_tick(&mut self) {}
+    }
+
+    #[test]
+    fn test_lender_requires_out_of_tanks_player() {
+        let scene = scene(vec![], 2);
+        let players = vec![player_state(), player_state()];
+        assert_eq!(scene.lender_of(0, &players), None);
+
+        let mut out = vec![player_state(), player_state()];
+        out[0].lives = 0;
+        assert_eq!(scene.lender_of(0, &out), Some(1));
+        assert_eq!(scene.can_borrow_life(&out), vec![true, false]);
+    }
+
+    #[test]
+    fn test_lender_ignores_placed_tank_and_flicker() {
+        let mut scene = scene(vec![], 2);
+        let mut players = vec![player_state(), player_state()];
+        players[0].lives = 0;
+        scene.player_slots[0].tank = Some(1);
+        assert_eq!(scene.lender_of(0, &players), None);
+
+        scene.player_slots[0].tank = None;
+        scene.player_slots[0].flicker =
+            Some(Flicker::new(1, Tank::new(1, TankSide::Player, 0.0, 0.0)));
+        assert_eq!(scene.lender_of(0, &players), None);
+    }
+
+    #[test]
+    fn test_single_player_has_no_lender() {
+        let scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        players[0].lives = 0;
+        assert_eq!(scene.lender_of(0, &players), None);
+        assert_eq!(scene.can_borrow_life(&players), vec![false]);
+    }
+
+    #[test]
+    fn test_borrow_lives_moves_and_spends() {
+        let mut scene = scene(vec![], 2);
+        let mut players = vec![player_state(), player_state()];
+        players[0].lives = 0;
+        let input = EdgeInput { fire: true };
+        scene.borrow_lives(&input, &mut players);
+        assert_eq!(players[1].lives, 2);
+        assert_eq!(players[0].lives, 0);
+        assert!(scene.player_slots[0].flicker.is_some());
+    }
+
+    #[test]
+    fn test_borrow_requires_fire_edge() {
+        let mut scene = scene(vec![], 2);
+        let mut players = vec![player_state(), player_state()];
+        players[0].lives = 0;
+        let input = EdgeInput { fire: false };
+        scene.borrow_lives(&input, &mut players);
+        assert_eq!(players[1].lives, 3);
+        assert!(scene.player_slots[0].flicker.is_none());
+    }
+
+    #[test]
+    fn test_borrow_without_lender_does_nothing() {
+        let mut scene = scene(vec![], 2);
+        let mut players = vec![player_state(), player_state()];
+        players[0].lives = 0;
+        players[1].lives = 0;
+        let input = EdgeInput { fire: true };
+        scene.borrow_lives(&input, &mut players);
+        assert_eq!(players[1].lives, 0);
+        assert!(scene.player_slots[0].flicker.is_none());
     }
 }

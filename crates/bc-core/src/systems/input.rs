@@ -87,6 +87,8 @@ pub trait InputState {
     fn last_pressed(&self, codes: &[KeyCode]) -> Option<KeyCode>;
     /// Whether fire is requested: held or newly pressed since the last tick.
     fn consume_fire(&self, code: KeyCode) -> bool;
+    /// Whether the fire key was newly pressed since the last tick (edge only).
+    fn fire_pressed(&self, controls: &PlayerControls) -> bool;
     /// Whether any bound key of `controls` was pressed since the last tick.
     fn touched(&self, controls: &PlayerControls) -> bool;
     /// Whether any bound key of `controls` is physically held.
@@ -193,6 +195,10 @@ mod tests {
 
         fn consume_fire(&self, code: KeyCode) -> bool {
             self.down.contains(&code) || self.fire_edge.contains(&code)
+        }
+
+        fn fire_pressed(&self, controls: &PlayerControls) -> bool {
+            self.fire_edge.contains(&controls.fire)
         }
 
         fn touched(&self, controls: &PlayerControls) -> bool {
@@ -310,5 +316,22 @@ mod tests {
         let quiet = MockInput::default();
         assert!(!quiet.touched(&controls()));
         assert!(!quiet.held(&controls()));
+    }
+
+    #[test]
+    fn test_fire_pressed_is_edge_only() {
+        let held_only = MockInput {
+            down: vec![FIRE],
+            ..MockInput::default()
+        };
+        assert!(!held_only.fire_pressed(&controls()));
+
+        let mut edge = MockInput {
+            fire_edge: vec![FIRE],
+            ..MockInput::default()
+        };
+        assert!(edge.fire_pressed(&controls()));
+        edge.end_tick();
+        assert!(!edge.fire_pressed(&controls()));
     }
 }

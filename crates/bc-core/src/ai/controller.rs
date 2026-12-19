@@ -74,6 +74,10 @@ mod tests {
             true
         }
 
+        fn fire_pressed(&self, _controls: &PlayerControls) -> bool {
+            true
+        }
+
         fn touched(&self, _controls: &PlayerControls) -> bool {
             true
         }
