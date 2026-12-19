@@ -5,11 +5,14 @@ pub mod curtain;
 use crate::constants::{AUTOPILOT_IDLE_MS, AUTOPILOT_START_MS, INITIAL_LIVES};
 use crate::map::ParsedStage;
 use crate::rng::SeededRng;
-use crate::scene::{BattleScene, StageStatus};
+use crate::scene::{BattleScene, LoseReason, StageStatus};
 use crate::statistics::{StatisticsAnimation, StatisticsView};
 use crate::systems::input::{InputState, PlayerControls};
 use crate::types::{AudioPort, Point, SoundName, TankColor, TankLevel};
-use curtain::{curtain_progress, ENTER_END, GAMEOVER_RISE_DURATION, MAP_LOAD_AT};
+use curtain::{
+    curtain_progress, DEAD_DELAY, ENTER_END, GAMEOVER_END, GAMEOVER_RISE_DURATION, MAP_LOAD_AT,
+    WON_DELAY,
+};
 
 /// Phase of a whole game session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -319,6 +322,144 @@ impl<'a> GameSession<'a> {
             }
             self.enter_phase(SessionPhase::Playing);
         }
+    }
+
+    /// Advances the session by one fixed step.
+    ///
+    /// The phase time is added first, then pilots are updated, then the
+    /// phase is dispatched. A transition inside the dispatch resets the
+    /// phase time, discarding the increment of the transition tick.
+    pub fn step(&mut self, delta: f64, input: &dyn InputState) {
+        self.phase_time += delta;
+        self.update_pilots(delta, input);
+        match self.phase {
+            SessionPhase::Enter => self.step_enter(delta),
+            SessionPhase::Playing => self.step_playing(delta, input),
+            SessionPhase::Statistics => self.step_statistics(delta),
+            SessionPhase::Gameover => {
+                if let Some(scene) = &mut self.scene {
+                    scene.step(
+                        delta,
+                        input,
+                        &mut self.players,
+                        &mut self.options.random,
+                        self.audio,
+                    );
+                }
+                if self.phase_time >= GAMEOVER_END {
+                    self.enter_phase(SessionPhase::Ended);
+                }
+            }
+            SessionPhase::Ended => {}
+        }
+    }
+
+    /// Steps the battle and turns its result into the next phase.
+    fn step_playing(&mut self, delta: f64, input: &dyn InputState) {
+        if let Some(scene) = &mut self.scene {
+            scene.step(
+                delta,
+                input,
+                &mut self.players,
+                &mut self.options.random,
+                self.audio,
+            );
+        }
+
+        if self.ending_timer.is_none() {
+            let Some(scene) = &self.scene else {
+                return;
+            };
+            let status = scene.status;
+            let lose_reason = scene.lose_reason;
+            if status != StageStatus::Playing {
+                self.stage_end_autopilot = Some(
+                    self.players
+                        .iter()
+                        .map(|player| player.pilot == Pilot::Autopilot)
+                        .collect(),
+                );
+            }
+            match status {
+                StageStatus::Won => self.ending_timer = Some(WON_DELAY),
+                StageStatus::Lost => {
+                    if lose_reason == Some(LoseReason::Eagle) {
+                        self.start_gameover();
+                        return;
+                    }
+                    self.ending_timer = Some(DEAD_DELAY);
+                }
+                StageStatus::Playing => {}
+            }
+            return;
+        }
+
+        if let Some(timer) = &mut self.ending_timer {
+            *timer -= delta;
+            if *timer <= 0.0 {
+                self.start_statistics();
+            }
+        }
+    }
+
+    /// Opens the statistics screen for the finished stage.
+    fn start_statistics(&mut self) {
+        let Some(scene) = &self.scene else {
+            return;
+        };
+        let Some(stage) = self.stages.get(self.stage_index) else {
+            return;
+        };
+        let autopilot = self.stage_end_autopilot.clone().unwrap_or_default();
+        self.statistics_animation = Some(StatisticsAnimation::new(
+            stage.name.clone(),
+            &scene.kill_info,
+            autopilot,
+        ));
+        self.enter_phase(SessionPhase::Statistics);
+        tracing::debug!(stage = self.stage_index, "statistics started");
+    }
+
+    /// Advances the statistics animation and then the stage flow.
+    fn step_statistics(&mut self, delta: f64) {
+        let audio = &mut *self.audio;
+        let Some(animation) = &mut self.statistics_animation else {
+            return;
+        };
+        animation.advance(delta, || audio.play(SoundName::Statistics1));
+        if !animation.done() {
+            return;
+        }
+
+        self.statistics_animation = None;
+        let won = self
+            .scene
+            .as_ref()
+            .is_some_and(|scene| scene.status == StageStatus::Won);
+        if !won {
+            self.start_gameover();
+            return;
+        }
+
+        if let Some(scene) = &mut self.scene {
+            scene.reserve_tanks(&mut self.players);
+        }
+        if self.stage_index + 1 < self.stages.len() {
+            self.stage_index += 1;
+            self.enter_phase(SessionPhase::Enter);
+            tracing::debug!(stage = self.stage_index, "next stage");
+            return;
+        }
+        self.cleared = true;
+        self.enter_phase(SessionPhase::Ended);
+        tracing::debug!("all stages cleared");
+    }
+
+    /// Plays the game-over sound and enters the game-over phase.
+    fn start_gameover(&mut self) {
+        self.audio.play(SoundName::GameOver);
+        self.enter_phase(SessionPhase::Gameover);
+        tracing::debug!("game over started");
     }
 }
 
@@ -724,5 +865,151 @@ mod tests {
         session.stage_index = 9;
         session.load_stage();
         assert!(session.scene.is_none());
+    }
+
+    #[test]
+    fn test_step_discards_transition_increment() {
+        let mut audio = RecordingAudio::default();
+        let mut session = session(&mut audio);
+        session.phase_time = ENTER_END - 1.0;
+        session.step(2.0, &PilotInput::default());
+        assert_eq!(session.phase(), SessionPhase::Playing);
+        assert_eq!(session.phase_time(), 0.0);
+    }
+
+    #[test]
+    fn test_ended_phase_does_nothing() {
+        let mut audio = RecordingAudio::default();
+        let mut session = session(&mut audio);
+        session.enter_phase(SessionPhase::Ended);
+        session.step(16.0, &PilotInput::default());
+        assert_eq!(session.phase(), SessionPhase::Ended);
+        assert_eq!(session.phase_time(), 16.0);
+    }
+
+    #[test]
+    fn test_playing_won_sets_delay_and_captures_pilot() {
+        let mut audio = RecordingAudio::default();
+        let mut session = playing_session(&mut audio);
+        session.scene.as_mut().expect("scene").status = StageStatus::Won;
+        session.step(16.0, &PilotInput::default());
+        assert_eq!(session.ending_timer, Some(WON_DELAY));
+        assert_eq!(session.stage_end_autopilot, Some(vec![false]));
+    }
+
+    #[test]
+    fn test_playing_dead_sets_dead_delay() {
+        let mut audio = RecordingAudio::default();
+        let mut session = playing_session(&mut audio);
+        session.players[0].lives = 0;
+        let scene = session.scene.as_mut().expect("scene");
+        scene.player_slots[0].tank = None;
+        scene.remaining_bots.push_back(TankLevel::Basic);
+        session.step(16.0, &PilotInput::default());
+        assert_eq!(session.ending_timer, Some(DEAD_DELAY));
+    }
+
+    #[test]
+    fn test_playing_eagle_loss_starts_gameover() {
+        let mut audio = RecordingAudio::default();
+        let mut session = playing_session(&mut audio);
+        session
+            .scene
+            .as_mut()
+            .expect("scene")
+            .world
+            .terrain
+            .destroy_eagle();
+        session.step(16.0, &PilotInput::default());
+        let phase = session.phase();
+        drop(session);
+        assert_eq!(phase, SessionPhase::Gameover);
+        assert!(audio.sounds.contains(&SoundName::GameOver));
+    }
+
+    #[test]
+    fn test_ending_timer_starts_statistics() {
+        let mut audio = RecordingAudio::default();
+        let mut session = playing_session(&mut audio);
+        session.scene.as_mut().expect("scene").status = StageStatus::Won;
+        session.stage_end_autopilot = Some(vec![false]);
+        session.ending_timer = Some(1.0);
+        session.step(2.0, &PilotInput::default());
+        assert_eq!(session.phase(), SessionPhase::Statistics);
+        assert!(session.statistics_animation.is_some());
+    }
+
+    #[test]
+    fn test_statistics_completion_advances_stage() {
+        let mut audio = RecordingAudio::default();
+        let mut session = GameSession::new(
+            vec![stage("Stage 1"), stage("Stage 2")],
+            vec![config()],
+            0,
+            SessionOptions::new(false, SeededRng::new(1)),
+            &mut audio,
+        );
+        session.scene = Some(BattleScene::new(TerrainMap::new(), Vec::new(), 1, 1));
+        session.scene.as_mut().expect("scene").status = StageStatus::Won;
+        session.statistics_animation = Some(StatisticsAnimation::new(
+            String::from("Stage 1"),
+            &[empty_counts(0)],
+            vec![false],
+        ));
+        session.enter_phase(SessionPhase::Statistics);
+        session.step(100_000.0, &PilotInput::default());
+        assert_eq!(session.stage_index, 1);
+        assert_eq!(session.phase(), SessionPhase::Enter);
+    }
+
+    #[test]
+    fn test_statistics_on_final_stage_clears() {
+        let mut audio = RecordingAudio::default();
+        let mut session = GameSession::new(
+            vec![stage("Stage 1")],
+            vec![config()],
+            0,
+            SessionOptions::new(false, SeededRng::new(1)),
+            &mut audio,
+        );
+        session.scene = Some(BattleScene::new(TerrainMap::new(), Vec::new(), 1, 1));
+        session.scene.as_mut().expect("scene").status = StageStatus::Won;
+        session.statistics_animation = Some(StatisticsAnimation::new(
+            String::from("Stage 1"),
+            &[empty_counts(0)],
+            vec![false],
+        ));
+        session.enter_phase(SessionPhase::Statistics);
+        session.step(100_000.0, &PilotInput::default());
+        assert!(session.cleared);
+        assert_eq!(session.phase(), SessionPhase::Ended);
+    }
+
+    #[test]
+    fn test_statistics_loss_starts_gameover() {
+        let mut audio = RecordingAudio::default();
+        let mut session = playing_session(&mut audio);
+        session.scene.as_mut().expect("scene").status = StageStatus::Lost;
+        session.statistics_animation = Some(StatisticsAnimation::new(
+            String::from("Stage 1"),
+            &[empty_counts(0)],
+            vec![false],
+        ));
+        session.enter_phase(SessionPhase::Statistics);
+        session.step(100_000.0, &PilotInput::default());
+        let phase = session.phase();
+        drop(session);
+        assert_eq!(phase, SessionPhase::Gameover);
+        assert!(audio.sounds.contains(&SoundName::GameOver));
+    }
+
+    #[test]
+    fn test_gameover_ends_after_timeout() {
+        let mut audio = RecordingAudio::default();
+        let mut session = session(&mut audio);
+        session.enter_phase(SessionPhase::Gameover);
+        session.phase_time = GAMEOVER_END - 1.0;
+        session.step(2.0, &PilotInput::default());
+        assert_eq!(session.phase(), SessionPhase::Ended);
     }
 }
