@@ -180,11 +180,11 @@ Implementation status by task and milestone.
 | TASK-B-72 | M1 Core engine | Bot descriptor validation | done |
 | TASK-B-73 | M1 Core engine | Bot queue expansion | done |
 | TASK-B-74 | M1 Core engine | Stage parse composition | done |
-| TASK-B-75 | M1 Core engine | Pickup detection and scoring | todo |
-| TASK-B-76 | M1 Core engine | Power-up effect `tank` | todo |
-| TASK-B-77 | M1 Core engine | Power-up effect `star` | todo |
-| TASK-B-78 | M1 Core engine | Power-up effect `grenade` | todo |
-| TASK-B-79 | M1 Core engine | Power-up effect `timer` | todo |
+| TASK-B-75 | M1 Core engine | Pickup detection and scoring | done |
+| TASK-B-76 | M1 Core engine | Power-up effect `tank` | done |
+| TASK-B-77 | M1 Core engine | Power-up effect `star` | done |
+| TASK-B-78 | M1 Core engine | Power-up effect `grenade` | done |
+| TASK-B-79 | M1 Core engine | Power-up effect `timer` | done |
 | TASK-B-80 | M1 Core engine | Power-up effect `helmet` | done |
 | TASK-B-81 | M1 Core engine | Power-up effect `shovel` state machine | done |
 | TASK-C-01 | M1 Core engine | AIContext: the per-tick input bundle | done |
