@@ -282,9 +282,9 @@ Implementation status by task and milestone.
 | TASK-D-05 | M2 Rendering and input | Explicit manual rendering | done |
 | TASK-D-06 | M2 Rendering and input | Stage mount trigger | todo |
 | TASK-D-07 | M2 Rendering and input | mountStage reset semantics | todo |
-| TASK-D-08 | M2 Rendering and input | Terrain bake composition | todo |
-| TASK-D-09 | M2 Rendering and input | Forest bake | todo |
-| TASK-D-10 | M2 Rendering and input | River bake (two frames) | todo |
+| TASK-D-08 | M2 Rendering and input | Terrain bake composition | done |
+| TASK-D-09 | M2 Rendering and input | Forest bake | done |
+| TASK-D-10 | M2 Rendering and input | River bake (two frames) | done |
 | TASK-D-11 | M2 Rendering and input | Eagle initial sprite | todo |
 | TASK-D-12 | M2 Rendering and input | River frame animation | todo |
 | TASK-D-13 | M2 Rendering and input | Terrain re-bake on version change | todo |
