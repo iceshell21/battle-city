@@ -2,12 +2,17 @@
 
 pub mod context;
 pub mod controller;
+pub mod dig_path;
 pub mod env;
 pub mod lane;
+pub mod pathfinding;
 pub mod spots;
 
 pub use context::{AIContext, SceneWorld};
 pub use controller::{TankController, TankIntent};
+pub use dig_path::{
+    dig_distances, dig_path, diggable, has_bricks, DigGraph, DigOptions, BRICK_LAYER_COST,
+};
 pub use env::{
     ahead_length, destroyable_threshold, determine_fire, eagle_threshold, get_env, idle_threshold,
     look_ahead, player_tank_threshold, BarrierByDirection, BarrierInfo, BarrierType, ForwardInfo,
@@ -17,6 +22,7 @@ pub use lane::{
     brick_in_front, eagle_guard, lane_rect, open_lane, scan_lane, should_dig, LaneHit, LaneHitKind,
     LaneScan, BULLET_OFFSET, BULLET_WIDTH, EPSILON, FRIENDLY_MARGIN,
 };
+pub use pathfinding::{find_path, find_path_scored};
 pub use spots::{
     around, build_spots, down, get_bullet_spot, get_col, get_row, get_tank_spot, left, right,
     spot_to_tank_pos, up, Spot, DIRS, N, PASS_THRESHOLD,
