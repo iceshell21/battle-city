@@ -13,6 +13,7 @@ pub mod path_follower;
 pub mod pathfinding;
 pub mod self_defense;
 pub mod spots;
+pub mod teammate_brain;
 
 pub use bot_brain::{
     ramped_chance, random_passable_spot, BotBrain, BotPhase, AIM_CHANCE, AIM_HOLD, AIM_RAMP,
@@ -51,3 +52,4 @@ pub use spots::{
     around, build_spots, down, get_bullet_spot, get_col, get_row, get_tank_spot, left, right,
     spot_to_tank_pos, up, Spot, DIRS, N, PASS_THRESHOLD,
 };
+pub use teammate_brain::TeammateBrain;
