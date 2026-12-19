@@ -10,6 +10,7 @@ use bevy::prelude::*;
 pub mod atlas;
 pub mod bake;
 pub mod draw;
+pub mod terrain;
 
 /// Width of the logical screen in pixels.
 pub const SCREEN_WIDTH: f32 = 256.0;
