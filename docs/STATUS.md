@@ -198,12 +198,12 @@ Implementation status by task and milestone.
 | TASK-C-03 | M3 AI | Spot grid and coordinate conversions | done |
 | TASK-C-04 | M3 AI | Neighbour helpers, `dirs` order and the 8-neighbourhood | done |
 | TASK-C-05 | M3 AI | Spot passability map (`buildSpots`) | done |
-| TASK-C-06 | M3 AI | RelativePosition | todo |
-| TASK-C-07 | M3 AI | FireThreshold probability table | todo |
-| TASK-C-08 | M3 AI | `aheadLength`: quantized obstacle distance scan | todo |
-| TASK-C-09 | M3 AI | `lookAhead`: nearest barrier classification per direction | todo |
-| TASK-C-10 | M3 AI | `getEnv`: environment snapshot for a bot | todo |
-| TASK-C-11 | M3 AI | `determineFire`: probabilistic fire decision | todo |
+| TASK-C-06 | M3 AI | RelativePosition | done |
+| TASK-C-07 | M3 AI | FireThreshold probability table | done |
+| TASK-C-08 | M3 AI | `aheadLength`: quantized obstacle distance scan | done |
+| TASK-C-09 | M3 AI | `lookAhead`: nearest barrier classification per direction | done |
+| TASK-C-10 | M3 AI | `getEnv`: environment snapshot for a bot | done |
+| TASK-C-11 | M3 AI | `determineFire`: probabilistic fire decision | done |
 | TASK-C-12 | M3 AI | Bullet lane geometry | todo |
 | TASK-C-13 | M3 AI | `eagleGuard`: the eagle's outer wall ring | todo |
 | TASK-C-14 | M3 AI | `brickInFront`: would a shot immediately hit brick (and not the eagle wall) | todo |
