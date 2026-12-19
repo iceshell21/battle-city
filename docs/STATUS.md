@@ -289,20 +289,20 @@ Implementation status by task and milestone.
 | TASK-D-12 | M2 Rendering and input | River frame animation | done |
 | TASK-D-13 | M2 Rendering and input | Terrain re-bake on version change | done |
 | TASK-D-14 | M2 Rendering and input | Eagle broken texture swap | done |
-| TASK-D-15 | M2 Rendering and input | Pooled sprite synchronization by id | todo |
-| TASK-D-16 | M2 Rendering and input | Tank sprite lifecycle and placement | todo |
-| TASK-D-17 | M2 Rendering and input | Tank facing by sprite rotation | todo |
-| TASK-D-18 | M2 Rendering and input | Tread animation timing | todo |
-| TASK-D-19 | M2 Rendering and input | Stopped-tank frame retention | todo |
-| TASK-D-20 | M2 Rendering and input | Tank visibility flag | todo |
-| TASK-D-21 | M2 Rendering and input | Helmet shield synchronization and blink | todo |
-| TASK-D-22 | M2 Rendering and input | Bullet synchronization | todo |
-| TASK-D-23 | M2 Rendering and input | Explosion synchronization | todo |
-| TASK-D-24 | M2 Rendering and input | Power-up synchronization | todo |
-| TASK-D-25 | M2 Rendering and input | Spawn-star (flicker) synchronization | todo |
-| TASK-D-26 | M2 Rendering and input | Score popup synchronization | todo |
-| TASK-D-27 | M2 Rendering and input | Per-frame synchronization order | todo |
-| TASK-D-28 | M2 Rendering and input | Renderer teardown | todo |
+| TASK-D-15 | M2 Rendering and input | Pooled sprite synchronization by id | done |
+| TASK-D-16 | M2 Rendering and input | Tank sprite lifecycle and placement | done |
+| TASK-D-17 | M2 Rendering and input | Tank facing by sprite rotation | done |
+| TASK-D-18 | M2 Rendering and input | Tread animation timing | done |
+| TASK-D-19 | M2 Rendering and input | Stopped-tank frame retention | done |
+| TASK-D-20 | M2 Rendering and input | Tank visibility flag | done |
+| TASK-D-21 | M2 Rendering and input | Helmet shield synchronization and blink | done |
+| TASK-D-22 | M2 Rendering and input | Bullet synchronization | done |
+| TASK-D-23 | M2 Rendering and input | Explosion synchronization | done |
+| TASK-D-24 | M2 Rendering and input | Power-up synchronization | done |
+| TASK-D-25 | M2 Rendering and input | Spawn-star (flicker) synchronization | done |
+| TASK-D-26 | M2 Rendering and input | Score popup synchronization | done |
+| TASK-D-27 | M2 Rendering and input | Per-frame synchronization order | done |
+| TASK-D-28 | M2 Rendering and input | Renderer teardown | done |
 | TASK-D-29 | M2 Rendering and input | Atlas rasterization model | done |
 | TASK-D-30 | M2 Rendering and input | Atlas key lookup and failure | done |
 | TASK-D-31 | M2 Rendering and input | Shared singleton atlas | done |

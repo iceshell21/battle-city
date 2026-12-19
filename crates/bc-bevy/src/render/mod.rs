@@ -133,13 +133,17 @@ impl Plugin for RenderPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<stage::StageView>()
             .init_resource::<stage::StageRender>()
+            .init_resource::<stage::SpritePools>()
             .configure_sets(Update, (RenderSet::Mount, RenderSet::Sync).chain())
             .add_systems(Startup, (spawn_render_root, atlas::build_shared_atlas))
             .add_systems(Update, stage::mount_stage.in_set(RenderSet::Mount))
             .add_systems(
                 Update,
-                (stage::sync_stage, sync_render).in_set(RenderSet::Sync),
-            );
+                (stage::sync_stage, stage::sync_entities, sync_render)
+                    .chain()
+                    .in_set(RenderSet::Sync),
+            )
+            .add_systems(Last, stage::teardown_stage);
     }
 }
 
