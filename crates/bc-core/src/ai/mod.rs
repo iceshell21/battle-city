@@ -3,7 +3,9 @@
 pub mod bot_brain;
 pub mod context;
 pub mod controller;
+pub mod defense;
 pub mod dig_path;
+pub mod eagle_threat;
 pub mod env;
 pub mod fire_estimate;
 pub mod lane;
@@ -17,8 +19,12 @@ pub use bot_brain::{
 };
 pub use context::{AIContext, SceneWorld};
 pub use controller::{TankController, TankIntent};
+pub use defense::{defense_routes, intercept_spots, to_spot, MAX_ROUTE_COST, MIN_SAVING};
 pub use dig_path::{
     dig_distances, dig_path, diggable, has_bricks, DigGraph, DigOptions, BRICK_LAYER_COST,
+};
+pub use eagle_threat::{
+    eagle_fire_spots, eagle_reach_steps, eagle_reach_time, HIT_OFFSET, MAX_BRICKS,
 };
 pub use env::{
     ahead_length, destroyable_threshold, determine_fire, eagle_threshold, get_env, idle_threshold,
