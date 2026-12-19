@@ -1,5 +1,6 @@
 //! Bullet integration, collision gathering and settlement.
 
+use crate::ai::lane::eagle_guard;
 use crate::constants::{BLOCK_SIZE, BULLET_SIZE, FIELD_SIZE, STEEL_POWER};
 use crate::entities::{Bullet, Explosion, ExplosionKind};
 use crate::map::TerrainMap;
@@ -65,19 +66,6 @@ pub fn integrate_bullets(bullets: &mut [Bullet], delta: f64) {
             Axis::Y => bullet.y += distance,
         }
     }
-}
-
-/// 32x32 rectangle centered on the eagle, the brick ring that protects it.
-pub fn eagle_guard(terrain: &TerrainMap) -> Option<Rect> {
-    terrain.eagle().map(|eagle| {
-        let ring = BLOCK_SIZE / 2.0;
-        Rect::new(
-            eagle.x - ring,
-            eagle.y - ring,
-            BLOCK_SIZE + 2.0 * ring,
-            BLOCK_SIZE + 2.0 * ring,
-        )
-    })
 }
 
 /// Keeps the stop point closer to the bullet's previous position.
