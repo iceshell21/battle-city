@@ -51,15 +51,15 @@ Implementation status by task and milestone.
 | TASK-A-45 | M1 Core engine | Session getters | done |
 | TASK-A-46 | M1 Core engine | Curtain timeline constants | done |
 | TASK-A-47 | M1 Core engine | Curtain progress formula | done |
-| TASK-A-48 | M1 Core engine | Step ordering | todo |
+| TASK-A-48 | M1 Core engine | Step ordering | done |
 | TASK-A-49 | M1 Core engine | Autopilot takeover rules | done |
 | TASK-A-50 | M1 Core engine | Enter phase timeline | done |
 | TASK-A-51 | M1 Core engine | Stage loading | done |
-| TASK-A-52 | M1 Core engine | Playing phase and result detection | todo |
-| TASK-A-53 | M1 Core engine | stageEndAutopilot capture | todo |
-| TASK-A-54 | M1 Core engine | Statistics start | todo |
-| TASK-A-55 | M1 Core engine | Statistics completion and stage progression | todo |
-| TASK-A-56 | M1 Core engine | Game over phase | todo |
+| TASK-A-52 | M1 Core engine | Playing phase and result detection | done |
+| TASK-A-53 | M1 Core engine | stageEndAutopilot capture | done |
+| TASK-A-54 | M1 Core engine | Statistics start | done |
+| TASK-A-55 | M1 Core engine | Statistics completion and stage progression | done |
+| TASK-A-56 | M1 Core engine | Game over phase | done |
 | TASK-A-57 | M1 Core engine | Session snapshot | out-of-scope |
 | TASK-A-58 | M1 Core engine | Scene construction and fields | done |
 | TASK-A-59 | M1 Core engine | Player spawn and life consumption | done |
@@ -77,10 +77,10 @@ Implementation status by task and milestone.
 | TASK-A-71 | M1 Core engine | Player destruction | done |
 | TASK-A-72 | M1 Core engine | Bullet-vs-tank hit resolution | todo |
 | TASK-A-73 | M1 Core engine | AI context assembly | done |
-| TASK-A-74 | M1 Core engine | Tank driving pipeline | todo |
+| TASK-A-74 | M1 Core engine | Tank driving pipeline | done |
 | TASK-A-75 | M1 Core engine | Player controller selection | todo |
-| TASK-A-76 | M1 Core engine | Per-step system order | todo |
-| TASK-A-77 | M1 Core engine | Bot freeze lifecycle | todo |
+| TASK-A-76 | M1 Core engine | Per-step system order | done |
+| TASK-A-77 | M1 Core engine | Bot freeze lifecycle | done |
 | TASK-A-78 | M1 Core engine | Scene snapshot | out-of-scope |
 | TASK-A-79 | M1 Core engine | Power-up pickup | done |
 | TASK-A-80 | M1 Core engine | Power-up effects: tank and star | done |
