@@ -210,13 +210,13 @@ Implementation status by task and milestone.
 | TASK-C-15 | M3 AI | `openLane`: unobstructed forward corridor | done |
 | TASK-C-16 | M3 AI | `shouldDig`: stop and shoot the brick ahead | done |
 | TASK-C-17 | M3 AI | `scanLane`: full line-of-fire scan | done |
-| TASK-C-18 | M3 AI | DigGraph and brick-layer cost | todo |
-| TASK-C-19 | M3 AI | `diggable`: can a tank stand on a spot at all | todo |
-| TASK-C-20 | M3 AI | `hasBricks` | todo |
-| TASK-C-21 | M3 AI | `layersToDig`: brick layers between two adjacent spots | todo |
-| TASK-C-22 | M3 AI | `digDistances`: weighted Dijkstra over spots | todo |
-| TASK-C-23 | M3 AI | `digPath` reconstruction and MinHeap | todo |
-| TASK-C-24 | M3 AI | `findPath`: BFS over spots | todo |
+| TASK-C-18 | M3 AI | DigGraph and brick-layer cost | done |
+| TASK-C-19 | M3 AI | `diggable`: can a tank stand on a spot at all | done |
+| TASK-C-20 | M3 AI | `hasBricks` | done |
+| TASK-C-21 | M3 AI | `layersToDig`: brick layers between two adjacent spots | done |
+| TASK-C-22 | M3 AI | `digDistances`: weighted Dijkstra over spots | done |
+| TASK-C-23 | M3 AI | `digPath` reconstruction and MinHeap | done |
+| TASK-C-24 | M3 AI | `findPath`: BFS over spots | done |
 | TASK-C-25 | M3 AI | PathFollower state and contract | todo |
 | TASK-C-26 | M3 AI | `begin` | todo |
 | TASK-C-27 | M3 AI | `nextSegment`: collinear merging | todo |
