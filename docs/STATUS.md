@@ -204,12 +204,12 @@ Implementation status by task and milestone.
 | TASK-C-09 | M3 AI | `lookAhead`: nearest barrier classification per direction | done |
 | TASK-C-10 | M3 AI | `getEnv`: environment snapshot for a bot | done |
 | TASK-C-11 | M3 AI | `determineFire`: probabilistic fire decision | done |
-| TASK-C-12 | M3 AI | Bullet lane geometry | todo |
-| TASK-C-13 | M3 AI | `eagleGuard`: the eagle's outer wall ring | todo |
-| TASK-C-14 | M3 AI | `brickInFront`: would a shot immediately hit brick (and not the eagle wall) | todo |
-| TASK-C-15 | M3 AI | `openLane`: unobstructed forward corridor | todo |
-| TASK-C-16 | M3 AI | `shouldDig`: stop and shoot the brick ahead | todo |
-| TASK-C-17 | M3 AI | `scanLane`: full line-of-fire scan | todo |
+| TASK-C-12 | M3 AI | Bullet lane geometry | done |
+| TASK-C-13 | M3 AI | `eagleGuard`: the eagle's outer wall ring | done |
+| TASK-C-14 | M3 AI | `brickInFront`: would a shot immediately hit brick (and not the eagle wall) | done |
+| TASK-C-15 | M3 AI | `openLane`: unobstructed forward corridor | done |
+| TASK-C-16 | M3 AI | `shouldDig`: stop and shoot the brick ahead | done |
+| TASK-C-17 | M3 AI | `scanLane`: full line-of-fire scan | done |
 | TASK-C-18 | M3 AI | DigGraph and brick-layer cost | todo |
 | TASK-C-19 | M3 AI | `diggable`: can a tank stand on a spot at all | todo |
 | TASK-C-20 | M3 AI | `hasBricks` | todo |
