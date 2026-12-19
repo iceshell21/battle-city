@@ -256,25 +256,25 @@ Implementation status by task and milestone.
 | TASK-C-67 | M1 Core engine | `sideTarget`: a player in a perpendicular lane | done |
 | TASK-C-68 | M1 Core engine | `aimsAtBase`: would this shot reach the eagle | done |
 | TASK-C-69 | M1 Core engine | `attackFire`: burst fire at the eagle | done |
-| TASK-C-70 | M1 Core engine | TeammateBrain tuning constants | todo |
-| TASK-C-71 | M1 Core engine | `startSpot`: the tank's spot, adjusted off blocked cells | todo |
-| TASK-C-72 | M1 Core engine | Geometry helpers: tank rect, power-up spots, nearest distance | todo |
-| TASK-C-73 | M1 Core engine | `sidePenalty` | todo |
-| TASK-C-74 | M1 Core engine | Goal and TeammateBrain state | todo |
-| TASK-C-75 | M1 Core engine | `move`: self-defense preemption | todo |
-| TASK-C-76 | M1 Core engine | `move`: replanning and following loop | todo |
-| TASK-C-77 | M1 Core engine | `move`: waiting before a bot's aim line | todo |
-| TASK-C-78 | M1 Core engine | `move`: facing the goal | todo |
-| TASK-C-79 | M1 Core engine | `fire` | todo |
-| TASK-C-80 | M1 Core engine | `watchStall`: ban the goal area after being stuck | todo |
-| TASK-C-81 | M1 Core engine | `avoidAhead`: temporarily avoid the blocking cells | todo |
-| TASK-C-82 | M1 Core engine | `plan`: goal selection and path start | todo |
-| TASK-C-83 | M1 Core engine | `chooseGoal`: candidate goals and cheapest selection | todo |
-| TASK-C-84 | M1 Core engine | `shootingGoals`: positions that can shoot a bot | todo |
-| TASK-C-85 | M1 Core engine | `powerUpGoals`: go for power-ups, without both players racing | todo |
-| TASK-C-86 | M1 Core engine | `defenseGoals`: dig routes that shorten defense | todo |
-| TASK-C-87 | M1 Core engine | `guardGoals`: stand near the eagle | todo |
-| TASK-C-88 | M1 Core engine | `side`: two-player split | todo |
+| TASK-C-70 | M1 Core engine | TeammateBrain tuning constants | done |
+| TASK-C-71 | M1 Core engine | `startSpot`: the tank's spot, adjusted off blocked cells | done |
+| TASK-C-72 | M1 Core engine | Geometry helpers: tank rect, power-up spots, nearest distance | done |
+| TASK-C-73 | M1 Core engine | `sidePenalty` | done |
+| TASK-C-74 | M1 Core engine | Goal and TeammateBrain state | done |
+| TASK-C-75 | M1 Core engine | `move`: self-defense preemption | done |
+| TASK-C-76 | M1 Core engine | `move`: replanning and following loop | done |
+| TASK-C-77 | M1 Core engine | `move`: waiting before a bot's aim line | done |
+| TASK-C-78 | M1 Core engine | `move`: facing the goal | done |
+| TASK-C-79 | M1 Core engine | `fire` | done |
+| TASK-C-80 | M1 Core engine | `watchStall`: ban the goal area after being stuck | done |
+| TASK-C-81 | M1 Core engine | `avoidAhead`: temporarily avoid the blocking cells | done |
+| TASK-C-82 | M1 Core engine | `plan`: goal selection and path start | done |
+| TASK-C-83 | M1 Core engine | `chooseGoal`: candidate goals and cheapest selection | done |
+| TASK-C-84 | M1 Core engine | `shootingGoals`: positions that can shoot a bot | done |
+| TASK-C-85 | M1 Core engine | `powerUpGoals`: go for power-ups, without both players racing | done |
+| TASK-C-86 | M1 Core engine | `defenseGoals`: dig routes that shorten defense | done |
+| TASK-C-87 | M1 Core engine | `guardGoals`: stand near the eagle | done |
+| TASK-C-88 | M1 Core engine | `side`: two-player split | done |
 | TASK-D-01 | M2 Rendering and input | Logical screen, 2x zoom and coordinate space | todo |
 | TASK-D-02 | M2 Rendering and input | Screen background fill | todo |
 | TASK-D-03 | M2 Rendering and input | Battlefield black background and offset | todo |
