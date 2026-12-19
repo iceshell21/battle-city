@@ -94,6 +94,55 @@ impl PixelCanvas {
         }
     }
 
+    /// Copies another canvas over this one at an offset, source-over.
+    pub fn blit(&mut self, source: &PixelCanvas, ox: i32, oy: i32) {
+        for y in 0..source.height {
+            for x in 0..source.width {
+                let pixel = source.pixel_at(x, y);
+                if pixel[3] == 0 {
+                    continue;
+                }
+                self.blend(ox + x as i32, oy + y as i32, pixel);
+            }
+        }
+    }
+
+    /// Reads one pixel; out-of-canvas coordinates are transparent.
+    fn pixel_at(&self, x: u32, y: u32) -> [u8; 4] {
+        if x >= self.width || y >= self.height {
+            return [0; 4];
+        }
+        let index = ((y * self.width + x) * 4) as usize;
+        let mut pixel = [0; 4];
+        pixel.copy_from_slice(&self.pixels[index..index + 4]);
+        pixel
+    }
+
+    /// Composites one RGBA8 source pixel over the canvas.
+    fn blend(&mut self, x: i32, y: i32, source: [u8; 4]) {
+        if x < 0 || y < 0 || x >= self.width as i32 || y >= self.height as i32 {
+            return;
+        }
+        let index = ((y as u32 * self.width + x as u32) * 4) as usize;
+        let mut destination = [0; 4];
+        destination.copy_from_slice(&self.pixels[index..index + 4]);
+        let sa = f32::from(source[3]) / 255.0;
+        let da = f32::from(destination[3]) / 255.0;
+        let out_a = sa + da * (1.0 - sa);
+        if out_a <= 0.0 {
+            return;
+        }
+        let mut out = [0; 4];
+        for channel in 0..3 {
+            let value = (f32::from(source[channel]) * sa
+                + f32::from(destination[channel]) * da * (1.0 - sa))
+                / out_a;
+            out[channel] = value.round().clamp(0.0, 255.0) as u8;
+        }
+        out[3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+        self.pixels[index..index + 4].copy_from_slice(&out);
+    }
+
     /// Fills a polygon with the even-odd rule.
     fn fill_polygon(&mut self, points: &[(f64, f64)], color: Srgba) {
         if points.len() < 3 {

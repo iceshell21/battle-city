@@ -44,6 +44,7 @@ impl std::error::Error for MissingTexture {}
 #[derive(Debug, Default, Resource)]
 pub struct SpriteAtlas {
     textures: BTreeMap<String, Handle<Image>>,
+    canvases: BTreeMap<String, PixelCanvas>,
 }
 
 impl SpriteAtlas {
@@ -63,7 +64,8 @@ impl SpriteAtlas {
                 TextureFormat::Rgba8UnormSrgb,
                 RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
             );
-            atlas.textures.insert(spec.key, images.add(image));
+            atlas.textures.insert(spec.key.clone(), images.add(image));
+            atlas.canvases.insert(spec.key, canvas);
         }
         bevy::log::debug!(textures = atlas.textures.len(), "sprite atlas built");
         atlas
@@ -82,6 +84,22 @@ impl SpriteAtlas {
     /// Whether the key is present, without failing.
     pub fn has(&self, key: &str) -> bool {
         self.textures.contains_key(key)
+    }
+
+    /// Rasterized pixels of a key, used when baking stage layers.
+    pub fn canvas(&self, key: &str) -> Result<&PixelCanvas, MissingTexture> {
+        self.canvases
+            .get(key)
+            .ok_or_else(|| MissingTexture(key.to_string()))
+    }
+
+    /// Builds an atlas from pre-rasterized canvases only, for tests.
+    #[cfg(test)]
+    pub(crate) fn from_canvases(canvases: BTreeMap<String, PixelCanvas>) -> Self {
+        Self {
+            textures: BTreeMap::new(),
+            canvases,
+        }
     }
 
     /// Number of textures.

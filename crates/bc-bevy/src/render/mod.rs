@@ -8,6 +8,7 @@
 use bevy::prelude::*;
 
 pub mod atlas;
+pub mod bake;
 pub mod draw;
 
 /// Width of the logical screen in pixels.
