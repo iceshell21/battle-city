@@ -55,17 +55,7 @@ impl SpriteAtlas {
         for spec in catalog() {
             let mut canvas = PixelCanvas::new(spec.width, spec.height);
             draw_sprite(&mut canvas, &spec.key);
-            let image = Image::new(
-                Extent3d {
-                    width: spec.width,
-                    height: spec.height,
-                    depth_or_array_layers: 1,
-                },
-                TextureDimension::D2,
-                canvas.pixels().to_vec(),
-                TextureFormat::Rgba8UnormSrgb,
-                RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
-            );
+            let image = image_from_canvas(&canvas);
             atlas.textures.insert(spec.key.clone(), images.add(image));
             atlas.canvases.insert(spec.key, canvas);
         }
@@ -113,6 +103,21 @@ impl SpriteAtlas {
     pub fn is_empty(&self) -> bool {
         self.textures.is_empty()
     }
+}
+
+/// Uploads a canvas as a Bevy image.
+pub fn image_from_canvas(canvas: &PixelCanvas) -> Image {
+    Image::new(
+        Extent3d {
+            width: canvas.width(),
+            height: canvas.height(),
+            depth_or_array_layers: 1,
+        },
+        TextureDimension::D2,
+        canvas.pixels().to_vec(),
+        TextureFormat::Rgba8UnormSrgb,
+        RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
+    )
 }
 
 /// Draws the art of one catalog key into its canvas.

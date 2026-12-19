@@ -10,6 +10,7 @@ use bevy::prelude::*;
 pub mod atlas;
 pub mod bake;
 pub mod draw;
+pub mod stage;
 pub mod terrain;
 
 /// Width of the logical screen in pixels.
@@ -38,7 +39,7 @@ const SCREEN_Z: f32 = -10.0;
 const FIELD_Z: f32 = -1.0;
 
 /// Draw layers of the battlefield, bottom to top.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Layer {
     /// Water animation.
     River,
@@ -117,6 +118,8 @@ pub struct LayerEntity(pub Layer);
 /// Sets of the render schedule.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RenderSet {
+    /// Mounts a stage whose generation changed, before any sync.
+    Mount,
     /// Per-frame synchronization of the state mirror into the rendered
     /// entities, after the fixed update of this frame.
     Sync,
@@ -128,8 +131,15 @@ pub struct RenderPlugin;
 
 impl Plugin for RenderPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, (spawn_render_root, atlas::build_shared_atlas))
-            .add_systems(Update, sync_render.in_set(RenderSet::Sync));
+        app.init_resource::<stage::StageView>()
+            .init_resource::<stage::StageRender>()
+            .configure_sets(Update, (RenderSet::Mount, RenderSet::Sync).chain())
+            .add_systems(Startup, (spawn_render_root, atlas::build_shared_atlas))
+            .add_systems(Update, stage::mount_stage.in_set(RenderSet::Mount))
+            .add_systems(
+                Update,
+                (stage::sync_stage, sync_render).in_set(RenderSet::Sync),
+            );
     }
 }
 
@@ -165,8 +175,11 @@ fn spawn_render_root(mut commands: Commands) {
                     Transform::from_xyz(FIELD_SIZE / 2.0, FIELD_SIZE / 2.0, FIELD_Z),
                 ));
                 for layer in Layer::ALL {
-                    battlefield
-                        .spawn((LayerEntity(layer), Transform::from_xyz(0.0, 0.0, layer.z())));
+                    battlefield.spawn((
+                        LayerEntity(layer),
+                        Transform::from_xyz(0.0, 0.0, layer.z()),
+                        Visibility::default(),
+                    ));
                 }
             });
         });
