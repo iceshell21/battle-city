@@ -1,8 +1,5 @@
-//! Presentation layer of Battle City built on Bevy.
-
-mod app;
-mod render;
+//! Entry point of the Battle City desktop application.
 
 fn main() {
-    app::run();
+    bc_bevy::app::run();
 }

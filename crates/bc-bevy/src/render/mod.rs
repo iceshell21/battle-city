@@ -7,6 +7,9 @@
 
 use bevy::prelude::*;
 
+pub mod atlas;
+pub mod draw;
+
 /// Width of the logical screen in pixels.
 pub const SCREEN_WIDTH: f32 = 256.0;
 /// Height of the logical screen in pixels.
@@ -123,7 +126,7 @@ pub struct RenderPlugin;
 
 impl Plugin for RenderPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, spawn_render_root)
+        app.add_systems(Startup, (spawn_render_root, atlas::build_shared_atlas))
             .add_systems(Update, sync_render.in_set(RenderSet::Sync));
     }
 }

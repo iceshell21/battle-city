@@ -1,0 +1,163 @@
+//! Procedural sprite atlas keyed by string.
+//!
+//! Every sprite is rasterized at startup at its native pixel size on a
+//! transparent canvas and stored as a Bevy texture under a string key. No
+//! external image is loaded: all sprites are procedural.
+
+use std::collections::BTreeMap;
+use std::fmt;
+
+use bevy::asset::RenderAssetUsages;
+use bevy::prelude::*;
+use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+
+use super::draw::PixelCanvas;
+
+/// One generated texture: its key and native size.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct TextureSpec {
+    /// Atlas key.
+    pub key: String,
+    /// Native width in pixels.
+    pub width: u32,
+    /// Native height in pixels.
+    pub height: u32,
+}
+
+/// Error returned when a key is not in the atlas.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MissingTexture(pub String);
+
+impl fmt::Display for MissingTexture {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "SpriteAtlas: texture not found for key \"{}\"",
+            self.0
+        )
+    }
+}
+
+impl std::error::Error for MissingTexture {}
+
+/// Registry of the procedurally generated textures.
+#[derive(Debug, Default, Resource)]
+pub struct SpriteAtlas {
+    textures: BTreeMap<String, Handle<Image>>,
+}
+
+impl SpriteAtlas {
+    /// Rasterizes every sprite of the catalog into `images`.
+    pub fn build(images: &mut Assets<Image>) -> Self {
+        let mut atlas = Self::default();
+        for spec in catalog() {
+            let canvas = PixelCanvas::new(spec.width, spec.height);
+            let image = Image::new(
+                Extent3d {
+                    width: spec.width,
+                    height: spec.height,
+                    depth_or_array_layers: 1,
+                },
+                TextureDimension::D2,
+                canvas.pixels().to_vec(),
+                TextureFormat::Rgba8UnormSrgb,
+                RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
+            );
+            atlas.textures.insert(spec.key, images.add(image));
+        }
+        bevy::log::debug!(textures = atlas.textures.len(), "sprite atlas built");
+        atlas
+    }
+
+    /// Texture of a key.
+    ///
+    /// Fails fast on an unknown key so a sprite never renders silently blank.
+    pub fn get(&self, key: &str) -> Result<Handle<Image>, MissingTexture> {
+        self.textures
+            .get(key)
+            .cloned()
+            .ok_or_else(|| MissingTexture(key.to_string()))
+    }
+
+    /// Whether the key is present, without failing.
+    pub fn has(&self, key: &str) -> bool {
+        self.textures.contains_key(key)
+    }
+
+    /// Number of textures.
+    pub fn len(&self) -> usize {
+        self.textures.len()
+    }
+
+    /// Whether the atlas is empty.
+    pub fn is_empty(&self) -> bool {
+        self.textures.is_empty()
+    }
+}
+
+/// The one atlas shared by the whole application.
+#[derive(Debug, Resource)]
+pub struct SharedAtlas(pub SpriteAtlas);
+
+/// Builds the shared atlas once at startup.
+pub(crate) fn build_shared_atlas(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
+    commands.insert_resource(SharedAtlas(SpriteAtlas::build(&mut images)));
+}
+
+/// Every generated key with its native size, in registration order.
+pub fn catalog() -> Vec<TextureSpec> {
+    const TANK_SIDES: [&str; 2] = ["player", "bot"];
+    const TANK_LEVELS: [&str; 4] = ["basic", "fast", "power", "armor"];
+    const TANK_COLORS: [&str; 4] = ["yellow", "green", "silver", "red"];
+    const POWER_UP_NAMES: [&str; 6] = ["tank", "star", "grenade", "timer", "helmet", "shovel"];
+    const SCORES: [u32; 5] = [100, 200, 300, 400, 500];
+
+    let mut specs = Vec::new();
+    let mut push = |key: String, width: u32, height: u32| {
+        specs.push(TextureSpec { key, width, height });
+    };
+    for shape in ["true", "false"] {
+        push(format!("brick/{shape}"), 4, 4);
+    }
+    push(String::from("steel"), 8, 8);
+    for frame in 0..2 {
+        push(format!("river/{frame}"), 16, 16);
+    }
+    push(String::from("forest"), 16, 16);
+    push(String::from("snow"), 16, 16);
+    push(String::from("eagle/initial"), 16, 16);
+    push(String::from("eagle/broken"), 16, 16);
+    for side in TANK_SIDES {
+        for level in TANK_LEVELS {
+            for color in TANK_COLORS {
+                for shape in 0..2 {
+                    push(format!("tank/{side}/{level}/{color}/{shape}"), 16, 16);
+                }
+            }
+        }
+    }
+    push(String::from("bullet"), 3, 3);
+    for shape in ["s0", "s1", "s2"] {
+        push(format!("explosion/{shape}"), 16, 16);
+    }
+    for shape in ["b0", "b1"] {
+        push(format!("explosion/{shape}"), 32, 32);
+    }
+    for name in POWER_UP_NAMES {
+        push(format!("powerup/{name}"), 16, 16);
+    }
+    for frame in 0..4 {
+        push(format!("flicker/{frame}"), 16, 16);
+    }
+    for frame in 0..2 {
+        push(format!("helmet/{frame}"), 16, 16);
+    }
+    for score in SCORES {
+        push(format!("score/{score}"), 16, 16);
+    }
+    specs
+}
+
+#[cfg(test)]
+#[path = "../../tests/unit/atlas.rs"]
+mod tests;
