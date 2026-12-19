@@ -1,0 +1,112 @@
+use super::*;
+use std::collections::BTreeMap;
+
+use bc_core::map::stage::parse_stage_map;
+use bevy::color::ColorToPacked;
+use bevy::prelude::Color;
+
+const STEEL: Color = Color::srgb(0.0, 0.0, 1.0);
+const BRICK_TRUE: Color = Color::srgb(1.0, 0.0, 0.0);
+const BRICK_FALSE: Color = Color::srgb(0.0, 1.0, 0.0);
+const SNOW: Color = Color::srgb(1.0, 1.0, 1.0);
+const FOREST: Color = Color::srgb(0.0, 0.5, 0.0);
+const RIVER_FIRST: Color = Color::srgb(0.0, 1.0, 1.0);
+const RIVER_SECOND: Color = Color::srgb(1.0, 0.0, 1.0);
+
+fn solid(width: u32, height: u32, color: Color) -> PixelCanvas {
+    let mut canvas = PixelCanvas::new(width, height);
+    canvas.rect(0, 0, width, height, color);
+    canvas
+}
+
+fn atlas() -> SpriteAtlas {
+    let mut canvases = BTreeMap::new();
+    canvases.insert(String::from("steel"), solid(8, 8, STEEL));
+    canvases.insert(String::from("brick/true"), solid(4, 4, BRICK_TRUE));
+    canvases.insert(String::from("brick/false"), solid(4, 4, BRICK_FALSE));
+    canvases.insert(String::from("snow"), solid(16, 16, SNOW));
+    canvases.insert(String::from("forest"), solid(16, 16, FOREST));
+    canvases.insert(String::from("river/0"), solid(16, 16, RIVER_FIRST));
+    canvases.insert(String::from("river/1"), solid(16, 16, RIVER_SECOND));
+    SpriteAtlas::from_canvases(canvases)
+}
+
+fn terrain_with(row: usize, token: &str) -> TerrainMap {
+    let mut rows: Vec<String> = (0..13)
+        .map(|_| "x ".repeat(13).trim_end().to_string())
+        .collect();
+    let mut items = vec!["x"; 13];
+    items[0] = token;
+    rows[row] = items.join(" ");
+    parse_stage_map(&rows).expect("map parses")
+}
+
+fn pixel_at(canvas: &PixelCanvas, x: u32, y: u32) -> [u8; 4] {
+    let index = ((y * canvas.width() + x) * 4) as usize;
+    let mut pixel = [0; 4];
+    pixel.copy_from_slice(&canvas.pixels()[index..index + 4]);
+    pixel
+}
+
+fn rgba(color: Color) -> [u8; 4] {
+    color.to_srgba().to_u8_array()
+}
+
+#[test]
+fn test_brick_shape_alternates() {
+    assert!(brick_shape(0, 0));
+    assert!(!brick_shape(0, 1));
+    assert!(!brick_shape(1, 0));
+    assert!(brick_shape(1, 1));
+}
+
+#[test]
+fn test_bakes_brick_with_alternating_shapes() {
+    let terrain = terrain_with(0, "bf");
+    let canvas = bake_terrain(&terrain, &atlas()).expect("bake");
+    assert_eq!(pixel_at(&canvas, 0, 0), rgba(BRICK_TRUE));
+    assert_eq!(pixel_at(&canvas, 4, 0), rgba(BRICK_FALSE));
+    assert_eq!(pixel_at(&canvas, 0, 4), rgba(BRICK_FALSE));
+    assert_eq!(pixel_at(&canvas, 4, 4), rgba(BRICK_TRUE));
+}
+
+#[test]
+fn test_bakes_steel() {
+    let terrain = terrain_with(0, "tf");
+    let canvas = bake_terrain(&terrain, &atlas()).expect("bake");
+    assert_eq!(pixel_at(&canvas, 0, 0), rgba(STEEL));
+    assert_eq!(pixel_at(&canvas, 8, 8), rgba(STEEL));
+    assert_eq!(pixel_at(&canvas, 16, 0), [0, 0, 0, 0]);
+}
+
+#[test]
+fn test_bakes_snow_after_terrain() {
+    let terrain = terrain_with(1, "s");
+    let canvas = bake_terrain(&terrain, &atlas()).expect("bake");
+    assert_eq!(pixel_at(&canvas, 0, 16), rgba(SNOW));
+    assert_eq!(pixel_at(&canvas, 0, 0), [0, 0, 0, 0]);
+}
+
+#[test]
+fn test_bakes_forest_overlay() {
+    let terrain = terrain_with(2, "f");
+    let canvas = bake_forest(&terrain, &atlas()).expect("bake");
+    assert_eq!(pixel_at(&canvas, 0, 32), rgba(FOREST));
+    assert_eq!(pixel_at(&canvas, 0, 0), [0, 0, 0, 0]);
+}
+
+#[test]
+fn test_bakes_both_river_shapes() {
+    let terrain = terrain_with(0, "r");
+    let first = bake_river(&terrain, &atlas(), 0).expect("bake");
+    let second = bake_river(&terrain, &atlas(), 1).expect("bake");
+    assert_eq!(pixel_at(&first, 0, 0), rgba(RIVER_FIRST));
+    assert_eq!(pixel_at(&second, 0, 0), rgba(RIVER_SECOND));
+}
+
+#[test]
+fn test_fails_on_missing_atlas_key() {
+    let terrain = terrain_with(0, "tf");
+    let error = bake_terrain(&terrain, &SpriteAtlas::default()).expect_err("empty atlas");
+    assert!(error.to_string().contains("steel"));
+}

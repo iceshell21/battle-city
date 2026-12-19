@@ -447,6 +447,7 @@ dependencies = [
 name = "bc-bevy"
 version = "0.1.0"
 dependencies = [
+ "bc-core",
  "bevy",
 ]
 
