@@ -195,9 +195,9 @@ Implementation status by task and milestone.
 | TASK-B-81 | M2 Simulation | Power-up effect `shovel` state machine | done |
 | TASK-C-01 | M3 AI | AIContext: the per-tick input bundle | todo |
 | TASK-C-02 | M3 AI | TankController contract and tick ordering | todo |
-| TASK-C-03 | M3 AI | Spot grid and coordinate conversions | todo |
-| TASK-C-04 | M3 AI | Neighbour helpers, `dirs` order and the 8-neighbourhood | todo |
-| TASK-C-05 | M3 AI | Spot passability map (`buildSpots`) | todo |
+| TASK-C-03 | M3 AI | Spot grid and coordinate conversions | done |
+| TASK-C-04 | M3 AI | Neighbour helpers, `dirs` order and the 8-neighbourhood | done |
+| TASK-C-05 | M3 AI | Spot passability map (`buildSpots`) | done |
 | TASK-C-06 | M3 AI | RelativePosition | todo |
 | TASK-C-07 | M3 AI | FireThreshold probability table | todo |
 | TASK-C-08 | M3 AI | `aheadLength`: quantized obstacle distance scan | todo |
