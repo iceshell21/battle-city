@@ -303,11 +303,11 @@ Implementation status by task and milestone.
 | TASK-D-26 | M2 Rendering and input | Score popup synchronization | todo |
 | TASK-D-27 | M2 Rendering and input | Per-frame synchronization order | todo |
 | TASK-D-28 | M2 Rendering and input | Renderer teardown | todo |
-| TASK-D-29 | M2 Rendering and input | Atlas rasterization model | todo |
-| TASK-D-30 | M2 Rendering and input | Atlas key lookup and failure | todo |
-| TASK-D-31 | M2 Rendering and input | Shared singleton atlas | todo |
-| TASK-D-32 | M2 Rendering and input | Atlas key catalog | todo |
-| TASK-D-33 | M2 Rendering and input | Drawing primitives | todo |
+| TASK-D-29 | M2 Rendering and input | Atlas rasterization model | done |
+| TASK-D-30 | M2 Rendering and input | Atlas key lookup and failure | done |
+| TASK-D-31 | M2 Rendering and input | Shared singleton atlas | done |
+| TASK-D-32 | M2 Rendering and input | Atlas key catalog | done |
+| TASK-D-33 | M2 Rendering and input | Drawing primitives | done |
 | TASK-D-34 | M2 Rendering and input | Bitmap color-scheme semantics | todo |
 | TASK-D-35 | M2 Rendering and input | Brick sub-cell grid alignment | todo |
 | TASK-D-36 | M2 Rendering and input | Brick 4x4 sprite | todo |
