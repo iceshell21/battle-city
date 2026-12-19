@@ -27,6 +27,10 @@ pub trait TankController {
     fn movement(&mut self, tank: &Tank, context: &mut AIContext<'_>, delta: f64) -> Option<Input>;
     /// Whether fire is requested this tick.
     fn fire(&mut self, tank: &Tank, context: &mut AIContext<'_>, delta: f64) -> bool;
+
+    /// Called when a bullet of this controller hit the eagle or its guard
+    /// wall. Brains react to it; most controllers ignore it.
+    fn on_base_hit(&mut self) {}
 }
 
 impl TankController for KeyboardController<'_> {

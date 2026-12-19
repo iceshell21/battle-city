@@ -6,9 +6,10 @@ use crate::ai::context::{AIContext, SceneWorld};
 use crate::ai::controller::{TankController, TankIntent};
 use crate::ai::spots::{build_spots, Spot};
 use crate::constants::{
-    bot_spawn_interval, kill_score, BOT_FLICKER_DURATION, BOT_SPAWN_X, LIFE_BONUS_SCORE,
-    MAX_BOT_ON_FIELD_MULTI, MAX_BOT_ON_FIELD_SINGLE, POWER_UP_BOT_INDICES, POWER_UP_SCORE,
-    SCORE_POPUP_DURATION, SPAWN_HELMET_DURATION, STAR_ARMOR_SCORE, TIMER_FREEZE_TICKS,
+    bot_spawn_interval, kill_score, BOT_FLICKER_DURATION, BOT_SPAWN_X, FREEZE_DURATION,
+    LIFE_BONUS_SCORE, MAX_BOT_ON_FIELD_MULTI, MAX_BOT_ON_FIELD_SINGLE, POWER_UP_BOT_INDICES,
+    POWER_UP_SCORE, SCORE_POPUP_DURATION, SPAWN_HELMET_DURATION, STAR_ARMOR_SCORE,
+    TIMER_FREEZE_TICKS, TIMER_FREEZE_TICK_MS,
 };
 use crate::entities::explosion::BIG_EXPLOSION_DURATION;
 use crate::entities::flicker::speed_for_duration;
@@ -19,8 +20,12 @@ use crate::physics::rect::Rect;
 use crate::rng::SeededRng;
 use crate::session::{Pilot, PlayerState};
 use crate::statistics::{empty_counts, LevelCounts};
-use crate::systems::input::InputState;
-use crate::systems::powerup::apply_helmet;
+use crate::systems::animation::update_animations;
+use crate::systems::bullet::TankHit;
+use crate::systems::fire::fire_tank;
+use crate::systems::input::{InputState, KeyboardController};
+use crate::systems::movement::{apply_input, apply_player_move};
+use crate::systems::powerup::{apply_helmet, decay_tank_timers, update_power_ups};
 use crate::systems::shovel::{shovel_excludes, ShovelPhase, ShovelState};
 use crate::types::{AudioPort, Direction, Point, PowerUpName, SoundName, TankLevel, TankSide};
 use crate::world::BattleWorld;
@@ -814,6 +819,270 @@ impl BattleScene {
             tracing::debug!(slot = slot_index, lender = lender_slot, "life borrowed");
         }
     }
+
+    /// Advances spawn flickers and places finished tanks into the world.
+    ///
+    /// Player flickers are advanced in slot order, then bot flickers in
+    /// array order and compacted. Bot brains are not created here yet: that
+    /// needs the M3 brains.
+    pub fn update_flickers(&mut self, delta: f64) {
+        for slot_index in 0..self.player_slots.len() {
+            let finished = self.player_slots[slot_index]
+                .flicker
+                .as_mut()
+                .is_some_and(|flicker| {
+                    flicker.advance(delta);
+                    flicker.done
+                });
+            if !finished {
+                continue;
+            }
+            if let Some(flicker) = self.player_slots[slot_index].flicker.take() {
+                tracing::trace!(
+                    tank_id = flicker.tank.id,
+                    slot = slot_index,
+                    "player tank placed"
+                );
+                self.player_slots[slot_index].tank = Some(flicker.tank.id);
+                self.world.tanks.push(flicker.tank);
+            }
+        }
+
+        for flicker in &mut self.bot_flickers {
+            flicker.advance(delta);
+        }
+        let placed: Vec<Tank> = self
+            .bot_flickers
+            .iter()
+            .filter(|flicker| flicker.done)
+            .map(|flicker| flicker.tank.clone())
+            .collect();
+        self.bot_flickers.retain(|flicker| !flicker.done);
+        for tank in placed {
+            tracing::trace!(tank_id = tank.id, "bot tank placed");
+            self.world.tanks.push(tank);
+        }
+    }
+
+    /// Drives one tank for a tick: movement, timers, fire.
+    ///
+    /// The tank is cloned out of the world because the AI context borrows the
+    /// tank array; the controller sees the same values and the updated tank
+    /// is written back for the controllers that run later in the tick. The
+    /// fire decision runs while the context is alive, then the context is
+    /// dropped before the bullet vector is mutated.
+    pub fn drive(
+        &mut self,
+        tank_id: u64,
+        controller: &mut dyn TankController,
+        delta: f64,
+        players: &mut [PlayerState],
+        random: &mut SeededRng,
+        audio: &mut dyn AudioPort,
+    ) {
+        let Some(index) = self.world.tanks.iter().position(|tank| tank.id == tank_id) else {
+            return;
+        };
+        let mut tank = self.world.tanks[index].clone();
+
+        let movement = {
+            let mut context = self.ai_context(players, &mut *random);
+            controller.movement(&tank, &mut context, delta)
+        };
+        if tank.side == TankSide::Player {
+            apply_player_move(&self.world, &mut tank, movement, delta, audio);
+        } else {
+            apply_input(&self.world, &mut tank, movement, delta);
+        }
+        decay_tank_timers(&mut tank, self.time, delta);
+        let fire = {
+            let mut context = self.ai_context(players, &mut *random);
+            controller.fire(&tank, &mut context, delta)
+        };
+        fire_tank(
+            &mut tank,
+            fire,
+            delta,
+            &mut self.world.bullets,
+            &mut self.world.bullet_ids,
+            audio,
+        );
+        self.intents.insert(tank_id, TankIntent { movement, fire });
+        self.world.tanks[index] = tank;
+        tracing::trace!(tank_id, ?movement, fire, "tank driven");
+    }
+
+    /// Resolves one bullet-tank hit.
+    ///
+    /// Player bullets damage bots (destroying them at zero HP; the carried
+    /// power-up drop waits for A-70) and freeze other players. Bot bullets
+    /// kill the hit player.
+    pub fn apply_hit(
+        &mut self,
+        hit: TankHit,
+        players: &mut [PlayerState],
+        audio: &mut dyn AudioPort,
+    ) {
+        let target_alive = self
+            .world
+            .tanks
+            .iter()
+            .any(|tank| tank.id == hit.tank_id && tank.alive);
+        if !target_alive {
+            return;
+        }
+        if hit.side == TankSide::Player {
+            let target_side = self
+                .world
+                .tanks
+                .iter()
+                .find(|tank| tank.id == hit.tank_id)
+                .map(|tank| tank.side);
+            match target_side {
+                Some(TankSide::Bot) => {
+                    let destroyed = self
+                        .world
+                        .tanks
+                        .iter_mut()
+                        .find(|tank| tank.id == hit.tank_id)
+                        .is_some_and(|tank| {
+                            tank.hp = tank.hp.saturating_sub(1);
+                            tank.hp == 0
+                        });
+                    if destroyed {
+                        self.kill_bot(hit.tank_id, hit.shooter_id, players, audio);
+                    }
+                }
+                Some(TankSide::Player) => {
+                    if let Some(tank) = self
+                        .world
+                        .tanks
+                        .iter_mut()
+                        .find(|tank| tank.id == hit.tank_id)
+                    {
+                        tank.frozen_timeout = FREEZE_DURATION;
+                    }
+                }
+                None => {}
+            }
+        } else if let Some(slot) = self.player_slot_of_tank(hit.tank_id) {
+            self.kill_player(slot, audio);
+        }
+    }
+
+    /// Advances the scene by one fixed step.
+    ///
+    /// The order follows the specification: drive players, drive bots unless
+    /// frozen, decrement the freeze counter on a 64-frame boundary, resolve
+    /// bullets and hits, animations, power-ups and shovel, then spawns,
+    /// respawns, borrow, cleanup, judgement and finally the clock.
+    pub fn step(
+        &mut self,
+        delta: f64,
+        input: &dyn InputState,
+        players: &mut [PlayerState],
+        random: &mut SeededRng,
+        audio: &mut dyn AudioPort,
+    ) {
+        for slot_index in 0..self.player_slots.len() {
+            let Some(tank_id) = self.player_slots[slot_index].tank else {
+                continue;
+            };
+            let Some(player_index) = self
+                .player_slots
+                .get(slot_index)
+                .map(|slot| slot.player_index)
+            else {
+                continue;
+            };
+            let Some((pilot, controls)) = players
+                .get(player_index)
+                .map(|player| (player.pilot, player.control))
+            else {
+                continue;
+            };
+            match pilot {
+                Pilot::Human => {
+                    self.player_slots[slot_index].brain = None;
+                    let mut controller = KeyboardController::new(input, &controls);
+                    self.drive(tank_id, &mut controller, delta, players, random, audio);
+                }
+                Pilot::Autopilot => {
+                    let Some(mut brain) = self.player_slots[slot_index].brain.take() else {
+                        tracing::trace!(
+                            slot = slot_index,
+                            "autopilot without a brain, tank not driven"
+                        );
+                        continue;
+                    };
+                    self.drive(tank_id, &mut *brain, delta, players, random, audio);
+                    self.player_slots[slot_index].brain = Some(brain);
+                }
+            }
+        }
+
+        let bots_frozen = self.bot_freeze_ticks > 0;
+        let mut index = 0;
+        while index < self.world.tanks.len() {
+            let (side, alive, tank_id) = {
+                let tank = &self.world.tanks[index];
+                (tank.side, tank.alive, tank.id)
+            };
+            index += 1;
+            if side != TankSide::Bot || !alive {
+                continue;
+            }
+            if bots_frozen {
+                self.world.tanks[index - 1].moving = false;
+                self.intents.remove(&tank_id);
+                tracing::debug!(tank_id, "frozen bot skipped");
+                continue;
+            }
+            if let Some(mut brain) = self.brains.remove(&tank_id) {
+                self.drive(tank_id, &mut *brain, delta, players, random, audio);
+                self.brains.insert(tank_id, brain);
+            }
+        }
+        let crossed = ((self.time + delta) / TIMER_FREEZE_TICK_MS).floor()
+            > (self.time / TIMER_FREEZE_TICK_MS).floor();
+        if self.bot_freeze_ticks > 0 && crossed {
+            self.bot_freeze_ticks -= 1;
+        }
+
+        let outcome = self.world.update_bullets(delta, audio);
+        for tank_id in outcome.base_hitters {
+            if let Some(brain) = self.brains.get_mut(&tank_id) {
+                brain.on_base_hit();
+            }
+        }
+        for hit in outcome.tank_hits {
+            self.apply_hit(hit, players, audio);
+        }
+        update_animations(&mut self.world.explosions, delta);
+        update_animations(&mut self.world.score_popups, delta);
+
+        update_power_ups(&mut self.world.power_ups, delta);
+        self.handle_pickups(players, audio);
+        self.update_shovel(delta);
+
+        self.update_flickers(delta);
+        self.update_dying_bots(delta);
+        self.update_bot_spawn(delta);
+        for slot_index in 0..self.player_slots.len() {
+            if self.player_slots[slot_index].respawn_timer > 0.0 {
+                self.player_slots[slot_index].respawn_timer -= delta;
+                if self.player_slots[slot_index].respawn_timer <= 0.0 {
+                    self.spawn_player(slot_index, players);
+                }
+            }
+        }
+        self.borrow_lives(input, players);
+
+        self.cleanup_tanks();
+        self.judge(players);
+
+        self.time += delta;
+    }
 }
 
 /// Next level of the tank upgrade table: basic → fast → power → armor.
@@ -836,10 +1105,12 @@ mod tests {
     use crate::constants::{
         bot_spawn_interval, MAX_BOT_ON_FIELD_MULTI, MAX_BOT_ON_FIELD_SINGLE, SPAWN_HELMET_DURATION,
     };
+    use crate::entities::flicker::FLICKER_DURATION;
+    use crate::entities::{Bullet, BulletInit};
     use crate::session::Pilot;
     use crate::systems::input::{InputState, KeyCode, PlayerControls};
     use crate::systems::shovel::ShovelPhase;
-    use crate::types::{Point, TankColor};
+    use crate::types::{Input, Point, TankColor};
 
     fn controls() -> PlayerControls {
         PlayerControls::new(
@@ -1532,15 +1803,16 @@ mod tests {
 
     struct EdgeInput {
         fire: bool,
+        direction: Option<KeyCode>,
     }
 
     impl InputState for EdgeInput {
-        fn last_pressed(&self, _codes: &[KeyCode]) -> Option<KeyCode> {
-            None
+        fn last_pressed(&self, codes: &[KeyCode]) -> Option<KeyCode> {
+            self.direction.filter(|code| codes.contains(code))
         }
 
         fn consume_fire(&self, _code: KeyCode) -> bool {
-            false
+            self.fire
         }
 
         fn fire_pressed(&self, _controls: &PlayerControls) -> bool {
@@ -1598,7 +1870,10 @@ mod tests {
         let mut scene = scene(vec![], 2);
         let mut players = vec![player_state(), player_state()];
         players[0].lives = 0;
-        let input = EdgeInput { fire: true };
+        let input = EdgeInput {
+            fire: true,
+            direction: None,
+        };
         scene.borrow_lives(&input, &mut players);
         assert_eq!(players[1].lives, 2);
         assert_eq!(players[0].lives, 0);
@@ -1610,7 +1885,10 @@ mod tests {
         let mut scene = scene(vec![], 2);
         let mut players = vec![player_state(), player_state()];
         players[0].lives = 0;
-        let input = EdgeInput { fire: false };
+        let input = EdgeInput {
+            fire: false,
+            direction: None,
+        };
         scene.borrow_lives(&input, &mut players);
         assert_eq!(players[1].lives, 3);
         assert!(scene.player_slots[0].flicker.is_none());
@@ -1622,9 +1900,217 @@ mod tests {
         let mut players = vec![player_state(), player_state()];
         players[0].lives = 0;
         players[1].lives = 0;
-        let input = EdgeInput { fire: true };
+        let input = EdgeInput {
+            fire: true,
+            direction: None,
+        };
         scene.borrow_lives(&input, &mut players);
         assert_eq!(players[1].lives, 0);
         assert!(scene.player_slots[0].flicker.is_none());
+    }
+
+    const UP: KeyCode = KeyCode::new(1);
+
+    fn placed_player(scene: &mut BattleScene) -> u64 {
+        let tank = scene.world.spawn_tank(TankSide::Player, 64.0, 64.0);
+        scene.player_slots[0].tank = Some(tank);
+        tank
+    }
+
+    struct FixedBrain {
+        movement: Option<Input>,
+        fire: bool,
+    }
+
+    impl TankController for FixedBrain {
+        fn movement(
+            &mut self,
+            _tank: &Tank,
+            _context: &mut AIContext<'_>,
+            _delta: f64,
+        ) -> Option<Input> {
+            self.movement
+        }
+
+        fn fire(&mut self, _tank: &Tank, _context: &mut AIContext<'_>, _delta: f64) -> bool {
+            self.fire
+        }
+    }
+
+    #[test]
+    fn test_update_flickers_places_player() {
+        let mut scene = scene(vec![], 1);
+        scene.player_slots[0].flicker =
+            Some(Flicker::new(1, Tank::new(9, TankSide::Player, 64.0, 192.0)));
+        scene.update_flickers(FLICKER_DURATION + 1.0);
+        assert!(scene.player_slots[0].flicker.is_none());
+        assert_eq!(scene.player_slots[0].tank, Some(9));
+        assert_eq!(scene.world.tanks.len(), 1);
+    }
+
+    #[test]
+    fn test_update_flickers_places_bots_and_compacts() {
+        let mut scene = scene(vec![], 1);
+        scene
+            .bot_flickers
+            .push(Flicker::new(1, Tank::new(10, TankSide::Bot, 96.0, 0.0)));
+        scene
+            .bot_flickers
+            .push(Flicker::new(2, Tank::new(11, TankSide::Bot, 192.0, 0.0)));
+        scene.bot_flickers[0].advance(FLICKER_DURATION);
+        scene.update_flickers(0.0);
+        assert_eq!(scene.bot_flickers.len(), 1);
+        assert_eq!(scene.bot_flickers[0].tank.id, 11);
+        assert_eq!(scene.world.tanks.len(), 1);
+        assert_eq!(scene.world.tanks[0].id, 10);
+    }
+
+    #[test]
+    fn test_step_advances_time() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        let input = EdgeInput {
+            fire: false,
+            direction: None,
+        };
+        scene.step(16.0, &input, &mut players, &mut rng, &mut audio);
+        assert_eq!(scene.time, 16.0);
+    }
+
+    #[test]
+    fn test_drive_moves_and_fires() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let tank_id = placed_player(&mut scene);
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        let input = EdgeInput {
+            fire: true,
+            direction: Some(UP),
+        };
+        scene.step(16.0, &input, &mut players, &mut rng, &mut audio);
+        let tank = scene
+            .world
+            .tanks
+            .iter()
+            .find(|tank| tank.id == tank_id)
+            .expect("tank exists");
+        assert!(tank.y < 64.0);
+        assert_eq!(scene.world.bullets.len(), 1);
+        assert_eq!(
+            scene.intents.get(&tank_id),
+            Some(&TankIntent {
+                movement: Some(Input::Forward { max_distance: None }),
+                fire: true,
+            })
+        );
+    }
+
+    #[test]
+    fn test_frozen_bot_is_skipped() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let bot = scene.world.spawn_tank(TankSide::Bot, 100.0, 100.0);
+        scene.brains.insert(
+            bot,
+            Box::new(FixedBrain {
+                movement: Some(Input::Turn {
+                    direction: Direction::Left,
+                }),
+                fire: true,
+            }),
+        );
+        scene.intents.insert(
+            bot,
+            TankIntent {
+                movement: None,
+                fire: false,
+            },
+        );
+        scene.bot_freeze_ticks = 1;
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        let input = EdgeInput {
+            fire: false,
+            direction: None,
+        };
+        scene.step(16.0, &input, &mut players, &mut rng, &mut audio);
+        assert_eq!(scene.world.tanks[0].direction, Direction::Up);
+        assert!(!scene.intents.contains_key(&bot));
+        assert!(scene.world.bullets.is_empty());
+    }
+
+    #[test]
+    fn test_unfrozen_bot_is_driven() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let bot = scene.world.spawn_tank(TankSide::Bot, 100.0, 100.0);
+        scene.brains.insert(
+            bot,
+            Box::new(FixedBrain {
+                movement: Some(Input::Turn {
+                    direction: Direction::Left,
+                }),
+                fire: true,
+            }),
+        );
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        let input = EdgeInput {
+            fire: false,
+            direction: None,
+        };
+        scene.step(16.0, &input, &mut players, &mut rng, &mut audio);
+        assert_eq!(scene.world.tanks[0].direction, Direction::Left);
+        assert_eq!(scene.world.bullets.len(), 1);
+    }
+
+    #[test]
+    fn test_freeze_counter_decrements_on_boundary() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        scene.bot_freeze_ticks = 1;
+        scene.time = TIMER_FREEZE_TICK_MS - 1.0;
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        let input = EdgeInput {
+            fire: false,
+            direction: None,
+        };
+        scene.step(2.0, &input, &mut players, &mut rng, &mut audio);
+        assert_eq!(scene.bot_freeze_ticks, 0);
+    }
+
+    #[test]
+    fn test_step_resolves_tank_hit() {
+        let mut scene = scene(vec![TankLevel::Basic], 1);
+        let mut players = vec![player_state()];
+        let shooter = placed_player(&mut scene);
+        let bot = scene.world.spawn_tank(TankSide::Bot, 100.0, 100.0);
+        scene.world.tanks[1].hp = 1;
+        scene.world.tanks[1].direction = Direction::Up;
+        scene.world.bullets.push(Bullet::new(
+            1,
+            BulletInit {
+                side: TankSide::Player,
+                tank_id: shooter,
+                direction: Direction::Up,
+                speed: 0.12,
+                power: 1,
+                x: 104.0,
+                y: 108.0,
+            },
+        ));
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        let input = EdgeInput {
+            fire: false,
+            direction: None,
+        };
+        scene.step(16.0, &input, &mut players, &mut rng, &mut audio);
+        assert!(scene.world.tanks.iter().all(|tank| tank.id != bot));
+        assert_eq!(players[0].score, 100);
     }
 }
