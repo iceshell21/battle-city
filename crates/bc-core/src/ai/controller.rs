@@ -88,20 +88,18 @@ mod tests {
     fn with_context(test: impl FnOnce(&mut AIContext<'_>)) {
         let terrain = TerrainMap::new();
         let mut rng = SeededRng::new(1);
-        let players = [None];
-        let pilots = [Pilot::Human];
         let mut context = AIContext {
             terrain: &terrain,
             tanks: &[],
             bullets: &[],
             power_ups: &[],
-            restricted_areas: &[],
+            restricted_areas: Vec::new(),
             spots: &[],
             random: &mut rng,
             time: 0.0,
             stage_number: 1,
-            players: &players,
-            pilots: &pilots,
+            players: vec![None],
+            pilots: vec![Pilot::Human],
         };
         test(&mut context);
     }

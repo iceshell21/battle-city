@@ -51,10 +51,10 @@ impl CollisionSource for SceneWorld<'_> {
 
 /// Everything a brain may read or draw during one tick.
 ///
-/// The collections are references, not copies, so a controller called later
-/// in the tick sees bullets fired and power-ups consumed earlier. `players`
-/// holds the placed tank id per player slot (`None` when absent) and
-/// `pilots` who drives each slot.
+/// Terrain, tanks, bullets, power-ups and spots are borrowed from the scene,
+/// so a controller called later in the tick sees bullets fired and power-ups
+/// consumed earlier. The per-slot `players`/`pilots` views and the restricted
+/// areas are computed each tick and therefore owned by the context.
 #[derive(Debug)]
 pub struct AIContext<'a> {
     /// Terrain layers and the eagle.
@@ -66,7 +66,7 @@ pub struct AIContext<'a> {
     /// Power-ups on the field.
     pub power_ups: &'a [PowerUp],
     /// Cells kept clear by active spawn animations.
-    pub restricted_areas: &'a [Rect],
+    pub restricted_areas: Vec<Rect>,
     /// Cached spot passability map.
     pub spots: &'a [Spot],
     /// The single random stream of the session.
@@ -76,9 +76,9 @@ pub struct AIContext<'a> {
     /// 1-based stage number.
     pub stage_number: u32,
     /// Placed tank id per player slot.
-    pub players: &'a [Option<u64>],
+    pub players: Vec<Option<u64>>,
     /// Driver of each player slot.
-    pub pilots: &'a [Pilot],
+    pub pilots: Vec<Pilot>,
 }
 
 impl AIContext<'_> {
@@ -87,7 +87,7 @@ impl AIContext<'_> {
         SceneWorld {
             terrain: self.terrain,
             tanks: self.tanks,
-            restricted: self.restricted_areas.to_vec(),
+            restricted: self.restricted_areas.clone(),
         }
     }
 }
@@ -106,20 +106,18 @@ mod tests {
         let restricted = vec![Rect::new(0.0, 0.0, 16.0, 16.0)];
         let spots = Vec::new();
         let mut rng = SeededRng::new(1);
-        let players = vec![Some(1)];
-        let pilots = vec![Pilot::Human];
         let context = AIContext {
             terrain: &terrain,
             tanks: &tanks,
             bullets: &bullets,
             power_ups: &power_ups,
-            restricted_areas: &restricted,
+            restricted_areas: restricted.clone(),
             spots: &spots,
             random: &mut rng,
             time: 10.0,
             stage_number: 2,
-            players: &players,
-            pilots: &pilots,
+            players: vec![Some(1)],
+            pilots: vec![Pilot::Human],
         };
 
         assert_eq!(context.tanks.len(), 1);

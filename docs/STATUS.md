@@ -76,7 +76,7 @@ Implementation status by task and milestone.
 | TASK-A-70 | M1 Core engine | Power-up world spawn and RNG order | todo |
 | TASK-A-71 | M1 Core engine | Player destruction | done |
 | TASK-A-72 | M1 Core engine | Bullet-vs-tank hit resolution | todo |
-| TASK-A-73 | M1 Core engine | AI context assembly | todo |
+| TASK-A-73 | M1 Core engine | AI context assembly | done |
 | TASK-A-74 | M1 Core engine | Tank driving pipeline | todo |
 | TASK-A-75 | M1 Core engine | Player controller selection | todo |
 | TASK-A-76 | M1 Core engine | Per-step system order | todo |
@@ -89,11 +89,11 @@ Implementation status by task and milestone.
 | TASK-A-83 | M1 Core engine | Power-up effects: timer and helmet | todo |
 | TASK-A-84 | M1 Core engine | Shovel: exclusion rects and start | todo |
 | TASK-A-85 | M1 Core engine | Shovel: blink state machine | todo |
-| TASK-A-86 | M1 Core engine | Tank timer decay and freeze blink | todo |
+| TASK-A-86 | M1 Core engine | Tank timer decay and freeze blink | done |
 | TASK-A-87 | M1 Core engine | Borrow-life eligibility | todo |
 | TASK-A-88 | M1 Core engine | Borrow-life action | todo |
-| TASK-A-89 | M1 Core engine | Dying bot timers | todo |
-| TASK-A-90 | M1 Core engine | Tank cleanup | todo |
+| TASK-A-89 | M1 Core engine | Dying bot timers | done |
+| TASK-A-90 | M1 Core engine | Tank cleanup | done |
 | TASK-A-91 | M1 Core engine | Stage outcome judgement | todo |
 | TASK-A-92 | M1 Core engine | Numeric rounding | todo |
 | TASK-A-93 | M1 Core engine | Snapshot schema | out-of-scope |
