@@ -52,9 +52,9 @@ Implementation status by task and milestone.
 | TASK-A-46 | M1 Core engine | Curtain timeline constants | done |
 | TASK-A-47 | M1 Core engine | Curtain progress formula | done |
 | TASK-A-48 | M1 Core engine | Step ordering | todo |
-| TASK-A-49 | M1 Core engine | Autopilot takeover rules | todo |
-| TASK-A-50 | M1 Core engine | Enter phase timeline | todo |
-| TASK-A-51 | M1 Core engine | Stage loading | todo |
+| TASK-A-49 | M1 Core engine | Autopilot takeover rules | done |
+| TASK-A-50 | M1 Core engine | Enter phase timeline | done |
+| TASK-A-51 | M1 Core engine | Stage loading | done |
 | TASK-A-52 | M1 Core engine | Playing phase and result detection | todo |
 | TASK-A-53 | M1 Core engine | stageEndAutopilot capture | todo |
 | TASK-A-54 | M1 Core engine | Statistics start | todo |
