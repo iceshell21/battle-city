@@ -12,6 +12,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
 use super::draw::PixelCanvas;
+use super::effects;
 use super::terrain;
 
 /// One generated texture: its key and native size.
@@ -132,6 +133,11 @@ fn draw_sprite(canvas: &mut PixelCanvas, key: &str) {
         "snow" => terrain::draw_snow(canvas),
         "eagle/initial" => terrain::draw_eagle_initial(canvas),
         "eagle/broken" => terrain::draw_eagle_broken(canvas),
+        "bullet" => effects::draw_bullet(canvas),
+        "flicker/0" => effects::draw_flicker(canvas, 0),
+        "flicker/1" => effects::draw_flicker(canvas, 1),
+        "flicker/2" => effects::draw_flicker(canvas, 2),
+        "flicker/3" => effects::draw_flicker(canvas, 3),
         _ => {}
     }
 }

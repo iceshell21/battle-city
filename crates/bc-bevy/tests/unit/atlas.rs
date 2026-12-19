@@ -51,10 +51,9 @@ fn test_build_registers_every_texture() {
     let image = images.get(&handle).expect("image exists");
     assert_eq!(image.width(), 3);
     assert_eq!(image.height(), 3);
-    assert!(image
-        .data
-        .as_ref()
-        .is_some_and(|data| data.iter().all(|byte| *byte == 0)));
+    assert!(image.data.as_ref().is_some_and(|data| data
+        .chunks(4)
+        .all(|pixel| pixel == [0xad, 0xad, 0xad, 0xff])));
 }
 
 #[test]

@@ -1,0 +1,41 @@
+use super::*;
+
+fn pixel_at(canvas: &PixelCanvas, x: u32, y: u32) -> [u8; 4] {
+    let index = ((y * canvas.width() + x) * 4) as usize;
+    let mut pixel = [0; 4];
+    pixel.copy_from_slice(&canvas.pixels()[index..index + 4]);
+    pixel
+}
+
+fn painted(canvas: &PixelCanvas) -> usize {
+    canvas
+        .pixels()
+        .chunks(4)
+        .filter(|pixel| pixel[3] != 0)
+        .count()
+}
+
+#[test]
+fn test_draws_bullet() {
+    let mut canvas = PixelCanvas::new(3, 3);
+    draw_bullet(&mut canvas);
+    assert!(canvas
+        .pixels()
+        .chunks(4)
+        .all(|pixel| pixel == [0xad, 0xad, 0xad, 0xff]));
+}
+
+#[test]
+fn test_draws_flicker_shapes() {
+    let mut smallest = PixelCanvas::new(16, 16);
+    draw_flicker(&mut smallest, 0);
+    assert_eq!(pixel_at(&smallest, 7, 3), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&smallest, 3, 7), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&smallest, 0, 7), [0, 0, 0, 0]);
+
+    let mut largest = PixelCanvas::new(16, 16);
+    draw_flicker(&mut largest, 3);
+    assert_eq!(pixel_at(&largest, 0, 7), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&largest, 7, 0), [255, 255, 255, 255]);
+    assert!(painted(&largest) > painted(&smallest));
+}
