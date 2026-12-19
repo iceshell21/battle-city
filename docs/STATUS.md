@@ -44,13 +44,13 @@ Implementation status by task and milestone.
 | TASK-A-38 | M1 Core engine | Pause semantics (no catch-up, input suppression on resume) | done |
 | TASK-A-39 | M1 Core engine | Loop start/stop idempotency and post-stop safety | done |
 | TASK-A-40 | M1 Core engine | Frame-delta clamp and step-count edge | done |
-| TASK-A-41 | M1 Core engine | Session phases and phase time | todo |
-| TASK-A-42 | M1 Core engine | Player state and player config | todo |
-| TASK-A-43 | M1 Core engine | Session options | todo |
-| TASK-A-44 | M1 Core engine | Session construction and initial player state | todo |
-| TASK-A-45 | M1 Core engine | Session getters | todo |
-| TASK-A-46 | M1 Core engine | Curtain timeline constants | todo |
-| TASK-A-47 | M1 Core engine | Curtain progress formula | todo |
+| TASK-A-41 | M1 Core engine | Session phases and phase time | done |
+| TASK-A-42 | M1 Core engine | Player state and player config | done |
+| TASK-A-43 | M1 Core engine | Session options | done |
+| TASK-A-44 | M1 Core engine | Session construction and initial player state | done |
+| TASK-A-45 | M1 Core engine | Session getters | done |
+| TASK-A-46 | M1 Core engine | Curtain timeline constants | done |
+| TASK-A-47 | M1 Core engine | Curtain progress formula | done |
 | TASK-A-48 | M1 Core engine | Step ordering | todo |
 | TASK-A-49 | M1 Core engine | Autopilot takeover rules | todo |
 | TASK-A-50 | M1 Core engine | Enter phase timeline | todo |
