@@ -275,11 +275,11 @@ Implementation status by task and milestone.
 | TASK-C-86 | M1 Core engine | `defenseGoals`: dig routes that shorten defense | done |
 | TASK-C-87 | M1 Core engine | `guardGoals`: stand near the eagle | done |
 | TASK-C-88 | M1 Core engine | `side`: two-player split | done |
-| TASK-D-01 | M2 Rendering and input | Logical screen, 2x zoom and coordinate space | todo |
-| TASK-D-02 | M2 Rendering and input | Screen background fill | todo |
-| TASK-D-03 | M2 Rendering and input | Battlefield black background and offset | todo |
-| TASK-D-04 | M2 Rendering and input | Layer stack and z-order | todo |
-| TASK-D-05 | M2 Rendering and input | Explicit manual rendering | todo |
+| TASK-D-01 | M2 Rendering and input | Logical screen, 2x zoom and coordinate space | done |
+| TASK-D-02 | M2 Rendering and input | Screen background fill | done |
+| TASK-D-03 | M2 Rendering and input | Battlefield black background and offset | done |
+| TASK-D-04 | M2 Rendering and input | Layer stack and z-order | done |
+| TASK-D-05 | M2 Rendering and input | Explicit manual rendering | done |
 | TASK-D-06 | M2 Rendering and input | Stage mount trigger | todo |
 | TASK-D-07 | M2 Rendering and input | mountStage reset semantics | todo |
 | TASK-D-08 | M2 Rendering and input | Terrain bake composition | todo |
