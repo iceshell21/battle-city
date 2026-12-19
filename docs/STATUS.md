@@ -68,13 +68,13 @@ Implementation status by task and milestone.
 | TASK-A-62 | M1 Core engine | Spot cache | done |
 | TASK-A-63 | M1 Core engine | Bot spawn scheduling | done |
 | TASK-A-64 | M1 Core engine | Bot spawn selection and power-up carrier | done |
-| TASK-A-65 | M1 Core engine | Bot flicker speed | todo |
+| TASK-A-65 | M1 Core engine | Bot flicker speed | done |
 | TASK-A-66 | M1 Core engine | Flicker completion and tank placement | todo |
-| TASK-A-67 | M1 Core engine | Score addition and life bonus | todo |
-| TASK-A-68 | M1 Core engine | Kill counting and shooter lookup | todo |
-| TASK-A-69 | M1 Core engine | Bot destruction | todo |
+| TASK-A-67 | M1 Core engine | Score addition and life bonus | done |
+| TASK-A-68 | M1 Core engine | Kill counting and shooter lookup | done |
+| TASK-A-69 | M1 Core engine | Bot destruction | done |
 | TASK-A-70 | M1 Core engine | Power-up world spawn and RNG order | todo |
-| TASK-A-71 | M1 Core engine | Player destruction | todo |
+| TASK-A-71 | M1 Core engine | Player destruction | done |
 | TASK-A-72 | M1 Core engine | Bullet-vs-tank hit resolution | todo |
 | TASK-A-73 | M1 Core engine | AI context assembly | todo |
 | TASK-A-74 | M1 Core engine | Tank driving pipeline | todo |
