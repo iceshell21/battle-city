@@ -11,6 +11,7 @@ pub mod fire_estimate;
 pub mod lane;
 pub mod path_follower;
 pub mod pathfinding;
+pub mod self_defense;
 pub mod spots;
 
 pub use bot_brain::{
@@ -41,6 +42,11 @@ pub use lane::{
 };
 pub use path_follower::{FollowStatus, FollowStep, PathFollower, REACH_EPS};
 pub use pathfinding::{find_path, find_path_scored};
+pub use self_defense::{
+    aim_lane, avoid_aim, can_fire, can_shift, counter_fire, exposure_costs, hold_before_aim,
+    incoming_bullet, opposite, shielded, sidestep, steps_into_bullet, DefenseAction, SidestepMode,
+    CROSS_RANGE, DUEL_RANGE, EXPOSURE_COST, THREAT_HORIZON,
+};
 pub use spots::{
     around, build_spots, down, get_bullet_spot, get_col, get_row, get_tank_spot, left, right,
     spot_to_tank_pos, up, Spot, DIRS, N, PASS_THRESHOLD,
