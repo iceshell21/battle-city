@@ -4,6 +4,7 @@ use bevy::transform::TransformPlugin;
 fn test_app() -> App {
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, TransformPlugin));
+    app.insert_resource(Assets::<Image>::default());
     app.add_plugins(RenderPlugin);
     app
 }
