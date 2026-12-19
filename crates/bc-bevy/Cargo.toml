@@ -8,3 +8,4 @@ name = "battle-city"
 path = "src/main.rs"
 
 [dependencies]
+bevy = "0.20"

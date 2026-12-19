@@ -1,0 +1,177 @@
+//! Render foundation: logical screen, backgrounds and layer stack.
+//!
+//! The whole presentation is laid out in a 256x240 logical space and shown at
+//! 2x, exactly like a root container with `scale = 2`: every logical pixel
+//! covers a 2x2 device-pixel square. The battlefield sits at logical (16,16)
+//! inside that space.
+
+use bevy::prelude::*;
+
+/// Width of the logical screen in pixels.
+pub const SCREEN_WIDTH: f32 = 256.0;
+/// Height of the logical screen in pixels.
+pub const SCREEN_HEIGHT: f32 = 240.0;
+/// Display zoom: one logical pixel is a 2x2 device-pixel square.
+pub const ZOOM_LEVEL: f32 = 2.0;
+/// Width of the presentation window in device pixels.
+pub const WINDOW_WIDTH: u32 = 512;
+/// Height of the presentation window in device pixels.
+pub const WINDOW_HEIGHT: u32 = 480;
+/// Side length of the battlefield in pixels.
+pub const FIELD_SIZE: f32 = 208.0;
+/// Logical top-left corner of the battlefield.
+pub const FIELD_ORIGIN: Vec2 = Vec2::new(16.0, 16.0);
+/// NES-style gray frame color.
+pub const SCREEN_COLOR: Color = Color::srgb(117.0 / 255.0, 117.0 / 255.0, 117.0 / 255.0);
+/// Battlefield backdrop color.
+pub const FIELD_COLOR: Color = Color::BLACK;
+/// Title of the presentation window.
+pub const WINDOW_TITLE: &str = "Battle City";
+/// Z of the gray screen background.
+const SCREEN_Z: f32 = -10.0;
+/// Z of the black battlefield background.
+const FIELD_Z: f32 = -1.0;
+
+/// Draw layers of the battlefield, bottom to top.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Layer {
+    /// Water animation.
+    River,
+    /// Brick, steel and snow, plus the eagle.
+    Terrain,
+    /// Bullets.
+    Bullet,
+    /// Tanks.
+    Tank,
+    /// Temporary shield around a tank.
+    Helmet,
+    /// Trees drawn over everything below them.
+    Forest,
+    /// Power-ups on the field.
+    PowerUp,
+    /// Explosions.
+    Explosion,
+    /// Spawn star.
+    Flicker,
+    /// Score popups, topmost.
+    Score,
+}
+
+impl Layer {
+    /// All layers in bottom-to-top order.
+    pub const ALL: [Self; 10] = [
+        Self::River,
+        Self::Terrain,
+        Self::Bullet,
+        Self::Tank,
+        Self::Helmet,
+        Self::Forest,
+        Self::PowerUp,
+        Self::Explosion,
+        Self::Flicker,
+        Self::Score,
+    ];
+
+    /// Z index of this layer.
+    pub fn z(self) -> f32 {
+        match self {
+            Self::River => 0.0,
+            Self::Terrain => 1.0,
+            Self::Bullet => 2.0,
+            Self::Tank => 3.0,
+            Self::Helmet => 4.0,
+            Self::Forest => 5.0,
+            Self::PowerUp => 6.0,
+            Self::Explosion => 7.0,
+            Self::Flicker => 8.0,
+            Self::Score => 9.0,
+        }
+    }
+}
+
+/// Marker of the scaled root of the presentation.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RenderRoot;
+
+/// Marker of the battlefield container at the logical field origin.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Battlefield;
+
+/// Marker of the gray screen background.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScreenBackground;
+
+/// Marker of the black battlefield background.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BattlefieldBackground;
+
+/// Draw layer an entity belongs to.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LayerEntity(pub Layer);
+
+/// Sets of the render schedule.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RenderSet {
+    /// Per-frame synchronization of the state mirror into the rendered
+    /// entities, after the fixed update of this frame.
+    Sync,
+}
+
+/// Presentation foundation: camera, scaled root, backgrounds and layers.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RenderPlugin;
+
+impl Plugin for RenderPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(Startup, spawn_render_root)
+            .add_systems(Update, sync_render.in_set(RenderSet::Sync));
+    }
+}
+
+/// Spawns the camera and the logical screen hierarchy.
+fn spawn_render_root(mut commands: Commands) {
+    commands.spawn(Camera2d);
+    commands
+        .spawn((
+            RenderRoot,
+            Transform::from_xyz(
+                -(WINDOW_WIDTH as f32) / 2.0,
+                WINDOW_HEIGHT as f32 / 2.0,
+                0.0,
+            )
+            .with_scale(Vec3::splat(ZOOM_LEVEL)),
+        ))
+        .with_children(|root| {
+            root.spawn((
+                ScreenBackground,
+                Sprite::from_color(SCREEN_COLOR, Vec2::new(SCREEN_WIDTH, SCREEN_HEIGHT)),
+                Transform::from_xyz(SCREEN_WIDTH / 2.0, SCREEN_HEIGHT / 2.0, SCREEN_Z),
+            ));
+            root.spawn((
+                Battlefield,
+                Transform::from_xyz(FIELD_ORIGIN.x, FIELD_ORIGIN.y, 0.0),
+            ))
+            .with_children(|battlefield| {
+                battlefield.spawn((
+                    BattlefieldBackground,
+                    Sprite::from_color(FIELD_COLOR, Vec2::splat(FIELD_SIZE)),
+                    Transform::from_xyz(FIELD_SIZE / 2.0, FIELD_SIZE / 2.0, FIELD_Z),
+                ));
+                for layer in Layer::ALL {
+                    battlefield
+                        .spawn((LayerEntity(layer), Transform::from_xyz(0.0, 0.0, layer.z())));
+                }
+            });
+        });
+}
+
+/// Synchronizes the rendered entities with the game state.
+///
+/// Rendering itself is explicit: there is no ticker, the fixed update runs
+/// the simulation and this one ordered pass mirrors its result. Bevy draws the
+/// world once per frame in its render schedule.
+fn sync_render() {}
+
+#[cfg(test)]
+#[path = "../../tests/unit/render.rs"]
+mod tests;
