@@ -4,6 +4,7 @@
 //! presentation crate. The simulation advances in fixed steps of [`FIXED_DT`]
 //! seconds and is fully driven by explicit input, time and a seeded RNG.
 
+pub mod ai;
 pub mod constants;
 pub mod entities;
 pub mod game_loop;
