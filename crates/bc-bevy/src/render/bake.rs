@@ -7,14 +7,10 @@ use bc_core::map::TerrainMap;
 
 use super::atlas::{MissingTexture, SpriteAtlas};
 use super::draw::PixelCanvas;
+use super::terrain::brick_shape;
 
 /// Side length of a baked layer in pixels.
 pub const BAKE_SIZE: u32 = 208;
-
-/// Brick shape of one 4x4 sub-cell: alternating by row and column.
-pub fn brick_shape(row: usize, col: usize) -> bool {
-    (row + col).is_multiple_of(2)
-}
 
 /// Bakes steel, brick and snow into one terrain layer.
 ///

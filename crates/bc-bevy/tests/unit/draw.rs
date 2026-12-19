@@ -61,6 +61,15 @@ fn test_path_supports_relative_segments() {
 }
 
 #[test]
+fn test_bitmap_skips_missing_chars_case_sensitively() {
+    let scheme = ColorScheme::from([('a', Color::WHITE)]);
+    let mut canvas = PixelCanvas::new(2, 1);
+    canvas.bitmap(&["aA"], &scheme, 0, 0);
+    assert_eq!(pixel_at(&canvas, 0, 0), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&canvas, 1, 0), [0, 0, 0, 0]);
+}
+
+#[test]
 fn test_path_parses_numbers_and_commands() {
     let commands = path_commands("M1.5 -2 L3,4h5");
     assert_eq!(commands.len(), 3);

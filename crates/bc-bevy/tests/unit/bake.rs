@@ -53,14 +53,6 @@ fn rgba(color: Color) -> [u8; 4] {
 }
 
 #[test]
-fn test_brick_shape_alternates() {
-    assert!(brick_shape(0, 0));
-    assert!(!brick_shape(0, 1));
-    assert!(!brick_shape(1, 0));
-    assert!(brick_shape(1, 1));
-}
-
-#[test]
 fn test_bakes_brick_with_alternating_shapes() {
     let terrain = terrain_with(0, "bf");
     let canvas = bake_terrain(&terrain, &atlas()).expect("bake");

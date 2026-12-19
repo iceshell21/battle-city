@@ -12,6 +12,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
 use super::draw::PixelCanvas;
+use super::terrain;
 
 /// One generated texture: its key and native size.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -52,7 +53,8 @@ impl SpriteAtlas {
     pub fn build(images: &mut Assets<Image>) -> Self {
         let mut atlas = Self::default();
         for spec in catalog() {
-            let canvas = PixelCanvas::new(spec.width, spec.height);
+            let mut canvas = PixelCanvas::new(spec.width, spec.height);
+            draw_sprite(&mut canvas, &spec.key);
             let image = Image::new(
                 Extent3d {
                     width: spec.width,
@@ -110,6 +112,22 @@ impl SpriteAtlas {
     /// Whether the atlas is empty.
     pub fn is_empty(&self) -> bool {
         self.textures.is_empty()
+    }
+}
+
+/// Draws the art of one catalog key into its canvas.
+fn draw_sprite(canvas: &mut PixelCanvas, key: &str) {
+    match key {
+        "brick/true" => terrain::draw_brick(canvas, true),
+        "brick/false" => terrain::draw_brick(canvas, false),
+        "steel" => terrain::draw_steel(canvas),
+        "river/0" => terrain::draw_river(canvas, 0),
+        "river/1" => terrain::draw_river(canvas, 1),
+        "forest" => terrain::draw_forest(canvas),
+        "snow" => terrain::draw_snow(canvas),
+        "eagle/initial" => terrain::draw_eagle_initial(canvas),
+        "eagle/broken" => terrain::draw_eagle_broken(canvas),
+        _ => {}
     }
 }
 
