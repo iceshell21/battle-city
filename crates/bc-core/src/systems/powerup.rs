@@ -1,12 +1,15 @@
 //! Power-up blinking, valid spawn positions and quadrant occupancy.
 
+use crate::ai::fire_estimate::{calculate_fire_estimate_map, get_fire_resist};
+use crate::ai::spots::{around, get_tank_spot};
 use crate::constants::{frame, BLOCK_SIZE, FIELD_BLOCK_SIZE, HELMET_POWERUP_DURATION};
 use crate::entities::{PowerUp, Tank};
 use crate::map::TerrainMap;
 use crate::physics::geometry::test_collide;
 use crate::physics::movement::CollisionSource;
 use crate::physics::rect::Rect;
-use crate::types::Point;
+use crate::rng::SeededRng;
+use crate::types::{Point, PowerUpName, TankLevel};
 
 /// Blink period of a power-up in milliseconds (8 ticks).
 pub const BLINK_PERIOD: f64 = frame(8);
@@ -113,6 +116,49 @@ pub fn decay_tank_timers(tank: &mut Tank, time: f64, delta: f64) {
     }
 }
 
+/// Chooses the kind of a spawned power-up.
+///
+/// An exposed eagle favours the shovel, a player still at basic level
+/// favours the star, otherwise the name is uniform over the six kinds in
+/// their fixed order. The number of random draws depends on the branch,
+/// which matters for replay determinism.
+pub fn determine_power_up_name(
+    terrain: &TerrainMap,
+    player_tanks: &[&Tank],
+    random: &mut SeededRng,
+) -> PowerUpName {
+    if let Some(eagle) = terrain.eagle() {
+        let eagle_spot = get_tank_spot(eagle);
+        let estimate = calculate_fire_estimate_map(&around(eagle_spot), terrain);
+        let exposed = estimate
+            .iter()
+            .any(|(spot, value)| spot != eagle_spot && get_fire_resist(value) == 0);
+        if exposed && random.next_f64() < 0.5 {
+            tracing::trace!("power-up: shovel for the exposed eagle");
+            return PowerUpName::Shovel;
+        }
+    }
+    if player_tanks
+        .iter()
+        .any(|tank| tank.level == TankLevel::Basic)
+        && random.next_f64() < 0.4
+    {
+        tracing::trace!("power-up: star for a basic player");
+        return PowerUpName::Star;
+    }
+    const NAMES: [PowerUpName; 6] = [
+        PowerUpName::Tank,
+        PowerUpName::Star,
+        PowerUpName::Grenade,
+        PowerUpName::Timer,
+        PowerUpName::Helmet,
+        PowerUpName::Shovel,
+    ];
+    let name = NAMES[(random.next_f64() * NAMES.len() as f64).floor() as usize];
+    tracing::trace!(?name, "power-up: uniform choice");
+    name
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -140,6 +186,61 @@ mod tests {
         assert_eq!(tank.frozen_timeout, 5.0);
         decay_tank_timers(&mut tank, 0.0, 100.0);
         assert_eq!(tank.frozen_timeout, 0.0);
+    }
+
+    #[test]
+    fn test_determine_name_uniform() {
+        let terrain = TerrainMap::new();
+        let mut rng = SeededRng::new(1);
+        assert_eq!(
+            determine_power_up_name(&terrain, &[], &mut rng),
+            PowerUpName::Timer
+        );
+    }
+
+    #[test]
+    fn test_determine_name_basic_player_draws_again() {
+        let terrain = TerrainMap::new();
+        let basic = Tank::new(1, TankSide::Player, 0.0, 0.0);
+        let mut rng = SeededRng::new(1);
+        let mut manual = SeededRng::new(1);
+        let first = manual.next_f64();
+        assert!(first > 0.4);
+        let second = manual.next_f64();
+        let expected = [
+            PowerUpName::Tank,
+            PowerUpName::Star,
+            PowerUpName::Grenade,
+            PowerUpName::Timer,
+            PowerUpName::Helmet,
+            PowerUpName::Shovel,
+        ][(second * 6.0).floor() as usize];
+        assert_eq!(
+            determine_power_up_name(&terrain, &[&basic], &mut rng),
+            expected
+        );
+        assert_eq!(rng.next_f64(), manual.next_f64());
+    }
+
+    #[test]
+    fn test_determine_name_exposed_eagle() {
+        let mut terrain = TerrainMap::new();
+        terrain.set_eagle(Some(Point { x: 96.0, y: 192.0 }));
+        let mut rng = SeededRng::new(1);
+        let mut manual = SeededRng::new(1);
+        let first = manual.next_f64();
+        assert!(first >= 0.5);
+        let second = manual.next_f64();
+        let expected = [
+            PowerUpName::Tank,
+            PowerUpName::Star,
+            PowerUpName::Grenade,
+            PowerUpName::Timer,
+            PowerUpName::Helmet,
+            PowerUpName::Shovel,
+        ][(second * 6.0).floor() as usize];
+        assert_eq!(determine_power_up_name(&terrain, &[], &mut rng), expected);
+        assert_eq!(rng.next_f64(), manual.next_f64());
     }
 
     #[test]

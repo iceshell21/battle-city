@@ -6,7 +6,7 @@ use crate::ai::context::{AIContext, SceneWorld};
 use crate::ai::controller::{TankController, TankIntent};
 use crate::ai::spots::{build_spots, Spot};
 use crate::constants::{
-    bot_spawn_interval, kill_score, BOT_FLICKER_DURATION, BOT_SPAWN_X, FREEZE_DURATION,
+    bot_spawn_interval, kill_score, BLOCK_SIZE, BOT_FLICKER_DURATION, BOT_SPAWN_X, FREEZE_DURATION,
     LIFE_BONUS_SCORE, MAX_BOT_ON_FIELD_MULTI, MAX_BOT_ON_FIELD_SINGLE, POWER_UP_BOT_INDICES,
     POWER_UP_SCORE, SCORE_POPUP_DURATION, SPAWN_HELMET_DURATION, STAR_ARMOR_SCORE,
     TIMER_FREEZE_TICKS, TIMER_FREEZE_TICK_MS,
@@ -25,7 +25,10 @@ use crate::systems::bullet::TankHit;
 use crate::systems::fire::fire_tank;
 use crate::systems::input::{InputState, KeyboardController};
 use crate::systems::movement::{apply_input, apply_player_move};
-use crate::systems::powerup::{apply_helmet, decay_tank_timers, update_power_ups};
+use crate::systems::powerup::{
+    apply_helmet, decay_tank_timers, determine_power_up_name, update_power_ups,
+    valid_power_up_positions,
+};
 use crate::systems::shovel::{shovel_excludes, ShovelPhase, ShovelState};
 use crate::types::{AudioPort, Direction, Point, PowerUpName, SoundName, TankLevel, TankSide};
 use crate::world::BattleWorld;
@@ -914,60 +917,84 @@ impl BattleScene {
 
     /// Resolves one bullet-tank hit.
     ///
-    /// Player bullets damage bots (destroying them at zero HP; the carried
-    /// power-up drop waits for A-70) and freeze other players. Bot bullets
-    /// kill the hit player.
+    /// Dead targets are ignored. Player bullets first drop a carried power-up
+    /// (even when the bot survives), then lose one HP and may destroy the bot;
+    /// against another player they only freeze the target. Bot bullets kill
+    /// the hit player.
     pub fn apply_hit(
         &mut self,
         hit: TankHit,
         players: &mut [PlayerState],
+        random: &mut SeededRng,
         audio: &mut dyn AudioPort,
     ) {
-        let target_alive = self
+        let Some(target_index) = self
             .world
             .tanks
             .iter()
-            .any(|tank| tank.id == hit.tank_id && tank.alive);
-        if !target_alive {
+            .position(|tank| tank.id == hit.tank_id)
+        else {
+            return;
+        };
+        if !self.world.tanks[target_index].alive {
             return;
         }
         if hit.side == TankSide::Player {
-            let target_side = self
-                .world
-                .tanks
-                .iter()
-                .find(|tank| tank.id == hit.tank_id)
-                .map(|tank| tank.side);
-            match target_side {
-                Some(TankSide::Bot) => {
-                    let destroyed = self
-                        .world
-                        .tanks
-                        .iter_mut()
-                        .find(|tank| tank.id == hit.tank_id)
-                        .is_some_and(|tank| {
-                            tank.hp = tank.hp.saturating_sub(1);
-                            tank.hp == 0
-                        });
-                    if destroyed {
-                        self.kill_bot(hit.tank_id, hit.shooter_id, players, audio);
+            if self.world.tanks[target_index].side == TankSide::Bot {
+                let dropped = {
+                    let target = &mut self.world.tanks[target_index];
+                    if target.with_power_up {
+                        target.with_power_up = false;
+                        true
+                    } else {
+                        false
                     }
+                };
+                if dropped {
+                    self.spawn_power_up(random, audio);
                 }
-                Some(TankSide::Player) => {
-                    if let Some(tank) = self
-                        .world
-                        .tanks
-                        .iter_mut()
-                        .find(|tank| tank.id == hit.tank_id)
-                    {
-                        tank.frozen_timeout = FREEZE_DURATION;
-                    }
+                let destroyed = {
+                    let target = &mut self.world.tanks[target_index];
+                    target.hp = target.hp.saturating_sub(1);
+                    target.hp == 0
+                };
+                if destroyed {
+                    self.kill_bot(hit.tank_id, hit.shooter_id, players, audio);
                 }
-                None => {}
+            } else if let Some(target) = self.world.tanks.get_mut(target_index) {
+                target.frozen_timeout = FREEZE_DURATION;
             }
         } else if let Some(slot) = self.player_slot_of_tank(hit.tank_id) {
             self.kill_player(slot, audio);
         }
+    }
+
+    /// Spawns a power-up of a chosen kind at a valid position.
+    ///
+    /// The name chooser and the position each consume draws of the shared
+    /// stream: one position draw when a valid position exists, otherwise two
+    /// independent half-block draws for x and y.
+    pub fn spawn_power_up(&mut self, random: &mut SeededRng, audio: &mut dyn AudioPort) {
+        let player_tanks: Vec<&Tank> = self
+            .player_slots
+            .iter()
+            .filter_map(|slot| slot.tank)
+            .filter_map(|id| self.world.tanks.iter().find(|tank| tank.id == id))
+            .collect();
+        let name = determine_power_up_name(&self.world.terrain, &player_tanks, random);
+        let positions = valid_power_up_positions(&self.world.terrain);
+        let (x, y) = if positions.is_empty() {
+            let x = (random.next_f64() * 25.0).floor() / 2.0 * BLOCK_SIZE;
+            let y = (random.next_f64() * 25.0).floor() / 2.0 * BLOCK_SIZE;
+            (x, y)
+        } else {
+            let index = (random.next_f64() * positions.len() as f64).floor() as usize;
+            let position = positions[index];
+            (position.x, position.y)
+        };
+        self.world.spawn_power_up(name, x, y);
+        audio.play(SoundName::PowerupAppear);
+        tracing::debug!(?name, x, y, "power-up spawned");
     }
 
     /// Advances the scene by one fixed step.
@@ -1056,7 +1083,7 @@ impl BattleScene {
             }
         }
         for hit in outcome.tank_hits {
-            self.apply_hit(hit, players, audio);
+            self.apply_hit(hit, players, random, audio);
         }
         update_animations(&mut self.world.explosions, delta);
         update_animations(&mut self.world.score_popups, delta);
@@ -2112,5 +2139,179 @@ mod tests {
         scene.step(16.0, &input, &mut players, &mut rng, &mut audio);
         assert!(scene.world.tanks.iter().all(|tank| tank.id != bot));
         assert_eq!(players[0].score, 100);
+    }
+
+    #[test]
+    fn test_spawn_power_up_uses_valid_position() {
+        let mut scene = scene(vec![], 1);
+        scene.world.terrain.set_brick(1, 1, true);
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        scene.spawn_power_up(&mut rng, &mut audio);
+        assert_eq!(scene.world.power_ups.len(), 1);
+        let positions = valid_power_up_positions(&scene.world.terrain);
+        let power_up = &scene.world.power_ups[0];
+        assert!(positions.contains(&Point {
+            x: power_up.x,
+            y: power_up.y
+        }));
+        assert_eq!(audio.sounds, vec![SoundName::PowerupAppear]);
+    }
+
+    #[test]
+    fn test_spawn_power_up_fallback_is_half_block() {
+        let mut scene = scene(vec![], 1);
+        let mut rng = SeededRng::new(3);
+        let mut audio = RecordingAudio::default();
+        scene.spawn_power_up(&mut rng, &mut audio);
+        let power_up = &scene.world.power_ups[0];
+        assert_eq!(power_up.x % 8.0, 0.0);
+        assert_eq!(power_up.y % 8.0, 0.0);
+        assert!((0.0..=192.0).contains(&power_up.x));
+        assert!((0.0..=192.0).contains(&power_up.y));
+    }
+
+    #[test]
+    fn test_spawn_power_up_consumes_expected_draws() {
+        let mut scene = scene(vec![], 1);
+        let mut rng = SeededRng::new(1);
+        let mut manual = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        manual.next_f64();
+        manual.next_f64();
+        manual.next_f64();
+        scene.spawn_power_up(&mut rng, &mut audio);
+        assert_eq!(rng.next_f64(), manual.next_f64());
+    }
+
+    fn player_hit(tank_id: u64, side: TankSide, shooter_id: u64) -> TankHit {
+        TankHit {
+            bullet_id: 1,
+            tank_id,
+            side,
+            shooter_id,
+        }
+    }
+
+    #[test]
+    fn test_apply_hit_drops_carried_power_up() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let bot = scene.world.spawn_tank(TankSide::Bot, 100.0, 100.0);
+        scene.world.tanks[0].with_power_up = true;
+        scene.world.tanks[0].hp = 2;
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        scene.apply_hit(
+            player_hit(bot, TankSide::Player, 99),
+            &mut players,
+            &mut rng,
+            &mut audio,
+        );
+        assert!(!scene.world.tanks[0].with_power_up);
+        assert_eq!(scene.world.tanks[0].hp, 1);
+        assert!(scene.world.tanks[0].alive);
+        assert_eq!(scene.world.power_ups.len(), 1);
+    }
+
+    #[test]
+    fn test_apply_hit_without_carrier_keeps_field_clear() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let bot = scene.world.spawn_tank(TankSide::Bot, 100.0, 100.0);
+        scene.world.tanks[0].hp = 2;
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        scene.apply_hit(
+            player_hit(bot, TankSide::Player, 99),
+            &mut players,
+            &mut rng,
+            &mut audio,
+        );
+        assert_eq!(scene.world.tanks[0].hp, 1);
+        assert!(scene.world.power_ups.is_empty());
+    }
+
+    #[test]
+    fn test_apply_hit_destroys_armor_after_four_hits() {
+        let mut scene = scene(vec![TankLevel::Basic], 1);
+        let mut players = vec![player_state()];
+        let bot = scene.world.spawn_tank(TankSide::Bot, 100.0, 100.0);
+        scene.world.tanks[0].hp = 4;
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        for _ in 0..3 {
+            scene.apply_hit(
+                player_hit(bot, TankSide::Player, 99),
+                &mut players,
+                &mut rng,
+                &mut audio,
+            );
+        }
+        assert!(scene.world.tanks[0].alive);
+        assert_eq!(scene.world.tanks[0].hp, 1);
+        scene.apply_hit(
+            player_hit(bot, TankSide::Player, 99),
+            &mut players,
+            &mut rng,
+            &mut audio,
+        );
+        assert!(!scene.world.tanks[0].alive);
+        assert_eq!(scene.world.score_popups.len(), 1);
+    }
+
+    #[test]
+    fn test_apply_hit_friendly_fire_freezes() {
+        let mut scene = scene(vec![], 2);
+        let mut players = vec![player_state(), player_state()];
+        let target = scene.world.spawn_tank(TankSide::Player, 100.0, 100.0);
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        scene.apply_hit(
+            player_hit(target, TankSide::Player, 99),
+            &mut players,
+            &mut rng,
+            &mut audio,
+        );
+        assert_eq!(scene.world.tanks[0].frozen_timeout, FREEZE_DURATION);
+        assert_eq!(scene.world.tanks[0].hp, 1);
+    }
+
+    #[test]
+    fn test_apply_hit_bot_bullet_kills_player() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let target = scene.world.spawn_tank(TankSide::Player, 100.0, 100.0);
+        scene.player_slots[0].tank = Some(target);
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        scene.apply_hit(
+            player_hit(target, TankSide::Bot, 2),
+            &mut players,
+            &mut rng,
+            &mut audio,
+        );
+        assert!(scene.player_slots[0].tank.is_none());
+        assert_eq!(scene.player_slots[0].respawn_timer, BIG_EXPLOSION_DURATION);
+    }
+
+    #[test]
+    fn test_apply_hit_ignores_dead_target() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let bot = scene.world.spawn_tank(TankSide::Bot, 100.0, 100.0);
+        scene.world.tanks[0].alive = false;
+        scene.world.tanks[0].hp = 3;
+        scene.world.tanks[0].with_power_up = true;
+        let mut rng = SeededRng::new(1);
+        let mut audio = RecordingAudio::default();
+        scene.apply_hit(
+            player_hit(bot, TankSide::Player, 99),
+            &mut players,
+            &mut rng,
+            &mut audio,
+        );
+        assert_eq!(scene.world.tanks[0].hp, 3);
+        assert!(scene.world.power_ups.is_empty());
     }
 }
