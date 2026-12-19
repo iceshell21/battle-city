@@ -308,16 +308,16 @@ Implementation status by task and milestone.
 | TASK-D-31 | M2 Rendering and input | Shared singleton atlas | done |
 | TASK-D-32 | M2 Rendering and input | Atlas key catalog | done |
 | TASK-D-33 | M2 Rendering and input | Drawing primitives | done |
-| TASK-D-34 | M2 Rendering and input | Bitmap color-scheme semantics | todo |
-| TASK-D-35 | M2 Rendering and input | Brick sub-cell grid alignment | todo |
-| TASK-D-36 | M2 Rendering and input | Brick 4x4 sprite | todo |
-| TASK-D-37 | M2 Rendering and input | Steel 8x8 sprite | todo |
-| TASK-D-38 | M2 Rendering and input | River sprite assembly | todo |
-| TASK-D-39 | M2 Rendering and input | River highlight pixels per frame | todo |
-| TASK-D-40 | M2 Rendering and input | Forest 16x16 sprite | todo |
-| TASK-D-41 | M2 Rendering and input | Snow 16x16 sprite | todo |
-| TASK-D-42 | M2 Rendering and input | Eagle sprite (intact) | todo |
-| TASK-D-43 | M2 Rendering and input | Eagle sprite (broken) | todo |
+| TASK-D-34 | M2 Rendering and input | Bitmap color-scheme semantics | done |
+| TASK-D-35 | M2 Rendering and input | Brick sub-cell grid alignment | done |
+| TASK-D-36 | M2 Rendering and input | Brick 4x4 sprite | done |
+| TASK-D-37 | M2 Rendering and input | Steel 8x8 sprite | done |
+| TASK-D-38 | M2 Rendering and input | River sprite assembly | done |
+| TASK-D-39 | M2 Rendering and input | River highlight pixels per frame | done |
+| TASK-D-40 | M2 Rendering and input | Forest 16x16 sprite | done |
+| TASK-D-41 | M2 Rendering and input | Snow 16x16 sprite | done |
+| TASK-D-42 | M2 Rendering and input | Eagle sprite (intact) | done |
+| TASK-D-43 | M2 Rendering and input | Eagle sprite (broken) | done |
 | TASK-D-44 | M2 Rendering and input | Tank palette | todo |
 | TASK-D-45 | M2 Rendering and input | Tank sprite orientation, shape frames and dispatch | todo |
 | TASK-D-46 | M2 Rendering and input | Player basic tank art | todo |
