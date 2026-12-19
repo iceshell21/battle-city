@@ -61,13 +61,13 @@ Implementation status by task and milestone.
 | TASK-A-55 | M1 Core engine | Statistics completion and stage progression | todo |
 | TASK-A-56 | M1 Core engine | Game over phase | todo |
 | TASK-A-57 | M1 Core engine | Session snapshot | out-of-scope |
-| TASK-A-58 | M1 Core engine | Scene construction and fields | todo |
-| TASK-A-59 | M1 Core engine | Player spawn and life consumption | todo |
-| TASK-A-60 | M1 Core engine | reserveTanks | todo |
-| TASK-A-61 | M1 Core engine | Flicker aggregation and collision world | todo |
-| TASK-A-62 | M1 Core engine | Spot cache | todo |
-| TASK-A-63 | M1 Core engine | Bot spawn scheduling | todo |
-| TASK-A-64 | M1 Core engine | Bot spawn selection and power-up carrier | todo |
+| TASK-A-58 | M1 Core engine | Scene construction and fields | done |
+| TASK-A-59 | M1 Core engine | Player spawn and life consumption | done |
+| TASK-A-60 | M1 Core engine | reserveTanks | done |
+| TASK-A-61 | M1 Core engine | Flicker aggregation and collision world | done |
+| TASK-A-62 | M1 Core engine | Spot cache | done |
+| TASK-A-63 | M1 Core engine | Bot spawn scheduling | done |
+| TASK-A-64 | M1 Core engine | Bot spawn selection and power-up carrier | done |
 | TASK-A-65 | M1 Core engine | Bot flicker speed | todo |
 | TASK-A-66 | M1 Core engine | Flicker completion and tank placement | todo |
 | TASK-A-67 | M1 Core engine | Score addition and life bonus | todo |
@@ -193,8 +193,8 @@ Implementation status by task and milestone.
 | TASK-B-79 | M2 Simulation | Power-up effect `timer` | todo |
 | TASK-B-80 | M2 Simulation | Power-up effect `helmet` | done |
 | TASK-B-81 | M2 Simulation | Power-up effect `shovel` state machine | done |
-| TASK-C-01 | M3 AI | AIContext: the per-tick input bundle | todo |
-| TASK-C-02 | M3 AI | TankController contract and tick ordering | todo |
+| TASK-C-01 | M3 AI | AIContext: the per-tick input bundle | done |
+| TASK-C-02 | M3 AI | TankController contract and tick ordering | done |
 | TASK-C-03 | M3 AI | Spot grid and coordinate conversions | done |
 | TASK-C-04 | M3 AI | Neighbour helpers, `dirs` order and the 8-neighbourhood | done |
 | TASK-C-05 | M3 AI | Spot passability map (`buildSpots`) | done |
