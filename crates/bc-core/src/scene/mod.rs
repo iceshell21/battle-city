@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
-use crate::ai::context::SceneWorld;
+use crate::ai::context::{AIContext, SceneWorld};
 use crate::ai::controller::{TankController, TankIntent};
 use crate::ai::spots::{build_spots, Spot};
 use crate::constants::{
@@ -15,7 +15,8 @@ use crate::entities::flicker::speed_for_duration;
 use crate::entities::{ExplosionKind, Flicker, Tank};
 use crate::map::TerrainMap;
 use crate::physics::rect::Rect;
-use crate::session::PlayerState;
+use crate::rng::SeededRng;
+use crate::session::{Pilot, PlayerState};
 use crate::statistics::{empty_counts, LevelCounts};
 use crate::systems::shovel::ShovelState;
 use crate::types::{AudioPort, Direction, Point, SoundName, TankLevel, TankSide};
@@ -300,6 +301,12 @@ impl BattleScene {
 
     /// Cached spot map, rebuilt when the terrain version changed.
     pub fn spots(&mut self) -> &[Spot] {
+        self.ensure_spots();
+        self.cached_spots()
+    }
+
+    /// Rebuilds the spot cache when the terrain version changed.
+    fn ensure_spots(&mut self) {
         let version = self.world.terrain.version();
         let stale = self
             .spots
@@ -310,10 +317,83 @@ impl BattleScene {
             let spots = build_spots(&self.world.terrain);
             self.spots = Some((version, spots));
         }
+    }
+
+    /// Spot cache without rebuilding.
+    fn cached_spots(&self) -> &[Spot] {
         self.spots
             .as_ref()
             .map(|(_, spots)| spots.as_slice())
             .unwrap_or(&[])
+    }
+
+    /// Advances dying-bot timers and drops expired ones.
+    pub fn update_dying_bots(&mut self, delta: f64) {
+        for timer in &mut self.dying_bot_timers {
+            *timer -= delta;
+        }
+        let before = self.dying_bot_timers.len();
+        self.dying_bot_timers.retain(|timer| *timer > 0.0);
+        if self.dying_bot_timers.len() != before {
+            tracing::trace!(
+                remaining = self.dying_bot_timers.len(),
+                "dying bot timers expired"
+            );
+        }
+    }
+
+    /// Removes dead tanks and their brain and intent entries, keeping order.
+    pub fn cleanup_tanks(&mut self) {
+        let removed: Vec<u64> = self
+            .world
+            .tanks
+            .iter()
+            .filter(|tank| !tank.alive)
+            .map(|tank| tank.id)
+            .collect();
+        if removed.is_empty() {
+            return;
+        }
+        self.world.tanks.retain(|tank| tank.alive);
+        for tank_id in removed {
+            self.brains.remove(&tank_id);
+            self.intents.remove(&tank_id);
+            tracing::trace!(tank_id, "tank cleaned up");
+        }
+    }
+
+    /// Builds the per-tick AI context.
+    ///
+    /// The context carries the pre-tick scene time, the stage number, the
+    /// placed tank id and pilot of every slot, the restricted spawn areas and
+    /// the current spot cache, with the session's random stream lent in.
+    pub fn ai_context<'a>(
+        &'a mut self,
+        players: &[PlayerState],
+        random: &'a mut SeededRng,
+    ) -> AIContext<'a> {
+        self.ensure_spots();
+        let player_tanks: Vec<Option<u64>> =
+            self.player_slots.iter().map(|slot| slot.tank).collect();
+        let pilots: Vec<Pilot> = self
+            .player_slots
+            .iter()
+            .filter_map(|slot| players.get(slot.player_index).map(|player| player.pilot))
+            .collect();
+        let restricted_areas = self.restricted_areas();
+        AIContext {
+            terrain: &self.world.terrain,
+            tanks: &self.world.tanks,
+            bullets: &self.world.bullets,
+            power_ups: &self.world.power_ups,
+            restricted_areas,
+            spots: self.cached_spots(),
+            random,
+            time: self.time,
+            stage_number: self.stage_number,
+            players: player_tanks,
+            pilots,
+        }
     }
 
     /// Schedules and spawns bots once per tick.
@@ -879,5 +959,81 @@ mod tests {
         assert!(scene.world.explosions.is_empty());
         assert!(audio.sounds.is_empty());
         assert_eq!(scene.player_slots[0].respawn_timer, 0.0);
+    }
+
+    #[test]
+    fn test_update_dying_bots() {
+        let mut scene = scene(vec![], 1);
+        scene.dying_bot_timers = vec![100.0, 50.0, 10.0];
+        scene.update_dying_bots(20.0);
+        assert_eq!(scene.dying_bot_timers, vec![80.0, 30.0]);
+        scene.update_dying_bots(40.0);
+        assert_eq!(scene.dying_bot_timers, vec![40.0]);
+    }
+
+    struct MockBrain;
+
+    impl TankController for MockBrain {
+        fn movement(
+            &mut self,
+            _tank: &Tank,
+            _context: &mut AIContext<'_>,
+            _delta: f64,
+        ) -> Option<crate::types::Input> {
+            None
+        }
+
+        fn fire(&mut self, _tank: &Tank, _context: &mut AIContext<'_>, _delta: f64) -> bool {
+            false
+        }
+    }
+
+    #[test]
+    fn test_cleanup_tanks_removes_dead_entries() {
+        let mut scene = scene(vec![], 1);
+        let first = scene.world.spawn_tank(TankSide::Player, 0.0, 0.0);
+        let dead = scene.world.spawn_tank(TankSide::Bot, 100.0, 100.0);
+        let third = scene.world.spawn_tank(TankSide::Bot, 200.0, 0.0);
+        scene.world.tanks[1].alive = false;
+        scene.brains.insert(dead, Box::new(MockBrain));
+        scene.intents.insert(
+            dead,
+            TankIntent {
+                movement: None,
+                fire: false,
+            },
+        );
+        scene.cleanup_tanks();
+        let ids: Vec<u64> = scene.world.tanks.iter().map(|tank| tank.id).collect();
+        assert_eq!(ids, vec![first, third]);
+        assert!(scene.brains.is_empty());
+        assert!(scene.intents.is_empty());
+    }
+
+    #[test]
+    fn test_ai_context_reports_slots_and_time() {
+        let mut scene = scene(vec![], 2);
+        scene.player_slots[0].tank = Some(7);
+        scene.time = 123.0;
+        let mut players = vec![player_state(), player_state()];
+        players[1].pilot = Pilot::Autopilot;
+        let mut rng = SeededRng::new(1);
+        let context = scene.ai_context(&players, &mut rng);
+        assert_eq!(context.players, vec![Some(7), None]);
+        assert_eq!(context.pilots, vec![Pilot::Human, Pilot::Autopilot]);
+        assert_eq!(context.time, 123.0);
+        assert_eq!(context.stage_number, 1);
+        assert_eq!(context.spots.len(), N * N);
+        assert!(context.restricted_areas.is_empty());
+    }
+
+    #[test]
+    fn test_ai_context_shares_random_stream() {
+        let mut scene = scene(vec![], 1);
+        let players = vec![player_state()];
+        let mut rng = SeededRng::new(5);
+        let expected = SeededRng::new(5).next_f64();
+        let context = scene.ai_context(&players, &mut rng);
+        assert_eq!(context.random.next_f64(), expected);
     }
 }

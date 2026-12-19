@@ -95,14 +95,21 @@ pub fn apply_helmet(tank: &mut Tank) {
 
 /// Decrements a tank's timed effects, clamped at zero.
 ///
-/// The frozen blink (`visible`) belongs to the scene timer decay and is not
-/// handled here.
-pub fn decay_tank_timers(tank: &mut Tank, delta: f64) {
+/// The helmet time always decays. While frozen, the time decays and the tank
+/// blinks with a 300 ms period derived from the pre-tick scene time; it turns
+/// visible again the moment the freeze reaches zero. Otherwise it is visible.
+pub fn decay_tank_timers(tank: &mut Tank, time: f64, delta: f64) {
     if tank.helmet_duration > 0.0 {
         tank.helmet_duration = (tank.helmet_duration - delta).max(0.0);
     }
     if tank.frozen_timeout > 0.0 {
         tank.frozen_timeout = (tank.frozen_timeout - delta).max(0.0);
+        tank.visible = (time / 150.0).floor() % 2.0 == 0.0;
+        if tank.frozen_timeout == 0.0 {
+            tank.visible = true;
+        }
+    } else {
+        tank.visible = true;
     }
 }
 
@@ -128,11 +135,37 @@ mod tests {
         let mut tank = tank();
         tank.helmet_duration = 10.0;
         tank.frozen_timeout = 20.0;
-        decay_tank_timers(&mut tank, 15.0);
+        decay_tank_timers(&mut tank, 0.0, 15.0);
         assert_eq!(tank.helmet_duration, 0.0);
         assert_eq!(tank.frozen_timeout, 5.0);
-        decay_tank_timers(&mut tank, 100.0);
+        decay_tank_timers(&mut tank, 0.0, 100.0);
         assert_eq!(tank.frozen_timeout, 0.0);
+    }
+
+    #[test]
+    fn test_freeze_blinks_by_scene_time() {
+        let mut tank = tank();
+        tank.frozen_timeout = 1000.0;
+        decay_tank_timers(&mut tank, 0.0, 1.0);
+        assert!(tank.visible);
+        decay_tank_timers(&mut tank, 150.0, 1.0);
+        assert!(!tank.visible);
+        decay_tank_timers(&mut tank, 300.0, 1.0);
+        assert!(tank.visible);
+    }
+
+    #[test]
+    fn test_visible_when_freeze_ends_or_absent() {
+        let mut frozen = tank();
+        frozen.frozen_timeout = 5.0;
+        decay_tank_timers(&mut frozen, 150.0, 10.0);
+        assert_eq!(frozen.frozen_timeout, 0.0);
+        assert!(frozen.visible);
+
+        let mut idle = tank();
+        idle.visible = false;
+        decay_tank_timers(&mut idle, 150.0, 10.0);
+        assert!(idle.visible);
     }
 
     fn power_up(id: u64, dead: bool) -> PowerUp {
