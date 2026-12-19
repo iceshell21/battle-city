@@ -7,19 +7,21 @@ use crate::ai::controller::{TankController, TankIntent};
 use crate::ai::spots::{build_spots, Spot};
 use crate::constants::{
     bot_spawn_interval, kill_score, BOT_FLICKER_DURATION, BOT_SPAWN_X, LIFE_BONUS_SCORE,
-    MAX_BOT_ON_FIELD_MULTI, MAX_BOT_ON_FIELD_SINGLE, POWER_UP_BOT_INDICES, SCORE_POPUP_DURATION,
-    SPAWN_HELMET_DURATION,
+    MAX_BOT_ON_FIELD_MULTI, MAX_BOT_ON_FIELD_SINGLE, POWER_UP_BOT_INDICES, POWER_UP_SCORE,
+    SCORE_POPUP_DURATION, SPAWN_HELMET_DURATION, STAR_ARMOR_SCORE, TIMER_FREEZE_TICKS,
 };
 use crate::entities::explosion::BIG_EXPLOSION_DURATION;
 use crate::entities::flicker::speed_for_duration;
 use crate::entities::{ExplosionKind, Flicker, Tank};
 use crate::map::TerrainMap;
+use crate::physics::geometry::test_collide;
 use crate::physics::rect::Rect;
 use crate::rng::SeededRng;
 use crate::session::{Pilot, PlayerState};
 use crate::statistics::{empty_counts, LevelCounts};
-use crate::systems::shovel::ShovelState;
-use crate::types::{AudioPort, Direction, Point, SoundName, TankLevel, TankSide};
+use crate::systems::powerup::apply_helmet;
+use crate::systems::shovel::{shovel_excludes, ShovelPhase, ShovelState};
+use crate::types::{AudioPort, Direction, Point, PowerUpName, SoundName, TankLevel, TankSide};
 use crate::world::BattleWorld;
 
 /// Outcome of one stage.
@@ -576,6 +578,193 @@ impl BattleScene {
         slot.respawn_timer = BIG_EXPLOSION_DURATION;
         tracing::debug!(slot = slot_index, tank_id, "player destroyed");
     }
+
+    /// Excluded rects for shovel conversions: the eagle and the alive tanks.
+    pub fn shovel_excludes(&self) -> Vec<Rect> {
+        shovel_excludes(&self.world.terrain, &self.world.tanks)
+    }
+
+    /// Starts the shovel sequence with the current exclusions.
+    pub fn start_shovel(&mut self) {
+        let excludes = self.shovel_excludes();
+        self.shovel.start(&mut self.world.terrain, &excludes);
+    }
+
+    /// Advances the shovel state machine, recomputing exclusions.
+    pub fn update_shovel(&mut self, delta: f64) {
+        if self.shovel.phase() == ShovelPhase::None {
+            return;
+        }
+        let excludes = self.shovel_excludes();
+        self.shovel
+            .update(&mut self.world.terrain, &excludes, delta);
+    }
+
+    /// Resolves power-up pickups for one tick.
+    ///
+    /// Power-ups are scanned in array order, skipping dead ones; slots are
+    /// scanned in order, skipping empty or dead tanks. The first colliding
+    /// slot marks the power-up dead, plays the pickup sound, awards score
+    /// with a zero-delay popup and applies the effect.
+    pub fn handle_pickups(&mut self, players: &mut [PlayerState], audio: &mut dyn AudioPort) {
+        for power_index in 0..self.world.power_ups.len() {
+            if self.world.power_ups[power_index].dead {
+                continue;
+            }
+            let pickup = self.world.power_ups[power_index].pickup_rect();
+            let name = self.world.power_ups[power_index].name;
+            let (x, y) = (
+                self.world.power_ups[power_index].x,
+                self.world.power_ups[power_index].y,
+            );
+            for slot_index in 0..self.player_slots.len() {
+                let Some(tank_id) = self.player_slots[slot_index].tank else {
+                    continue;
+                };
+                let tank_rect = self
+                    .world
+                    .tanks
+                    .iter()
+                    .find(|tank| tank.id == tank_id && tank.alive)
+                    .map(Tank::rect);
+                let Some(tank_rect) = tank_rect else {
+                    continue;
+                };
+                if !test_collide(pickup, tank_rect, 0.0) {
+                    continue;
+                }
+                self.world.power_ups[power_index].dead = true;
+                audio.play(SoundName::PowerupPick);
+                self.add_score(players, slot_index, POWER_UP_SCORE);
+                self.world.spawn_score_popup(POWER_UP_SCORE, x, y, 0.0);
+                self.apply_power_up(slot_index, name, players, audio);
+                tracing::debug!(slot = slot_index, ?name, "power-up picked");
+                break;
+            }
+        }
+    }
+
+    /// Applies one collected power-up to its slot.
+    fn apply_power_up(
+        &mut self,
+        slot_index: usize,
+        name: PowerUpName,
+        players: &mut [PlayerState],
+        audio: &mut dyn AudioPort,
+    ) {
+        match name {
+            PowerUpName::Tank => {
+                let player_index = self
+                    .player_slots
+                    .get(slot_index)
+                    .map(|slot| slot.player_index);
+                if let Some(player) = player_index.and_then(|index| players.get_mut(index)) {
+                    player.lives += 1;
+                }
+            }
+            PowerUpName::Star => {
+                let Some(tank_id) = self.player_slots.get(slot_index).and_then(|slot| slot.tank)
+                else {
+                    return;
+                };
+                let Some(tank) = self.world.tanks.iter_mut().find(|tank| tank.id == tank_id) else {
+                    return;
+                };
+                if tank.level == TankLevel::Armor {
+                    self.add_score(players, slot_index, STAR_ARMOR_SCORE);
+                } else {
+                    tank.level = upgraded_level(tank.level);
+                }
+            }
+            PowerUpName::Grenade => {
+                let mut killed = Vec::new();
+                for tank in &mut self.world.tanks {
+                    if tank.side == TankSide::Bot && tank.alive {
+                        tank.alive = false;
+                        killed.push((tank.level, tank.x, tank.y));
+                    }
+                }
+                for (level, x, y) in &killed {
+                    self.count_kill(slot_index, *level);
+                    self.world.spawn_explosion(
+                        Point {
+                            x: x + 8.0,
+                            y: y + 8.0,
+                        },
+                        ExplosionKind::Big,
+                    );
+                    self.dying_bot_timers.push(BIG_EXPLOSION_DURATION);
+                }
+                audio.play(SoundName::Explosion1);
+                tracing::debug!(killed = killed.len(), "grenade resolved");
+            }
+            PowerUpName::Timer => {
+                self.bot_freeze_ticks = TIMER_FREEZE_TICKS;
+            }
+            PowerUpName::Helmet => {
+                let Some(tank_id) = self.player_slots.get(slot_index).and_then(|slot| slot.tank)
+                else {
+                    return;
+                };
+                if let Some(tank) = self.world.tanks.iter_mut().find(|tank| tank.id == tank_id) {
+                    apply_helmet(tank);
+                }
+            }
+            PowerUpName::Shovel => self.start_shovel(),
+        }
+    }
+
+    /// Decides the stage outcome once, while still playing.
+    ///
+    /// A destroyed eagle loses with priority, then every player being out of
+    /// tanks, spawns, lives and respawn timers, and finally an empty bot
+    /// roster with no spawn flickers and no alive bots wins.
+    pub fn judge(&mut self, players: &[PlayerState]) {
+        if self.status != StageStatus::Playing {
+            return;
+        }
+        if self.world.terrain.eagle_broken() {
+            self.status = StageStatus::Lost;
+            self.lose_reason = Some(LoseReason::Eagle);
+            tracing::debug!("stage lost: eagle destroyed");
+            return;
+        }
+        let all_players_out = !self.player_slots.is_empty()
+            && self.player_slots.iter().all(|slot| {
+                slot.tank.is_none()
+                    && slot.flicker.is_none()
+                    && slot.respawn_timer <= 0.0
+                    && players
+                        .get(slot.player_index)
+                        .is_none_or(|player| player.lives == 0)
+            });
+        if all_players_out {
+            self.status = StageStatus::Lost;
+            self.lose_reason = Some(LoseReason::Dead);
+            tracing::debug!("stage lost: no players left");
+            return;
+        }
+        if self.remaining_bots.is_empty()
+            && self.bot_flickers.is_empty()
+            && self.alive_bot_count() == 0
+        {
+            self.status = StageStatus::Won;
+            tracing::debug!("stage won");
+        }
+    }
+}
+
+/// Next level of the tank upgrade table: basic → fast → power → armor.
+///
+/// Armor maps to itself; the star effect special-cases armor before using
+/// this table.
+pub fn upgraded_level(level: TankLevel) -> TankLevel {
+    match level {
+        TankLevel::Basic => TankLevel::Fast,
+        TankLevel::Fast => TankLevel::Power,
+        TankLevel::Power => TankLevel::Armor,
+        TankLevel::Armor => TankLevel::Armor,
+    }
 }
 
 #[cfg(test)]
@@ -1035,5 +1224,247 @@ mod tests {
         let expected = SeededRng::new(5).next_f64();
         let context = scene.ai_context(&players, &mut rng);
         assert_eq!(context.random.next_f64(), expected);
+    }
+
+    #[test]
+    fn test_upgrade_table() {
+        assert_eq!(upgraded_level(TankLevel::Basic), TankLevel::Fast);
+        assert_eq!(upgraded_level(TankLevel::Fast), TankLevel::Power);
+        assert_eq!(upgraded_level(TankLevel::Power), TankLevel::Armor);
+        assert_eq!(upgraded_level(TankLevel::Armor), TankLevel::Armor);
+    }
+
+    fn place_tank(scene: &mut BattleScene, slot: usize, level: TankLevel) -> u64 {
+        let id = scene.world.spawn_tank(TankSide::Player, 100.0, 100.0);
+        if let Some(tank) = scene.world.tanks.iter_mut().find(|tank| tank.id == id) {
+            tank.level = level;
+        }
+        scene.player_slots[slot].tank = Some(id);
+        id
+    }
+
+    fn place_power_up(scene: &mut BattleScene, name: PowerUpName) -> u64 {
+        scene.world.spawn_power_up(name, 96.0, 96.0)
+    }
+
+    #[test]
+    fn test_pickup_star_upgrades_and_scores() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let tank = place_tank(&mut scene, 0, TankLevel::Basic);
+        place_power_up(&mut scene, PowerUpName::Star);
+        let mut audio = RecordingAudio::default();
+
+        scene.handle_pickups(&mut players, &mut audio);
+
+        let level = scene
+            .world
+            .tanks
+            .iter()
+            .find(|candidate| candidate.id == tank)
+            .map(|candidate| candidate.level);
+        assert_eq!(level, Some(TankLevel::Fast));
+        assert_eq!(players[0].score, POWER_UP_SCORE);
+        assert_eq!(audio.sounds, vec![SoundName::PowerupPick]);
+        assert_eq!(scene.world.score_popups.len(), 1);
+        assert_eq!(scene.world.score_popups[0].delay(), 0.0);
+        assert!(scene.world.power_ups[0].dead);
+    }
+
+    #[test]
+    fn test_pickup_star_on_armor_scores_five_thousand() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let tank = place_tank(&mut scene, 0, TankLevel::Armor);
+        place_power_up(&mut scene, PowerUpName::Star);
+        let mut audio = RecordingAudio::default();
+
+        scene.handle_pickups(&mut players, &mut audio);
+
+        assert_eq!(players[0].score, POWER_UP_SCORE + STAR_ARMOR_SCORE);
+        let level = scene
+            .world
+            .tanks
+            .iter()
+            .find(|candidate| candidate.id == tank)
+            .map(|candidate| candidate.level);
+        assert_eq!(level, Some(TankLevel::Armor));
+    }
+
+    #[test]
+    fn test_pickup_tank_adds_life() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        place_tank(&mut scene, 0, TankLevel::Basic);
+        place_power_up(&mut scene, PowerUpName::Tank);
+        let mut audio = RecordingAudio::default();
+
+        scene.handle_pickups(&mut players, &mut audio);
+
+        assert_eq!(players[0].lives, 4);
+    }
+
+    #[test]
+    fn test_pickup_grenade_kills_bots() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        place_tank(&mut scene, 0, TankLevel::Basic);
+        scene.world.spawn_tank(TankSide::Bot, 10.0, 10.0);
+        scene.world.spawn_tank(TankSide::Bot, 50.0, 50.0);
+        scene.world.tanks[2].level = TankLevel::Power;
+        place_power_up(&mut scene, PowerUpName::Grenade);
+        let mut audio = RecordingAudio::default();
+
+        scene.handle_pickups(&mut players, &mut audio);
+
+        assert!(scene
+            .world
+            .tanks
+            .iter()
+            .filter(|tank| tank.side == TankSide::Bot)
+            .all(|tank| !tank.alive));
+        assert_eq!(scene.kill_info[0].basic, 1);
+        assert_eq!(scene.kill_info[0].power, 1);
+        assert_eq!(scene.world.explosions.len(), 2);
+        assert_eq!(scene.dying_bot_timers.len(), 2);
+        assert_eq!(
+            audio.sounds,
+            vec![SoundName::PowerupPick, SoundName::Explosion1]
+        );
+        assert_eq!(players[0].score, POWER_UP_SCORE);
+        assert_eq!(scene.world.score_popups.len(), 1);
+    }
+
+    #[test]
+    fn test_pickup_timer_sets_freeze() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        place_tank(&mut scene, 0, TankLevel::Basic);
+        place_power_up(&mut scene, PowerUpName::Timer);
+        let mut audio = RecordingAudio::default();
+        scene.handle_pickups(&mut players, &mut audio);
+        assert_eq!(scene.bot_freeze_ticks, TIMER_FREEZE_TICKS);
+    }
+
+    #[test]
+    fn test_pickup_helmet_replaces_duration() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        let tank = place_tank(&mut scene, 0, TankLevel::Basic);
+        if let Some(placed) = scene.world.tanks.iter_mut().find(|t| t.id == tank) {
+            placed.helmet_duration = 100.0;
+        }
+        place_power_up(&mut scene, PowerUpName::Helmet);
+        let mut audio = RecordingAudio::default();
+        scene.handle_pickups(&mut players, &mut audio);
+        let helmet = scene
+            .world
+            .tanks
+            .iter()
+            .find(|t| t.id == tank)
+            .map(|t| t.helmet_duration);
+        assert_eq!(helmet, Some(crate::constants::HELMET_POWERUP_DURATION));
+    }
+
+    #[test]
+    fn test_pickup_shovel_starts_sequence() {
+        let mut scene = scene(vec![], 1);
+        scene
+            .world
+            .terrain
+            .set_eagle(Some(Point { x: 96.0, y: 192.0 }));
+        let mut players = vec![player_state()];
+        place_tank(&mut scene, 0, TankLevel::Basic);
+        place_power_up(&mut scene, PowerUpName::Shovel);
+        let mut audio = RecordingAudio::default();
+        scene.handle_pickups(&mut players, &mut audio);
+        assert_eq!(scene.shovel.phase(), ShovelPhase::Steel);
+    }
+
+    #[test]
+    fn test_pickup_first_slot_wins() {
+        let mut scene = scene(vec![], 2);
+        let mut players = vec![player_state(), player_state()];
+        place_tank(&mut scene, 0, TankLevel::Basic);
+        place_tank(&mut scene, 1, TankLevel::Basic);
+        place_power_up(&mut scene, PowerUpName::Tank);
+        let mut audio = RecordingAudio::default();
+        scene.handle_pickups(&mut players, &mut audio);
+        assert_eq!(players[0].lives, 4);
+        assert_eq!(players[1].lives, 3);
+    }
+
+    #[test]
+    fn test_pickup_skips_dead_powerup() {
+        let mut scene = scene(vec![], 1);
+        let mut players = vec![player_state()];
+        place_tank(&mut scene, 0, TankLevel::Basic);
+        place_power_up(&mut scene, PowerUpName::Tank);
+        scene.world.power_ups[0].dead = true;
+        let mut audio = RecordingAudio::default();
+        scene.handle_pickups(&mut players, &mut audio);
+        assert_eq!(players[0].lives, 3);
+        assert!(audio.sounds.is_empty());
+    }
+
+    #[test]
+    fn test_judge_eagle_loss_has_priority() {
+        let mut scene = scene(vec![], 1);
+        scene.world.terrain.destroy_eagle();
+        scene.judge(&[player_state()]);
+        assert_eq!(scene.status, StageStatus::Lost);
+        assert_eq!(scene.lose_reason, Some(LoseReason::Eagle));
+    }
+
+    #[test]
+    fn test_judge_all_players_out() {
+        let mut scene = scene(vec![TankLevel::Basic], 1);
+        let mut players = vec![player_state()];
+        players[0].lives = 0;
+        scene.judge(&players);
+        assert_eq!(scene.status, StageStatus::Lost);
+        assert_eq!(scene.lose_reason, Some(LoseReason::Dead));
+    }
+
+    #[test]
+    fn test_judge_respawn_timer_keeps_playing() {
+        let mut scene = scene(vec![TankLevel::Basic], 1);
+        let mut players = vec![player_state()];
+        players[0].lives = 0;
+        scene.player_slots[0].respawn_timer = 100.0;
+        scene.judge(&players);
+        assert_eq!(scene.status, StageStatus::Playing);
+    }
+
+    #[test]
+    fn test_judge_wins_on_empty_field() {
+        let mut scene = scene(vec![], 1);
+        scene.judge(&[player_state()]);
+        assert_eq!(scene.status, StageStatus::Won);
+        assert_eq!(scene.lose_reason, None);
+    }
+
+    #[test]
+    fn test_judge_win_ignores_powerups() {
+        let mut scene = scene(vec![], 1);
+        scene.world.spawn_power_up(PowerUpName::Star, 8.0, 8.0);
+        scene.judge(&[player_state()]);
+        assert_eq!(scene.status, StageStatus::Won);
+    }
+
+    #[test]
+    fn test_judge_keeps_decided_status() {
+        let mut scene = scene(vec![TankLevel::Basic], 1);
+        scene.status = StageStatus::Won;
+        scene.judge(&[player_state()]);
+        assert_eq!(scene.status, StageStatus::Won);
+        assert_eq!(scene.lose_reason, None);
+    }
+
+    #[test]
+    fn test_judge_without_players_can_win() {
+        let mut scene = scene(vec![], 0);
+        scene.judge(&[]);
+        assert_eq!(scene.status, StageStatus::Won);
     }
 }
