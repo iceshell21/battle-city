@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
+use crate::ai::bot_brain::BotBrain;
 use crate::ai::context::{AIContext, SceneWorld};
 use crate::ai::controller::{TankController, TankIntent};
 use crate::ai::spots::{build_spots, Spot};
@@ -863,6 +864,7 @@ impl BattleScene {
         self.bot_flickers.retain(|flicker| !flicker.done);
         for tank in placed {
             tracing::trace!(tank_id = tank.id, "bot tank placed");
+            self.brains.insert(tank.id, Box::new(BotBrain::new()));
             self.world.tanks.push(tank);
         }
     }
@@ -1990,6 +1992,8 @@ mod tests {
         assert_eq!(scene.bot_flickers[0].tank.id, 11);
         assert_eq!(scene.world.tanks.len(), 1);
         assert_eq!(scene.world.tanks[0].id, 10);
+        assert!(scene.brains.contains_key(&10));
+        assert!(!scene.brains.contains_key(&11));
     }
 
     #[test]

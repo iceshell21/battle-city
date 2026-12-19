@@ -66,7 +66,7 @@ Implementation status by task and milestone.
 | TASK-A-63 | M1 Core engine | Bot spawn scheduling | done |
 | TASK-A-64 | M1 Core engine | Bot spawn selection and power-up carrier | done |
 | TASK-A-65 | M1 Core engine | Bot flicker speed | done |
-| TASK-A-66 | M1 Core engine | Flicker completion and tank placement | todo |
+| TASK-A-66 | M1 Core engine | Flicker completion and tank placement | done |
 | TASK-A-67 | M1 Core engine | Score addition and life bonus | done |
 | TASK-A-68 | M1 Core engine | Kill counting and shooter lookup | done |
 | TASK-A-69 | M1 Core engine | Bot destruction | done |
