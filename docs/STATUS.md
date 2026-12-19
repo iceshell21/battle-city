@@ -226,18 +226,18 @@ Implementation status by task and milestone.
 | TASK-C-37 | M1 Core engine | `eagleFireSpots`: spots from which the eagle can be shot | done |
 | TASK-C-38 | M1 Core engine | `eagleReachSteps`: multi-source BFS distance to a firing spot | done |
 | TASK-C-39 | M1 Core engine | `eagleReachTime`: steps to milliseconds | done |
-| TASK-C-40 | M1 Core engine | Self-defense constants | todo |
-| TASK-C-41 | M1 Core engine | `shielded`: brick or steel between bullet and tank | todo |
-| TASK-C-42 | M1 Core engine | `incomingBullet`: earliest bot bullet that will hit the tank | todo |
-| TASK-C-43 | M1 Core engine | `counterFire`: turn and shoot down an incoming bullet | todo |
-| TASK-C-44 | M1 Core engine | `stepsIntoBullet`: would walking forward cross a bot bullet | todo |
-| TASK-C-45 | M1 Core engine | `aimLane`: a bot's forward firing lane | todo |
-| TASK-C-46 | M1 Core engine | `exposureCosts`: per-spot danger from bot aim lines | todo |
-| TASK-C-47 | M1 Core engine | `avoidAim`: sidestep decisions when covered by a bot | todo |
-| TASK-C-48 | M1 Core engine | `canShift`: is a lateral shift physically possible | todo |
-| TASK-C-49 | M1 Core engine | `sidestep`: choose a lateral move to align or escape | todo |
-| TASK-C-50 | M1 Core engine | `canFire`: can this bot shoot right now | todo |
-| TASK-C-51 | M1 Core engine | `holdBeforeAim`: wait before crossing a bot's aim | todo |
+| TASK-C-40 | M1 Core engine | Self-defense constants | done |
+| TASK-C-41 | M1 Core engine | `shielded`: brick or steel between bullet and tank | done |
+| TASK-C-42 | M1 Core engine | `incomingBullet`: earliest bot bullet that will hit the tank | done |
+| TASK-C-43 | M1 Core engine | `counterFire`: turn and shoot down an incoming bullet | done |
+| TASK-C-44 | M1 Core engine | `stepsIntoBullet`: would walking forward cross a bot bullet | done |
+| TASK-C-45 | M1 Core engine | `aimLane`: a bot's forward firing lane | done |
+| TASK-C-46 | M1 Core engine | `exposureCosts`: per-spot danger from bot aim lines | done |
+| TASK-C-47 | M1 Core engine | `avoidAim`: sidestep decisions when covered by a bot | done |
+| TASK-C-48 | M1 Core engine | `canShift`: is a lateral shift physically possible | done |
+| TASK-C-49 | M1 Core engine | `sidestep`: choose a lateral move to align or escape | done |
+| TASK-C-50 | M1 Core engine | `canFire`: can this bot shoot right now | done |
+| TASK-C-51 | M1 Core engine | `holdBeforeAim`: wait before crossing a bot's aim | done |
 | TASK-C-52 | M1 Core engine | BotBrain tuning constants | done |
 | TASK-C-53 | M1 Core engine | `rampedChance` | done |
 | TASK-C-54 | M1 Core engine | `randomPassableSpot` | done |
