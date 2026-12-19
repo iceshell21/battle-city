@@ -70,9 +70,9 @@ Implementation status by task and milestone.
 | TASK-A-67 | M1 Core engine | Score addition and life bonus | done |
 | TASK-A-68 | M1 Core engine | Kill counting and shooter lookup | done |
 | TASK-A-69 | M1 Core engine | Bot destruction | done |
-| TASK-A-70 | M1 Core engine | Power-up world spawn and RNG order | todo |
+| TASK-A-70 | M1 Core engine | Power-up world spawn and RNG order | done |
 | TASK-A-71 | M1 Core engine | Player destruction | done |
-| TASK-A-72 | M1 Core engine | Bullet-vs-tank hit resolution | todo |
+| TASK-A-72 | M1 Core engine | Bullet-vs-tank hit resolution | done |
 | TASK-A-73 | M1 Core engine | AI context assembly | done |
 | TASK-A-74 | M1 Core engine | Tank driving pipeline | done |
 | TASK-A-75 | M1 Core engine | Player controller selection | todo |
@@ -118,7 +118,7 @@ Implementation status by task and milestone.
 | TASK-B-21 | M2 Simulation | Power-up blinking and removal | done |
 | TASK-B-22 | M2 Simulation | Power-up quadrant occupancy test | done |
 | TASK-B-23 | M2 Simulation | Valid power-up spawn positions | done |
-| TASK-B-24 | M2 Simulation | Power-up type selection | todo |
+| TASK-B-24 | M2 Simulation | Power-up type selection | done |
 | TASK-B-25 | M2 Simulation | Tank entity state and defaults | done |
 | TASK-B-26 | M2 Simulation | Tank identity allocation and collision rect | done |
 | TASK-B-27 | M2 Simulation | Bullet entity state and rects | done |
