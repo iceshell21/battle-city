@@ -2,13 +2,14 @@
 
 pub mod curtain;
 
-use crate::constants::INITIAL_LIVES;
+use crate::constants::{AUTOPILOT_IDLE_MS, AUTOPILOT_START_MS, INITIAL_LIVES};
 use crate::map::ParsedStage;
 use crate::rng::SeededRng;
+use crate::scene::{BattleScene, StageStatus};
 use crate::statistics::{StatisticsAnimation, StatisticsView};
-use crate::systems::input::PlayerControls;
-use crate::types::{AudioPort, Point, TankColor, TankLevel};
-use curtain::{curtain_progress, GAMEOVER_RISE_DURATION};
+use crate::systems::input::{InputState, PlayerControls};
+use crate::types::{AudioPort, Point, SoundName, TankColor, TankLevel};
+use curtain::{curtain_progress, ENTER_END, GAMEOVER_RISE_DURATION, MAP_LOAD_AT};
 
 /// Phase of a whole game session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -118,6 +119,8 @@ pub struct GameSession<'a> {
     pub options: SessionOptions,
     /// Output port for sound effects.
     pub audio: &'a mut dyn AudioPort,
+    /// Battle scene of the current stage, once its map was loaded.
+    pub scene: Option<BattleScene>,
     /// Running statistics animation, when on that screen.
     pub statistics_animation: Option<StatisticsAnimation>,
     /// Per-player autopilot flags captured when the stage result was decided.
@@ -154,6 +157,7 @@ impl<'a> GameSession<'a> {
             players: configs.into_iter().map(PlayerState::from_config).collect(),
             options,
             audio,
+            scene: None,
             statistics_animation: None,
             stage_end_autopilot: None,
             ending_timer: None,
@@ -214,6 +218,107 @@ impl<'a> GameSession<'a> {
     /// How much of the screen the curtain covers, from 0 to 1.
     pub fn curtain(&self) -> f64 {
         curtain_progress(self.phase, self.phase_time)
+    }
+
+    /// Updates player pilots for one tick.
+    ///
+    /// Does nothing when autopilot is disabled or the session ended. Any
+    /// touched or held key reclaims human control and resets idle time.
+    /// Otherwise idle time accumulates only while the battle is counting
+    /// (playing phase, scene still playing, controllable slot) and the
+    /// autopilot takes over at 2000 ms, or 5000 ms once the player touched
+    /// this stage. Takeover is one-way until a key is pressed.
+    pub fn update_pilots(&mut self, delta: f64, input: &dyn InputState) {
+        if !self.options.autopilot || self.phase == SessionPhase::Ended {
+            return;
+        }
+        let counting = self.phase == SessionPhase::Playing
+            && self
+                .scene
+                .as_ref()
+                .is_some_and(|scene| scene.status == StageStatus::Playing);
+        for index in 0..self.players.len() {
+            let control = self.players[index].control;
+            if input.touched(&control) || input.held(&control) {
+                self.players[index].pilot = Pilot::Human;
+                self.players[index].idle_time = 0.0;
+                if self.phase == SessionPhase::Playing {
+                    self.players[index].touched_this_stage = true;
+                }
+                continue;
+            }
+            if self.players[index].pilot == Pilot::Autopilot || !counting {
+                continue;
+            }
+            if !self
+                .scene
+                .as_ref()
+                .is_some_and(|scene| scene.controllable(index))
+            {
+                continue;
+            }
+            self.players[index].idle_time += delta;
+            let limit = if self.players[index].touched_this_stage {
+                AUTOPILOT_IDLE_MS
+            } else {
+                AUTOPILOT_START_MS
+            };
+            if self.players[index].idle_time >= limit {
+                self.players[index].pilot = Pilot::Autopilot;
+                tracing::debug!(player = index, "autopilot takeover");
+            }
+        }
+    }
+
+    /// Builds the battle scene of the current stage.
+    ///
+    /// The parsed terrain and the already-expanded bot roster are copied. An
+    /// out-of-range stage index is logged and leaves the scene untouched
+    /// instead of crashing.
+    pub fn load_stage(&mut self) {
+        let Some(stage) = self.stages.get(self.stage_index) else {
+            tracing::error!(
+                stage_index = self.stage_index,
+                "stage index out of range, no scene loaded"
+            );
+            return;
+        };
+        let terrain = stage.terrain.clone();
+        let bots = stage.bots.clone();
+        let player_count = self.players.len();
+        let stage_number = self.stage_index as u32 + 1;
+        self.scene = Some(BattleScene::new(terrain, bots, player_count, stage_number));
+        tracing::debug!(stage_index = self.stage_index, stage_number, "stage loaded");
+    }
+
+    /// Enter-phase timeline for one tick.
+    ///
+    /// The caller is expected to have already added `delta` to the phase
+    /// time (step ordering). The map loads once the map-load threshold is
+    /// crossed, playing `stage_start`; at the end of the timeline the ending
+    /// timer, stage-end autopilot, idle times and touched flags are reset,
+    /// the scene starts and the session enters the playing phase. A large
+    /// delta can do both in one tick.
+    pub fn step_enter(&mut self, delta: f64) {
+        let previous = self.phase_time - delta;
+        if previous < MAP_LOAD_AT && self.phase_time >= MAP_LOAD_AT {
+            tracing::trace!(phase_time = self.phase_time, "enter: map load threshold");
+            self.audio.play(SoundName::StageStart);
+            self.load_stage();
+        }
+        if self.phase_time >= ENTER_END {
+            tracing::trace!(phase_time = self.phase_time, "enter: phase end");
+            self.ending_timer = None;
+            self.stage_end_autopilot = None;
+            for player in &mut self.players {
+                player.idle_time = 0.0;
+                player.touched_this_stage = false;
+            }
+            if let Some(scene) = &mut self.scene {
+                scene.start(&mut self.players);
+            }
+            self.enter_phase(SessionPhase::Playing);
+        }
     }
 }
 
@@ -384,5 +489,236 @@ mod tests {
         session.players[0].score = 100;
         session.players[1].score = 250;
         assert_eq!(session.scores(), vec![100, 250]);
+    }
+
+    const UP: KeyCode = KeyCode::new(1);
+
+    fn stage_with_bots(name: &str, bots: Vec<TankLevel>) -> ParsedStage {
+        ParsedStage {
+            name: String::from(name),
+            difficulty: 1,
+            terrain: TerrainMap::new(),
+            bots,
+        }
+    }
+
+    #[derive(Default)]
+    struct PilotInput {
+        touched: Vec<KeyCode>,
+        held: Vec<KeyCode>,
+    }
+
+    impl InputState for PilotInput {
+        fn last_pressed(&self, _codes: &[KeyCode]) -> Option<KeyCode> {
+            None
+        }
+
+        fn consume_fire(&self, _code: KeyCode) -> bool {
+            false
+        }
+
+        fn touched(&self, controls: &PlayerControls) -> bool {
+            controls
+                .all_codes()
+                .iter()
+                .any(|code| self.touched.contains(code))
+        }
+
+        fn held(&self, controls: &PlayerControls) -> bool {
+            controls
+                .all_codes()
+                .iter()
+                .any(|code| self.held.contains(code))
+        }
+
+        fn end_tick(&mut self) {}
+    }
+
+    fn playing_session<'a>(audio: &'a mut RecordingAudio) -> GameSession<'a> {
+        let mut session = session(audio);
+        session.enter_phase(SessionPhase::Playing);
+        session.scene = Some(BattleScene::new(TerrainMap::new(), Vec::new(), 1, 1));
+        session.scene.as_mut().expect("scene exists").player_slots[0].tank = Some(1);
+        session
+    }
+
+    #[test]
+    fn test_activity_reclaims_human_control() {
+        let mut audio = RecordingAudio::default();
+        let mut session = playing_session(&mut audio);
+        session.players[0].pilot = Pilot::Autopilot;
+        session.players[0].idle_time = 500.0;
+        let input = PilotInput {
+            touched: vec![UP],
+            ..PilotInput::default()
+        };
+        session.update_pilots(16.0, &input);
+        assert_eq!(session.players[0].pilot, Pilot::Human);
+        assert_eq!(session.players[0].idle_time, 0.0);
+        assert!(session.players[0].touched_this_stage);
+    }
+
+    #[test]
+    fn test_takeover_after_start_limit() {
+        let mut audio = RecordingAudio::default();
+        let mut session = playing_session(&mut audio);
+        session.players[0].idle_time = AUTOPILOT_START_MS - 1.0;
+        session.update_pilots(1.0, &PilotInput::default());
+        assert_eq!(session.players[0].pilot, Pilot::Autopilot);
+    }
+
+    #[test]
+    fn test_takeover_after_touched_limit() {
+        let mut audio = RecordingAudio::default();
+        let mut session = playing_session(&mut audio);
+        session.players[0].touched_this_stage = true;
+        session.players[0].idle_time = AUTOPILOT_IDLE_MS - 1.0;
+        session.update_pilots(1.0, &PilotInput::default());
+        assert_eq!(session.players[0].pilot, Pilot::Autopilot);
+    }
+
+    #[test]
+    fn test_no_accumulation_when_not_counting() {
+        let mut audio = RecordingAudio::default();
+        let mut session = playing_session(&mut audio);
+        session.scene.as_mut().expect("scene exists").status = StageStatus::Won;
+        session.update_pilots(100.0, &PilotInput::default());
+        assert_eq!(session.players[0].idle_time, 0.0);
+        assert_eq!(session.players[0].pilot, Pilot::Human);
+    }
+
+    #[test]
+    fn test_no_accumulation_without_placed_tank() {
+        let mut audio = RecordingAudio::default();
+        let mut session = playing_session(&mut audio);
+        session.scene.as_mut().expect("scene exists").player_slots[0].tank = None;
+        session.update_pilots(100.0, &PilotInput::default());
+        assert_eq!(session.players[0].idle_time, 0.0);
+    }
+
+    #[test]
+    fn test_takeover_is_one_way() {
+        let mut audio = RecordingAudio::default();
+        let mut session = playing_session(&mut audio);
+        session.players[0].pilot = Pilot::Autopilot;
+        session.update_pilots(100_000.0, &PilotInput::default());
+        assert_eq!(session.players[0].pilot, Pilot::Autopilot);
+    }
+
+    #[test]
+    fn test_disabled_autopilot_never_takes_over() {
+        let mut audio = RecordingAudio::default();
+        let mut session = playing_session(&mut audio);
+        session.options.autopilot = false;
+        session.players[0].idle_time = AUTOPILOT_START_MS;
+        session.update_pilots(100.0, &PilotInput::default());
+        assert_eq!(session.players[0].pilot, Pilot::Human);
+    }
+
+    fn tick_enter(session: &mut GameSession<'_>, delta: f64) {
+        session.phase_time += delta;
+        session.step_enter(delta);
+    }
+
+    #[test]
+    fn test_enter_waits_before_map_load() {
+        let mut audio = RecordingAudio::default();
+        let mut session = session(&mut audio);
+        session.phase_time = MAP_LOAD_AT - 11.0;
+        tick_enter(&mut session, 1.0);
+        assert!(session.scene.is_none());
+        assert!(audio.sounds.is_empty());
+    }
+
+    #[test]
+    fn test_enter_loads_at_threshold() {
+        let mut audio = RecordingAudio::default();
+        let mut session = session(&mut audio);
+        session.phase_time = MAP_LOAD_AT - 1.0;
+        tick_enter(&mut session, 2.0);
+        assert!(session.scene.is_some());
+        let phase = session.phase();
+        drop(session);
+        assert_eq!(audio.sounds, vec![SoundName::StageStart]);
+        assert_eq!(phase, SessionPhase::Enter);
+    }
+
+    #[test]
+    fn test_enter_starts_playing_at_end() {
+        let mut audio = RecordingAudio::default();
+        let mut session = session(&mut audio);
+        session.load_stage();
+        session.phase_time = ENTER_END - 1.0;
+        session.players[0].idle_time = 50.0;
+        session.players[0].touched_this_stage = true;
+        session.ending_timer = Some(10.0);
+        session.stage_end_autopilot = Some(vec![true]);
+        tick_enter(&mut session, 2.0);
+        assert_eq!(session.phase(), SessionPhase::Playing);
+        assert_eq!(session.phase_time(), 0.0);
+        assert_eq!(session.players[0].idle_time, 0.0);
+        assert!(!session.players[0].touched_this_stage);
+        assert_eq!(session.ending_timer, None);
+        assert_eq!(session.stage_end_autopilot, None);
+        assert_eq!(session.players[0].lives, INITIAL_LIVES - 1);
+    }
+
+    #[test]
+    fn test_enter_loads_and_starts_in_one_tick() {
+        let mut audio = RecordingAudio::default();
+        let mut session = session(&mut audio);
+        tick_enter(&mut session, ENTER_END + 1.0);
+        let phase = session.phase();
+        let lives = session.players[0].lives;
+        drop(session);
+        assert_eq!(phase, SessionPhase::Playing);
+        assert_eq!(audio.sounds, vec![SoundName::StageStart]);
+        assert_eq!(lives, INITIAL_LIVES - 1);
+    }
+
+    #[test]
+    fn test_load_stage_creates_scene() {
+        let mut audio = RecordingAudio::default();
+        let mut session = GameSession::new(
+            vec![stage_with_bots(
+                "Stage 1",
+                vec![TankLevel::Basic, TankLevel::Fast],
+            )],
+            vec![config()],
+            0,
+            SessionOptions::new(false, SeededRng::new(1)),
+            &mut audio,
+        );
+        session.load_stage();
+        let scene = session.scene.as_ref().expect("scene exists");
+        assert_eq!(scene.remaining_bot_count(), 2);
+        assert_eq!(scene.player_slots.len(), 1);
+        assert_eq!(scene.stage_number, 1);
+    }
+
+    #[test]
+    fn test_load_stage_replaces_scene() {
+        let mut audio = RecordingAudio::default();
+        let mut session = GameSession::new(
+            vec![stage("Stage 1"), stage("Stage 2")],
+            vec![config()],
+            0,
+            SessionOptions::new(false, SeededRng::new(1)),
+            &mut audio,
+        );
+        session.load_stage();
+        assert_eq!(session.scene.as_ref().expect("scene").stage_number, 1);
+        session.stage_index = 1;
+        session.load_stage();
+        assert_eq!(session.scene.as_ref().expect("scene").stage_number, 2);
+    }
+
+    #[test]
+    fn test_load_stage_out_of_range_keeps_empty() {
+        let mut audio = RecordingAudio::default();
+        let mut session = session(&mut audio);
+        session.stage_index = 9;
+        session.load_stage();
+        assert!(session.scene.is_none());
     }
 }

@@ -60,6 +60,11 @@ impl PlayerControls {
         [self.up, self.down, self.left, self.right]
     }
 
+    /// All five bound codes: the four directions then fire.
+    pub const fn all_codes(&self) -> [KeyCode; 5] {
+        [self.up, self.down, self.left, self.right, self.fire]
+    }
+
     /// Maps a key code back to a direction, checked in canonical order.
     pub fn code_to_direction(&self, code: KeyCode) -> Option<Direction> {
         if code == self.up {
@@ -82,6 +87,13 @@ pub trait InputState {
     fn last_pressed(&self, codes: &[KeyCode]) -> Option<KeyCode>;
     /// Whether fire is requested: held or newly pressed since the last tick.
     fn consume_fire(&self, code: KeyCode) -> bool;
+    /// Whether any bound key of `controls` was pressed since the last tick.
+    fn touched(&self, controls: &PlayerControls) -> bool;
+    /// Whether any bound key of `controls` is physically held.
+    ///
+    /// Unlike [`InputState::last_pressed`], this includes keys suppressed
+    /// after a release-all, so holding a key through a pause still counts.
+    fn held(&self, controls: &PlayerControls) -> bool;
     /// Clears tick-scoped edges; called once per logic step.
     fn end_tick(&mut self);
 }
@@ -166,6 +178,8 @@ mod tests {
         order: Vec<KeyCode>,
         down: Vec<KeyCode>,
         fire_edge: Vec<KeyCode>,
+        touched: Vec<KeyCode>,
+        held: Vec<KeyCode>,
     }
 
     impl InputState for MockInput {
@@ -179,6 +193,20 @@ mod tests {
 
         fn consume_fire(&self, code: KeyCode) -> bool {
             self.down.contains(&code) || self.fire_edge.contains(&code)
+        }
+
+        fn touched(&self, controls: &PlayerControls) -> bool {
+            controls
+                .all_codes()
+                .iter()
+                .any(|code| self.touched.contains(code))
+        }
+
+        fn held(&self, controls: &PlayerControls) -> bool {
+            controls
+                .all_codes()
+                .iter()
+                .any(|code| self.held.contains(code))
         }
 
         fn end_tick(&mut self) {
@@ -267,5 +295,20 @@ mod tests {
         input.end_tick();
         let controller = KeyboardController::new(&input, &controls);
         assert!(!controller.fire());
+    }
+
+    #[test]
+    fn test_touched_and_held_queries() {
+        let input = MockInput {
+            touched: vec![FIRE],
+            held: vec![DOWN],
+            ..MockInput::default()
+        };
+        assert!(input.touched(&controls()));
+        assert!(input.held(&controls()));
+
+        let quiet = MockInput::default();
+        assert!(!quiet.touched(&controls()));
+        assert!(!quiet.held(&controls()));
     }
 }
