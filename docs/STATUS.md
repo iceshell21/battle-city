@@ -75,7 +75,7 @@ Implementation status by task and milestone.
 | TASK-A-72 | M1 Core engine | Bullet-vs-tank hit resolution | done |
 | TASK-A-73 | M1 Core engine | AI context assembly | done |
 | TASK-A-74 | M1 Core engine | Tank driving pipeline | done |
-| TASK-A-75 | M1 Core engine | Player controller selection | todo |
+| TASK-A-75 | M1 Core engine | Player controller selection | done |
 | TASK-A-76 | M1 Core engine | Per-step system order | done |
 | TASK-A-77 | M1 Core engine | Bot freeze lifecycle | done |
 | TASK-A-79 | M1 Core engine | Power-up pickup | done |
