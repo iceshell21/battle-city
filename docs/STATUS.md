@@ -280,15 +280,15 @@ Implementation status by task and milestone.
 | TASK-D-03 | M2 Rendering and input | Battlefield black background and offset | done |
 | TASK-D-04 | M2 Rendering and input | Layer stack and z-order | done |
 | TASK-D-05 | M2 Rendering and input | Explicit manual rendering | done |
-| TASK-D-06 | M2 Rendering and input | Stage mount trigger | todo |
-| TASK-D-07 | M2 Rendering and input | mountStage reset semantics | todo |
+| TASK-D-06 | M2 Rendering and input | Stage mount trigger | done |
+| TASK-D-07 | M2 Rendering and input | mountStage reset semantics | done |
 | TASK-D-08 | M2 Rendering and input | Terrain bake composition | done |
 | TASK-D-09 | M2 Rendering and input | Forest bake | done |
 | TASK-D-10 | M2 Rendering and input | River bake (two frames) | done |
-| TASK-D-11 | M2 Rendering and input | Eagle initial sprite | todo |
-| TASK-D-12 | M2 Rendering and input | River frame animation | todo |
-| TASK-D-13 | M2 Rendering and input | Terrain re-bake on version change | todo |
-| TASK-D-14 | M2 Rendering and input | Eagle broken texture swap | todo |
+| TASK-D-11 | M2 Rendering and input | Eagle initial sprite | done |
+| TASK-D-12 | M2 Rendering and input | River frame animation | done |
+| TASK-D-13 | M2 Rendering and input | Terrain re-bake on version change | done |
+| TASK-D-14 | M2 Rendering and input | Eagle broken texture swap | done |
 | TASK-D-15 | M2 Rendering and input | Pooled sprite synchronization by id | todo |
 | TASK-D-16 | M2 Rendering and input | Tank sprite lifecycle and placement | todo |
 | TASK-D-17 | M2 Rendering and input | Tank facing by sprite rotation | todo |
