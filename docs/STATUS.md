@@ -209,12 +209,12 @@ Implementation status by task and milestone.
 | TASK-C-31 | M3 AI | FireEstimate, AI shot count and fire resistance | done |
 | TASK-C-32 | M3 AI | `getIdealFireEstMap`: per-ray cumulative estimates | done |
 | TASK-C-33 | M3 AI | `mergeEstMap` and `calculateFireEstimateMap` | done |
-| TASK-C-34 | M3 AI | Defense constants and `toSpot` | todo |
-| TASK-C-35 | M3 AI | `interceptSpots`: four positions around the eagle | todo |
-| TASK-C-36 | M3 AI | `defenseRoutes`: dig routes that shorten defense | todo |
-| TASK-C-37 | M3 AI | `eagleFireSpots`: spots from which the eagle can be shot | todo |
-| TASK-C-38 | M3 AI | `eagleReachSteps`: multi-source BFS distance to a firing spot | todo |
-| TASK-C-39 | M3 AI | `eagleReachTime`: steps to milliseconds | todo |
+| TASK-C-34 | M3 AI | Defense constants and `toSpot` | done |
+| TASK-C-35 | M3 AI | `interceptSpots`: four positions around the eagle | done |
+| TASK-C-36 | M3 AI | `defenseRoutes`: dig routes that shorten defense | done |
+| TASK-C-37 | M3 AI | `eagleFireSpots`: spots from which the eagle can be shot | done |
+| TASK-C-38 | M3 AI | `eagleReachSteps`: multi-source BFS distance to a firing spot | done |
+| TASK-C-39 | M3 AI | `eagleReachTime`: steps to milliseconds | done |
 | TASK-C-40 | M3 AI | Self-defense constants | todo |
 | TASK-C-41 | M3 AI | `shielded`: brick or steel between bullet and tank | todo |
 | TASK-C-42 | M3 AI | `incomingBullet`: earliest bot bullet that will hit the tank | todo |
