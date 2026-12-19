@@ -95,17 +95,17 @@ Implementation status by task and milestone.
 | TASK-A-106 | M1 Core engine | Statistics view and empty counts | done |
 | TASK-A-107 | M1 Core engine | Statistics frame schedule | done |
 | TASK-A-108 | M1 Core engine | Statistics advance and completion | done |
-| TASK-A-109 | M1 Core engine | Stage registry aggregation and ordering | todo |
-| TASK-A-110 | M1 Core engine | `RawStageConfig` schema | todo |
-| TASK-A-111 | M1 Core engine | Stage file roster and naming | todo |
-| TASK-A-112 | M1 Core engine | Map grid geometry and encoding | todo |
-| TASK-A-113 | M1 Core engine | Map cell token vocabulary | todo |
-| TASK-A-114 | M1 Core engine | Eagle cell rules | todo |
-| TASK-A-115 | M1 Core engine | Bot descriptor grammar and validation | todo |
-| TASK-A-116 | M1 Core engine | Bot roster totals and spawn order | todo |
-| TASK-A-117 | M1 Core engine | Difficulty field | todo |
-| TASK-A-118 | M1 Core engine | Complete built-in stage roster | todo |
-| TASK-A-119 | M1 Core engine | Stage data integrity contract | todo |
+| TASK-A-109 | M1 Core engine | Stage registry aggregation and ordering | done |
+| TASK-A-110 | M1 Core engine | `RawStageConfig` schema | done |
+| TASK-A-111 | M1 Core engine | Stage file roster and naming | done |
+| TASK-A-112 | M1 Core engine | Map grid geometry and encoding | done |
+| TASK-A-113 | M1 Core engine | Map cell token vocabulary | done |
+| TASK-A-114 | M1 Core engine | Eagle cell rules | done |
+| TASK-A-115 | M1 Core engine | Bot descriptor grammar and validation | done |
+| TASK-A-116 | M1 Core engine | Bot roster totals and spawn order | done |
+| TASK-A-117 | M1 Core engine | Difficulty field | done |
+| TASK-A-118 | M1 Core engine | Complete built-in stage roster | done |
+| TASK-A-119 | M1 Core engine | Stage data integrity contract | done |
 | TASK-B-01 | M1 Core engine | Animation advancement and in-place removal | done |
 | TASK-B-02 | M1 Core engine | Muzzle spawn position by direction | done |
 | TASK-B-03 | M1 Core engine | Firing: cooldown, bullet limit, and bullet parameters | done |
