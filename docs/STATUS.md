@@ -355,8 +355,8 @@ Implementation status by task and milestone.
 | TASK-G-03 | M2 Rendering and input | `PlayerControl` is five required key-code strings | done |
 | TASK-G-04 | M2 Rendering and input | Canonical direction order and derived code lists | done |
 | TASK-G-05 | M2 Rendering and input | Direction resolution from a key code | done |
-| TASK-G-06 | M2 Rendering and input | Bindings are user-configurable, persisted, and resettable | todo |
-| TASK-G-07 | M2 Rendering and input | Key conflicts are not enforced | todo |
+| TASK-G-06 | M2 Rendering and input | Bindings are user-configurable, persisted, and resettable | done |
+| TASK-G-07 | M2 Rendering and input | Key conflicts are not enforced | done |
 | TASK-G-08 | M2 Rendering and input | Handled-key set for default suppression | done |
 | TASK-G-09 | M2 Rendering and input | InputManager state model | done |
 | TASK-G-10 | M2 Rendering and input | New key press | done |
@@ -383,7 +383,7 @@ Implementation status by task and milestone.
 | TASK-G-31 | M2 Rendering and input | Player movement intent: turn, forward, or stop | done |
 | TASK-G-32 | M2 Rendering and input | Keyboard controller: move and fire | done |
 | TASK-G-33 | M2 Rendering and input | Fixed-step loop with `endTick` after every logic step | done |
-| TASK-G-34 | M2 Rendering and input | Pause and resume semantics | todo |
+| TASK-G-34 | M2 Rendering and input | Pause and resume semantics | done |
 | TASK-G-35 | M2 Rendering and input | Autopilot presence detection | done |
 | TASK-G-36 | M2 Rendering and input | Two-player life borrowing uses the fire edge | done |
 | TASK-G-37 | M2 Rendering and input | LAN input sampling and virtual key replay | todo |
@@ -406,7 +406,7 @@ Implementation status by task and milestone.
 | TASK-G-54 | M2 Rendering and input | `bullet_hit_2` | done |
 | TASK-G-55 | M2 Rendering and input | `explosion_1` | done |
 | TASK-G-56 | M2 Rendering and input | `explosion_2` | done |
-| TASK-G-57 | M2 Rendering and input | `pause` | todo |
+| TASK-G-57 | M2 Rendering and input | `pause` | done |
 | TASK-G-58 | M2 Rendering and input | `powerup_appear` | done |
 | TASK-G-59 | M2 Rendering and input | `powerup_pick` | done |
 | TASK-G-60 | M2 Rendering and input | `statistics_1` | done |
