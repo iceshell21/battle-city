@@ -142,7 +142,7 @@ pub trait AudioPort {
 }
 
 /// Sound effect names of the game.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SoundName {
     /// Stage entry jingle.
     StageStart,
