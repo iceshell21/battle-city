@@ -12,6 +12,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
 use super::draw::PixelCanvas;
+use super::effects;
 use super::terrain;
 
 /// One generated texture: its key and native size.
@@ -132,6 +133,29 @@ fn draw_sprite(canvas: &mut PixelCanvas, key: &str) {
         "snow" => terrain::draw_snow(canvas),
         "eagle/initial" => terrain::draw_eagle_initial(canvas),
         "eagle/broken" => terrain::draw_eagle_broken(canvas),
+        "bullet" => effects::draw_bullet(canvas),
+        "explosion/s0" => effects::draw_explosion(canvas, "s0"),
+        "explosion/s1" => effects::draw_explosion(canvas, "s1"),
+        "explosion/s2" => effects::draw_explosion(canvas, "s2"),
+        "explosion/b0" => effects::draw_explosion(canvas, "b0"),
+        "explosion/b1" => effects::draw_explosion(canvas, "b1"),
+        "powerup/tank" => effects::draw_power_up(canvas, "tank"),
+        "powerup/star" => effects::draw_power_up(canvas, "star"),
+        "powerup/grenade" => effects::draw_power_up(canvas, "grenade"),
+        "powerup/timer" => effects::draw_power_up(canvas, "timer"),
+        "powerup/helmet" => effects::draw_power_up(canvas, "helmet"),
+        "powerup/shovel" => effects::draw_power_up(canvas, "shovel"),
+        "flicker/0" => effects::draw_flicker(canvas, 0),
+        "flicker/1" => effects::draw_flicker(canvas, 1),
+        "flicker/2" => effects::draw_flicker(canvas, 2),
+        "flicker/3" => effects::draw_flicker(canvas, 3),
+        "helmet/0" => effects::draw_helmet(canvas, 0),
+        "helmet/1" => effects::draw_helmet(canvas, 1),
+        "score/100" => effects::draw_score(canvas, 100),
+        "score/200" => effects::draw_score(canvas, 200),
+        "score/300" => effects::draw_score(canvas, 300),
+        "score/400" => effects::draw_score(canvas, 400),
+        "score/500" => effects::draw_score(canvas, 500),
         _ => {}
     }
 }

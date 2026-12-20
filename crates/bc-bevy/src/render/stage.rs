@@ -14,6 +14,7 @@ use bc_core::entities::{Bullet, Explosion, Flicker, PowerUp, ScorePopup, Tank};
 use bc_core::map::TerrainMap;
 use bc_core::types::{Direction, ExplosionShape, PowerUpName, TankColor, TankLevel, TankSide};
 use bevy::prelude::*;
+use bevy::sprite::Anchor;
 
 use super::atlas::{image_from_canvas, SharedAtlas};
 use super::bake::{bake_forest, bake_river, bake_terrain};
@@ -514,6 +515,7 @@ fn sync_power_ups(
         };
         commands.entity(*entity).insert((
             Sprite::from_image(handle),
+            Anchor::TOP_LEFT,
             Transform::from_xyz(power_up.x as f32, power_up.y as f32, 0.0),
             if power_up.visible {
                 Visibility::Visible
@@ -605,6 +607,7 @@ fn sync_tanks(
         if let Some(entity) = pools.helmets.get(&tank.id) {
             commands.entity(*entity).insert((
                 Sprite::from_image(handle.clone()),
+                Anchor::TOP_LEFT,
                 Transform::from_xyz(tank.x as f32, tank.y as f32, 0.0),
             ));
         }
@@ -638,6 +641,7 @@ fn sync_bullets(
         if let Some(entity) = pools.bullets.get(&bullet.id) {
             commands.entity(*entity).insert((
                 Sprite::from_image(handle.clone()),
+                Anchor::TOP_LEFT,
                 Transform::from_xyz(bullet.x as f32, bullet.y as f32, 0.0),
             ));
         }
@@ -708,6 +712,7 @@ fn sync_flickers(
         if let Ok(handle) = atlas.0.get(key) {
             commands.entity(*entity).insert((
                 Sprite::from_image(handle),
+                Anchor::TOP_LEFT,
                 Transform::from_xyz(flicker.x() as f32, flicker.y() as f32, 0.0),
             ));
         }
@@ -745,6 +750,7 @@ fn sync_score_popups(
         };
         commands.entity(*entity).insert((
             Sprite::from_image(handle),
+            Anchor::TOP_LEFT,
             Transform::from_xyz(popup.x as f32, popup.y as f32, 0.0),
             if popup.visible() {
                 Visibility::Visible

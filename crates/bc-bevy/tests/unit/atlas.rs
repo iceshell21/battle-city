@@ -51,10 +51,38 @@ fn test_build_registers_every_texture() {
     let image = images.get(&handle).expect("image exists");
     assert_eq!(image.width(), 3);
     assert_eq!(image.height(), 3);
-    assert!(image
-        .data
-        .as_ref()
-        .is_some_and(|data| data.iter().all(|byte| *byte == 0)));
+    assert!(image.data.as_ref().is_some_and(|data| data
+        .chunks(4)
+        .all(|pixel| pixel == [0xad, 0xad, 0xad, 0xff])));
+}
+
+#[test]
+fn test_rasterizes_slice_art() {
+    let mut images = Assets::<Image>::default();
+    let atlas = SpriteAtlas::build(&mut images);
+    let mut keys: Vec<String> = vec![String::from("bullet")];
+    for shape in ["s0", "s1", "s2", "b0", "b1"] {
+        keys.push(format!("explosion/{shape}"));
+    }
+    for name in ["tank", "star", "grenade", "timer", "helmet", "shovel"] {
+        keys.push(format!("powerup/{name}"));
+    }
+    for frame in 0..4 {
+        keys.push(format!("flicker/{frame}"));
+    }
+    for frame in 0..2 {
+        keys.push(format!("helmet/{frame}"));
+    }
+    for score in [100, 200, 300, 400, 500] {
+        keys.push(format!("score/{score}"));
+    }
+    for key in keys {
+        let canvas = atlas.canvas(&key).expect("key is registered");
+        assert!(
+            canvas.pixels().chunks(4).any(|pixel| pixel[3] != 0),
+            "{key} is blank"
+        );
+    }
 }
 
 #[test]

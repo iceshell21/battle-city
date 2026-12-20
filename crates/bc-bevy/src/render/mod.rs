@@ -10,6 +10,7 @@ use bevy::prelude::*;
 pub mod atlas;
 pub mod bake;
 pub mod draw;
+pub mod effects;
 pub mod stage;
 pub mod terrain;
 

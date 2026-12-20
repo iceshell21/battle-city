@@ -143,6 +143,25 @@ impl PixelCanvas {
         self.pixels[index..index + 4].copy_from_slice(&out);
     }
 
+    /// Fills an SVG path after rotating it by `degrees` (clockwise on screen)
+    /// around the origin and translating it by `(dx, dy)`.
+    pub fn path_with_transform(&mut self, d: &str, color: Color, degrees: f64, dx: i32, dy: i32) {
+        let radians = degrees.to_radians();
+        let (sin, cos) = radians.sin_cos();
+        for polygon in parse_path(d) {
+            let transformed: Vec<(f64, f64)> = polygon
+                .into_iter()
+                .map(|(x, y)| {
+                    (
+                        x * cos - y * sin + f64::from(dx),
+                        x * sin + y * cos + f64::from(dy),
+                    )
+                })
+                .collect();
+            self.fill_polygon(&transformed, color.to_srgba());
+        }
+    }
+
     /// Fills a polygon with the even-odd rule.
     fn fill_polygon(&mut self, points: &[(f64, f64)], color: Srgba) {
         if points.len() < 3 {
