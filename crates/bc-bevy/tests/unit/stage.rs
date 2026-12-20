@@ -280,6 +280,10 @@ fn test_syncs_bullet_pool_by_id() {
     let remaining = first_child(&mut app, Layer::Bullet).expect("remaining bullet");
     let transform = app.world().get::<Transform>(remaining).expect("transform");
     assert_eq!(transform.translation, Vec3::new(64.0, 80.0, 0.0));
+    assert_eq!(
+        app.world().get::<Anchor>(remaining),
+        Some(&Anchor::TOP_LEFT)
+    );
 }
 
 #[test]
@@ -327,6 +331,7 @@ fn test_syncs_power_up_visibility() {
         .get("powerup/star")
         .expect("texture");
     assert_eq!(image, expected);
+    assert_eq!(app.world().get::<Anchor>(entity), Some(&Anchor::TOP_LEFT));
 }
 
 #[test]
@@ -435,6 +440,7 @@ fn test_syncs_helmet_blink() {
             .expect("helmet texture")
     };
     assert_eq!(image(&app), expected(&app, 0));
+    assert_eq!(app.world().get::<Anchor>(entity), Some(&Anchor::TOP_LEFT));
     app.world_mut()
         .resource_mut::<StageView>()
         .set_time(frame(2));
@@ -474,6 +480,12 @@ fn test_syncs_explosion_sprite() {
     let entity = first_child(&mut app, Layer::Explosion).expect("explosion");
     let transform = app.world().get::<Transform>(entity).expect("transform");
     assert_eq!(transform.translation, Vec3::new(64.0, 96.0, 0.0));
+    let anchor = app
+        .world()
+        .get::<Anchor>(entity)
+        .copied()
+        .unwrap_or_default();
+    assert_eq!(anchor, Anchor::CENTER);
     let image = app
         .world()
         .get::<Sprite>(entity)
@@ -522,4 +534,12 @@ fn test_syncs_flicker_and_score_textures() {
         atlas.get(&expected_flicker).expect("flicker texture")
     );
     assert_eq!(score_image, atlas.get("score/500").expect("score texture"));
+    assert_eq!(
+        app.world().get::<Anchor>(flicker_entity),
+        Some(&Anchor::TOP_LEFT)
+    );
+    assert_eq!(
+        app.world().get::<Anchor>(score_entity),
+        Some(&Anchor::TOP_LEFT)
+    );
 }
