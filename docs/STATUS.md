@@ -411,17 +411,17 @@ Implementation status by task and milestone.
 | TASK-G-59 | M2 Rendering and input | `powerup_pick` | done |
 | TASK-G-60 | M2 Rendering and input | `statistics_1` | done |
 | TASK-G-61 | M2 Rendering and input | `snow_slide` | done |
-| TASK-E-01 | M3 UI shell | Root mount contract | todo |
-| TASK-E-02 | M3 UI shell | Startup audio preload | todo |
-| TASK-E-03 | M3 UI shell | First-gesture audio unlock | todo |
-| TASK-E-04 | M3 UI shell | Route model and route table | todo |
-| TASK-E-05 | M3 UI shell | Route parsing and segment decoding | todo |
-| TASK-E-06 | M3 UI shell | Multi-player route flag | todo |
-| TASK-E-07 | M3 UI shell | Invalid parameter fallbacks | todo |
-| TASK-E-08 | M3 UI shell | Route path builders and encoding | todo |
-| TASK-E-09 | M3 UI shell | Navigation history: push, replace, back | todo |
-| TASK-E-10 | M3 UI shell | Route change notification and snapshot caching | todo |
-| TASK-E-11 | M3 UI shell | Canonical redirects | todo |
+| TASK-E-01 | M3 UI shell | Root mount contract | done |
+| TASK-E-02 | M3 UI shell | Startup audio preload | done |
+| TASK-E-03 | M3 UI shell | First-gesture audio unlock | done |
+| TASK-E-04 | M3 UI shell | Route model and route table | done |
+| TASK-E-05 | M3 UI shell | Route parsing and segment decoding | done |
+| TASK-E-06 | M3 UI shell | Multi-player route flag | done |
+| TASK-E-07 | M3 UI shell | Invalid parameter fallbacks | done |
+| TASK-E-08 | M3 UI shell | Route path builders and encoding | done |
+| TASK-E-09 | M3 UI shell | Navigation history: push, replace, back | done |
+| TASK-E-10 | M3 UI shell | Route change notification and snapshot caching | done |
+| TASK-E-11 | M3 UI shell | Canonical redirects | done |
 | TASK-E-12 | M3 UI shell | Screen dispatch | todo |
 | TASK-E-13 | M3 UI shell | UI store shape and actions | todo |
 | TASK-E-14 | M3 UI shell | Persistence key and schema | todo |
