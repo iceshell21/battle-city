@@ -331,15 +331,15 @@ Implementation status by task and milestone.
 | TASK-D-54 | M2 Rendering and input | Tank color selection | todo |
 | TASK-D-55 | M2 Rendering and input | Power-up-carrier bot color cycle | todo |
 | TASK-D-56 | M2 Rendering and input | Armor bot hp color cycles | todo |
-| TASK-D-57 | M2 Rendering and input | Bullet sprite | in-progress |
-| TASK-D-58 | M2 Rendering and input | Explosion sprite set, sizes and palette | in-progress |
-| TASK-D-59 | M2 Rendering and input | Explosion animation timelines | in-progress |
-| TASK-D-60 | M2 Rendering and input | Power-up sprite set and palette | in-progress |
-| TASK-D-61 | M2 Rendering and input | Spawn-star shapes | in-progress |
-| TASK-D-62 | M2 Rendering and input | Spawn-star timeline | in-progress |
-| TASK-D-63 | M2 Rendering and input | Helmet shield sprite | in-progress |
-| TASK-D-64 | M2 Rendering and input | Score digits | in-progress |
-| TASK-D-65 | M2 Rendering and input | Score popup set and layout | in-progress |
+| TASK-D-57 | M2 Rendering and input | Bullet sprite | done |
+| TASK-D-58 | M2 Rendering and input | Explosion sprite set, sizes and palette | done |
+| TASK-D-59 | M2 Rendering and input | Explosion animation timelines | done |
+| TASK-D-60 | M2 Rendering and input | Power-up sprite set and palette | done |
+| TASK-D-61 | M2 Rendering and input | Spawn-star shapes | done |
+| TASK-D-62 | M2 Rendering and input | Spawn-star timeline | done |
+| TASK-D-63 | M2 Rendering and input | Helmet shield sprite | done |
+| TASK-D-64 | M2 Rendering and input | Score digits | done |
+| TASK-D-65 | M2 Rendering and input | Score popup set and layout | done |
 | TASK-D-66 | M2 Rendering and input | Stage preview export as an image | todo |
 | TASK-D-67 | M2 Rendering and input | Ground layer composition for previews | todo |
 | TASK-D-68 | M2 Rendering and input | Forest layer composition for previews | todo |
