@@ -6,6 +6,7 @@ use bevy::window::WindowResolution;
 use crate::audio::SoundPlugin;
 use crate::input::InputPlugin;
 use crate::render::{stage, RenderPlugin, FIELD_COLOR, WINDOW_HEIGHT, WINDOW_TITLE, WINDOW_WIDTH};
+use crate::screens::NavigationPlugin;
 
 /// Builds and runs the presentation application.
 pub fn run() {
@@ -26,6 +27,6 @@ pub fn run() {
         .insert_resource(Time::<Fixed>::from_hz(60.0))
         .add_systems(Startup, stage::preview_stage)
         .add_systems(PreUpdate, stage::advance_preview_time)
-        .add_plugins((RenderPlugin, InputPlugin, SoundPlugin))
+        .add_plugins((RenderPlugin, InputPlugin, SoundPlugin, NavigationPlugin))
         .run();
 }
