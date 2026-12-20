@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use serde::{Deserialize, Serialize};
+
 use crate::entities::Tank;
 use crate::types::{Direction, Input};
 
@@ -9,7 +11,7 @@ use crate::types::{Direction, Input};
 ///
 /// The core never sees physical keyboard names; the adapter maps its own
 /// keys to these identifiers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct KeyCode(u32);
 
 impl KeyCode {
@@ -25,7 +27,7 @@ impl KeyCode {
 }
 
 /// Key binding of one player.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlayerControls {
     /// Key that moves up.
     pub up: KeyCode,

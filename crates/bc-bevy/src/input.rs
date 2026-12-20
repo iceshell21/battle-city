@@ -2,14 +2,21 @@
 //!
 //! The core never sees Bevy key names; this module assigns one stable logical
 //! number per supported physical key position (layout independent, like a scan
-//! code), keeps the default player bindings and feeds press/release events into
-//! the core [`InputManager`].
+//! code), keeps the player bindings (persisted as RON) and feeds press/release
+//! events into the core [`InputManager`]. It also owns the pause toggle.
+
+use std::collections::BTreeSet;
+use std::path::Path;
 
 use bc_core::systems::input::{InputManager, InputState, KeyCode as LogicalKey, PlayerControls};
+use bc_core::types::SoundName;
 use bevy::input::keyboard::{KeyCode as PhysicalKey, KeyboardInput};
 use bevy::input::ButtonState;
 use bevy::prelude::*;
 use bevy::window::WindowFocused;
+use serde::{Deserialize, Serialize};
+
+use crate::audio::AudioManager;
 
 /// Logical code of `W`.
 const KEY_W: LogicalKey = LogicalKey::new(1);
@@ -65,6 +72,144 @@ pub const PLAYER_1_CONTROLS: PlayerControls =
 /// Default Player 2 bindings: arrow keys move, `/` fires.
 pub const PLAYER_2_CONTROLS: PlayerControls =
     PlayerControls::new(KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SLASH);
+
+/// One of the five rebindable actions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    /// Move up.
+    Up,
+    /// Move down.
+    Down,
+    /// Move left.
+    Left,
+    /// Move right.
+    Right,
+    /// Fire.
+    Fire,
+}
+
+/// Player bindings, persisted across sessions as RON.
+///
+/// Duplicate codes are allowed: one physical key may drive several actions or
+/// both players. The options screen only warns about them.
+#[derive(Resource, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Bindings {
+    /// Controls of both players.
+    pub players: [PlayerControls; 2],
+}
+
+impl Default for Bindings {
+    fn default() -> Self {
+        Self {
+            players: [PLAYER_1_CONTROLS, PLAYER_2_CONTROLS],
+        }
+    }
+}
+
+impl Bindings {
+    /// Code bound to one action of one player.
+    pub fn code(&self, player: usize, action: Action) -> Option<LogicalKey> {
+        let control = self.players.get(player)?;
+        Some(match action {
+            Action::Up => control.up,
+            Action::Down => control.down,
+            Action::Left => control.left,
+            Action::Right => control.right,
+            Action::Fire => control.fire,
+        })
+    }
+
+    /// Rebinds one action; returns false for an unknown player.
+    pub fn set(&mut self, player: usize, action: Action, code: LogicalKey) -> bool {
+        let Some(control) = self.players.get_mut(player) else {
+            return false;
+        };
+        match action {
+            Action::Up => control.up = code,
+            Action::Down => control.down = code,
+            Action::Left => control.left = code,
+            Action::Right => control.right = code,
+            Action::Fire => control.fire = code,
+        }
+        true
+    }
+
+    /// Resets both players to the default keymaps.
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    /// Codes bound to more than one action or player, in ordered form.
+    pub fn duplicate_codes(&self) -> Vec<LogicalKey> {
+        let mut seen = BTreeSet::new();
+        let mut duplicates = BTreeSet::new();
+        for control in &self.players {
+            for code in control.all_codes() {
+                if !seen.insert(code) {
+                    duplicates.insert(code);
+                }
+            }
+        }
+        duplicates.into_iter().collect()
+    }
+
+    /// Serializes the bindings to RON.
+    pub fn to_ron(&self) -> Result<String, ron::Error> {
+        ron::ser::to_string_pretty(self, ron::ser::PrettyConfig::default())
+    }
+
+    /// Parses bindings from RON.
+    pub fn from_ron(text: &str) -> Result<Self, ron::error::SpannedError> {
+        ron::from_str(text)
+    }
+
+    /// Loads bindings from a RON file, falling back to the defaults when the
+    /// file is absent or invalid.
+    pub fn load_or_default(path: &Path) -> Self {
+        match std::fs::read_to_string(path) {
+            Ok(text) => Self::from_ron(&text).unwrap_or_default(),
+            Err(_) => Self::default(),
+        }
+    }
+
+    /// Saves the bindings as RON.
+    pub fn save(&self, path: &Path) -> std::io::Result<()> {
+        let text = self.to_ron().map_err(std::io::Error::other)?;
+        std::fs::write(path, text)
+    }
+}
+
+/// Pause flag of the battle.
+#[derive(Resource, Debug, Default, PartialEq, Eq)]
+pub struct Paused(pub bool);
+
+/// Whether the loop is running rather than paused.
+fn running(paused: Res<Paused>) -> bool {
+    !paused.0
+}
+
+/// Toggles pause on Escape, plays the pause sound and releases every held key
+/// on resume so keys pressed in the pause menu do not act on the tank.
+fn toggle_pause(
+    mut keys: MessageReader<KeyboardInput>,
+    mut paused: ResMut<Paused>,
+    mut input: ResMut<PlayerInput>,
+    mut audio: Option<ResMut<AudioManager>>,
+) {
+    for key in keys.read() {
+        if key.key_code != PhysicalKey::Escape || key.state != ButtonState::Pressed || key.repeat {
+            continue;
+        }
+        paused.0 = !paused.0;
+        if let Some(audio) = audio.as_mut() {
+            audio.request(SoundName::Pause);
+        }
+        if !paused.0 {
+            input.release_all();
+        }
+        bevy::log::debug!(paused = paused.0, "pause toggled");
+    }
+}
 
 /// Keyboard state and bindings of both players.
 #[derive(Resource, Debug)]
@@ -157,8 +302,13 @@ impl Plugin for InputPlugin {
         app.add_message::<KeyboardInput>()
             .add_message::<WindowFocused>()
             .init_resource::<PlayerInput>()
-            .add_systems(PreUpdate, (read_keyboard, clear_on_focus_loss).chain())
-            .add_systems(FixedUpdate, end_input_tick);
+            .init_resource::<Bindings>()
+            .init_resource::<Paused>()
+            .add_systems(
+                PreUpdate,
+                (read_keyboard, clear_on_focus_loss, toggle_pause).chain(),
+            )
+            .add_systems(FixedUpdate, end_input_tick.run_if(running));
     }
 }
 
