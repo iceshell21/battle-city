@@ -1,5 +1,7 @@
 //! Translation of held keys into tank-level move intents.
 
+use std::collections::BTreeSet;
+
 use crate::entities::Tank;
 use crate::types::{Direction, Input};
 
@@ -7,7 +9,7 @@ use crate::types::{Direction, Input};
 ///
 /// The core never sees physical keyboard names; the adapter maps its own
 /// keys to these identifiers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct KeyCode(u32);
 
 impl KeyCode {
@@ -98,6 +100,129 @@ pub trait InputState {
     fn held(&self, controls: &PlayerControls) -> bool;
     /// Clears tick-scoped edges; called once per logic step.
     fn end_tick(&mut self);
+}
+
+/// Stateful keyboard tracker behind [`InputState`].
+///
+/// Records pressed keys in press order, fire edges, keys suppressed by a
+/// release-all and per-tick activity. It is driven by the presentation adapter
+/// with logical key codes and contains no platform event handling.
+#[derive(Debug, Default, Clone)]
+pub struct InputManager {
+    down: BTreeSet<KeyCode>,
+    order: Vec<KeyCode>,
+    fire_pressed_since: BTreeSet<KeyCode>,
+    suppressed: BTreeSet<KeyCode>,
+    touched_since: BTreeSet<KeyCode>,
+    handled: BTreeSet<KeyCode>,
+}
+
+impl InputManager {
+    /// Creates a manager for the given player bindings.
+    ///
+    /// Every bound code is handled (the adapter may consume those keys for the
+    /// game); with no controls no code is handled.
+    pub fn new(controls: &[PlayerControls]) -> Self {
+        let mut handled = BTreeSet::new();
+        for control in controls {
+            handled.extend(control.all_codes());
+        }
+        Self {
+            handled,
+            ..Self::default()
+        }
+    }
+
+    /// Records a key-down event.
+    ///
+    /// A code already down (auto-repeat) or suppressed by a release-all only
+    /// marks activity: it does not become down again and produces no fire edge.
+    pub fn key_down(&mut self, code: KeyCode) {
+        self.touched_since.insert(code);
+        if self.down.contains(&code) || self.suppressed.contains(&code) {
+            return;
+        }
+        self.down.insert(code);
+        self.order.push(code);
+        self.fire_pressed_since.insert(code);
+    }
+
+    /// Records a key-up event and ends any suppression of the code.
+    pub fn key_up(&mut self, code: KeyCode) {
+        self.down.remove(&code);
+        self.suppressed.remove(&code);
+        self.order.retain(|held| *held != code);
+    }
+
+    /// Suspends every held key until it is released.
+    ///
+    /// Used when resuming from pause: a key still physically held acts as
+    /// released, so it produces no direction, fire or held-fire.
+    pub fn release_all(&mut self) {
+        tracing::trace!(held = self.down.len(), "input released");
+        self.suppressed.extend(self.down.iter().copied());
+        self.down.clear();
+        self.order.clear();
+        self.fire_pressed_since.clear();
+        self.touched_since.clear();
+    }
+
+    /// Discards all state including suppression, e.g. on focus loss.
+    pub fn clear(&mut self) {
+        tracing::trace!(suppressed = self.suppressed.len(), "input cleared");
+        self.down.clear();
+        self.order.clear();
+        self.fire_pressed_since.clear();
+        self.suppressed.clear();
+        self.touched_since.clear();
+    }
+
+    /// Whether the code is logically down (suppressed keys excluded).
+    pub fn is_down(&self, code: KeyCode) -> bool {
+        self.down.contains(&code)
+    }
+
+    /// Whether the code is in the handled set.
+    pub fn is_handled(&self, code: KeyCode) -> bool {
+        self.handled.contains(&code)
+    }
+}
+
+impl InputState for InputManager {
+    fn last_pressed(&self, codes: &[KeyCode]) -> Option<KeyCode> {
+        self.order
+            .iter()
+            .rev()
+            .find(|code| codes.contains(code))
+            .copied()
+    }
+
+    fn consume_fire(&self, code: KeyCode) -> bool {
+        self.down.contains(&code) || self.fire_pressed_since.contains(&code)
+    }
+
+    fn fire_pressed(&self, controls: &PlayerControls) -> bool {
+        self.fire_pressed_since.contains(&controls.fire)
+    }
+
+    fn touched(&self, controls: &PlayerControls) -> bool {
+        controls
+            .all_codes()
+            .iter()
+            .any(|code| self.touched_since.contains(code))
+    }
+
+    fn held(&self, controls: &PlayerControls) -> bool {
+        controls
+            .all_codes()
+            .iter()
+            .any(|code| self.down.contains(code) || self.suppressed.contains(code))
+    }
+
+    fn end_tick(&mut self) {
+        self.fire_pressed_since.clear();
+        self.touched_since.clear();
+    }
 }
 
 /// Translates the held direction keys of a player into a move intent.

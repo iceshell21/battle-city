@@ -1,0 +1,135 @@
+use super::*;
+use bc_core::systems::input::InputState;
+use bevy::input::keyboard::{Key, NativeKey};
+
+fn test_app() -> App {
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins);
+    app.add_plugins(InputPlugin);
+    app.update();
+    app
+}
+
+fn key_event(key: PhysicalKey, state: ButtonState) -> KeyboardInput {
+    KeyboardInput {
+        key_code: key,
+        logical_key: Key::Unidentified(NativeKey::Unidentified),
+        state,
+        text: None,
+        repeat: false,
+        window: Entity::PLACEHOLDER,
+    }
+}
+
+#[test]
+fn test_maps_supported_keys() {
+    assert_eq!(logical_key(PhysicalKey::KeyW), Some(KEY_W));
+    assert_eq!(logical_key(PhysicalKey::KeyJ), Some(KEY_J));
+    assert_eq!(logical_key(PhysicalKey::ArrowUp), Some(KEY_UP));
+    assert_eq!(logical_key(PhysicalKey::Slash), Some(KEY_SLASH));
+    assert_eq!(logical_key(PhysicalKey::F1), None);
+}
+
+#[test]
+fn test_default_keymaps_match_original() {
+    assert_eq!(PLAYER_1_CONTROLS.up, KEY_W);
+    assert_eq!(PLAYER_1_CONTROLS.down, KEY_S);
+    assert_eq!(PLAYER_1_CONTROLS.left, KEY_A);
+    assert_eq!(PLAYER_1_CONTROLS.right, KEY_D);
+    assert_eq!(PLAYER_1_CONTROLS.fire, KEY_J);
+    assert_eq!(PLAYER_2_CONTROLS.up, KEY_UP);
+    assert_eq!(PLAYER_2_CONTROLS.down, KEY_DOWN);
+    assert_eq!(PLAYER_2_CONTROLS.left, KEY_LEFT);
+    assert_eq!(PLAYER_2_CONTROLS.right, KEY_RIGHT);
+    assert_eq!(PLAYER_2_CONTROLS.fire, KEY_SLASH);
+}
+
+#[test]
+fn test_reads_press_and_release() {
+    let mut app = test_app();
+    app.world_mut()
+        .write_message(key_event(PhysicalKey::KeyW, ButtonState::Pressed));
+    app.update();
+    assert!(app
+        .world()
+        .resource::<PlayerInput>()
+        .manager()
+        .is_down(KEY_W));
+    app.world_mut()
+        .write_message(key_event(PhysicalKey::KeyW, ButtonState::Released));
+    app.update();
+    assert!(!app
+        .world()
+        .resource::<PlayerInput>()
+        .manager()
+        .is_down(KEY_W));
+}
+
+#[test]
+fn test_ignores_unsupported_keys() {
+    let mut app = test_app();
+    app.world_mut()
+        .write_message(key_event(PhysicalKey::F1, ButtonState::Pressed));
+    app.update();
+    let input = app.world().resource::<PlayerInput>();
+    assert_eq!(
+        input.manager().last_pressed(&[
+            KEY_W, KEY_S, KEY_A, KEY_D, KEY_J, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SLASH
+        ]),
+        None
+    );
+}
+
+#[test]
+fn test_focus_loss_clears_state() {
+    let mut app = test_app();
+    app.world_mut()
+        .write_message(key_event(PhysicalKey::KeyJ, ButtonState::Pressed));
+    app.update();
+    assert!(app
+        .world()
+        .resource::<PlayerInput>()
+        .manager()
+        .is_down(KEY_J));
+    app.world_mut().write_message(WindowFocused {
+        window: Entity::PLACEHOLDER,
+        focused: false,
+    });
+    app.update();
+    assert!(!app
+        .world()
+        .resource::<PlayerInput>()
+        .manager()
+        .is_down(KEY_J));
+}
+
+#[test]
+fn test_end_tick_clears_edges() {
+    let mut app = test_app();
+    app.world_mut()
+        .write_message(key_event(PhysicalKey::KeyJ, ButtonState::Pressed));
+    app.update();
+    assert!(app
+        .world()
+        .resource::<PlayerInput>()
+        .manager()
+        .fire_pressed(&PLAYER_1_CONTROLS));
+    app.world_mut().resource_mut::<PlayerInput>().end_tick();
+    assert!(!app
+        .world()
+        .resource::<PlayerInput>()
+        .manager()
+        .fire_pressed(&PLAYER_1_CONTROLS));
+}
+
+#[test]
+fn test_release_all_keeps_held() {
+    let mut app = test_app();
+    app.world_mut()
+        .write_message(key_event(PhysicalKey::KeyW, ButtonState::Pressed));
+    app.update();
+    app.world_mut().resource_mut::<PlayerInput>().release_all();
+    let input = app.world().resource::<PlayerInput>();
+    assert!(!input.manager().is_down(KEY_W));
+    assert!(input.manager().held(&PLAYER_1_CONTROLS));
+}

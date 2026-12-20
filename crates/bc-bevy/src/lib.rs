@@ -4,4 +4,5 @@
 //! library; the `battle-city` binary is a thin entry point.
 
 pub mod app;
+pub mod input;
 pub mod render;
