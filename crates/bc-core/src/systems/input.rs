@@ -227,6 +227,163 @@ impl InputState for InputManager {
     }
 }
 
+/// One guest input sample for a logical frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct InputSample {
+    /// Effective direction: the most recently pressed held direction key.
+    pub direction: Option<Direction>,
+    /// Whether fire is held.
+    pub fire_held: bool,
+    /// Whether fire was newly pressed this frame; a press and release counts,
+    /// so fast taps are not lost.
+    pub fire_pressed: bool,
+}
+
+/// Direction order of the wire encoding.
+const SAMPLE_DIRECTIONS: [Direction; 4] = [
+    Direction::Up,
+    Direction::Down,
+    Direction::Left,
+    Direction::Right,
+];
+
+impl InputSample {
+    /// Reads the local key state of one player; the caller runs
+    /// [`InputState::end_tick`] afterwards.
+    pub fn sample(input: &InputManager, controls: &PlayerControls) -> Self {
+        let code = input.last_pressed(&controls.direction_codes());
+        Self {
+            direction: code.and_then(|code| controls.code_to_direction(code)),
+            fire_held: input.is_down(controls.fire),
+            fire_pressed: input.fire_pressed(controls),
+        }
+    }
+
+    /// Encodes the sample into one byte: low 3 bits direction (0 = none),
+    /// bit 3 held fire, bit 4 pressed fire.
+    pub fn encode(self) -> u8 {
+        let direction = match self.direction {
+            Some(direction) => {
+                SAMPLE_DIRECTIONS
+                    .iter()
+                    .position(|candidate| *candidate == direction)
+                    .unwrap_or(0) as u8
+                    + 1
+            }
+            None => 0,
+        };
+        direction | if self.fire_held { 8 } else { 0 } | if self.fire_pressed { 16 } else { 0 }
+    }
+
+    /// Decodes one byte; direction codes 5 to 7 mean no direction.
+    pub fn decode(bits: u8) -> Self {
+        let direction = match bits & 7 {
+            index @ 1..=4 => Some(SAMPLE_DIRECTIONS[index as usize - 1]),
+            _ => None,
+        };
+        Self {
+            direction,
+            fire_held: bits & 8 != 0,
+            fire_pressed: bits & 16 != 0,
+        }
+    }
+}
+
+/// Virtual up key of the remote player on the host.
+pub const REMOTE_UP: KeyCode = KeyCode::new(0x100);
+/// Virtual down key of the remote player on the host.
+pub const REMOTE_DOWN: KeyCode = KeyCode::new(0x101);
+/// Virtual left key of the remote player on the host.
+pub const REMOTE_LEFT: KeyCode = KeyCode::new(0x102);
+/// Virtual right key of the remote player on the host.
+pub const REMOTE_RIGHT: KeyCode = KeyCode::new(0x103);
+/// Virtual fire key of the remote player on the host.
+pub const REMOTE_FIRE: KeyCode = KeyCode::new(0x104);
+
+/// Controls of the remote player on the host; a real keyboard never produces
+/// these codes.
+pub const REMOTE_CONTROLS: PlayerControls = PlayerControls::new(
+    REMOTE_UP,
+    REMOTE_DOWN,
+    REMOTE_LEFT,
+    REMOTE_RIGHT,
+    REMOTE_FIRE,
+);
+
+/// Host-side input that replays guest samples as synthetic key events.
+#[derive(Debug)]
+pub struct RemoteInput {
+    manager: InputManager,
+    ticks: u32,
+}
+
+impl RemoteInput {
+    /// Creates the replay input bound to the remote controls.
+    pub fn new() -> Self {
+        Self {
+            manager: InputManager::new(&[REMOTE_CONTROLS]),
+            ticks: 0,
+        }
+    }
+
+    /// Applies one guest sample.
+    ///
+    /// Every unwanted direction is released unconditionally: a release-all
+    /// after a pause suppresses held keys and only a key-up clears that. A
+    /// pressed fire is released then pressed so an edge is always produced.
+    pub fn apply(&mut self, sample: InputSample) {
+        for (code, direction) in [
+            (REMOTE_UP, Direction::Up),
+            (REMOTE_DOWN, Direction::Down),
+            (REMOTE_LEFT, Direction::Left),
+            (REMOTE_RIGHT, Direction::Right),
+        ] {
+            let wanted = sample.direction == Some(direction);
+            if wanted && !self.manager.is_down(code) {
+                self.manager.key_down(code);
+            } else if !wanted {
+                self.manager.key_up(code);
+            }
+        }
+        if sample.fire_pressed {
+            self.manager.key_up(REMOTE_FIRE);
+            self.manager.key_down(REMOTE_FIRE);
+        } else if sample.fire_held && !self.manager.is_down(REMOTE_FIRE) {
+            self.manager.key_down(REMOTE_FIRE);
+        }
+        if !sample.fire_held {
+            self.manager.key_up(REMOTE_FIRE);
+        }
+    }
+
+    /// Ends the tick and counts it.
+    pub fn end_tick(&mut self) {
+        self.manager.end_tick();
+        self.ticks += 1;
+    }
+
+    /// The replayed key state.
+    pub fn manager(&self) -> &InputManager {
+        &self.manager
+    }
+
+    /// Mutable access to the replayed key state.
+    pub fn manager_mut(&mut self) -> &mut InputManager {
+        &mut self.manager
+    }
+
+    /// Number of finished host ticks.
+    pub fn ticks(&self) -> u32 {
+        self.ticks
+    }
+}
+
+impl Default for RemoteInput {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Translates the held direction keys of a player into a move intent.
 ///
 /// The most recently pressed still-held direction key wins. A key pointing
