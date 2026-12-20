@@ -12,12 +12,13 @@ use bc_core::constants::frame;
 use bc_core::entities::flicker::FlickerShape;
 use bc_core::entities::{Bullet, Explosion, Flicker, PowerUp, ScorePopup, Tank};
 use bc_core::map::TerrainMap;
-use bc_core::types::{Direction, ExplosionShape, PowerUpName, TankColor, TankLevel, TankSide};
+use bc_core::types::{Direction, ExplosionShape, PowerUpName};
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
 
 use super::atlas::{image_from_canvas, SharedAtlas};
 use super::bake::{bake_forest, bake_river, bake_terrain};
+use super::tank;
 use super::{Layer, LayerEntity};
 
 /// Period of the river animation in milliseconds.
@@ -384,44 +385,6 @@ fn spawn_child(commands: &mut Commands, layer: Entity) -> Entity {
     entity
 }
 
-/// Name of a tank side in atlas keys.
-fn side_name(side: TankSide) -> &'static str {
-    match side {
-        TankSide::Player => "player",
-        TankSide::Bot => "bot",
-    }
-}
-
-/// Name of a tank level in atlas keys.
-fn level_name(level: TankLevel) -> &'static str {
-    match level {
-        TankLevel::Basic => "basic",
-        TankLevel::Fast => "fast",
-        TankLevel::Power => "power",
-        TankLevel::Armor => "armor",
-    }
-}
-
-/// Name of a tank color in atlas keys.
-fn color_name(color: TankColor) -> &'static str {
-    match color {
-        TankColor::Yellow => "yellow",
-        TankColor::Green => "green",
-        TankColor::Silver => "silver",
-        TankColor::Red => "red",
-    }
-}
-
-/// Atlas key of a tank sprite.
-fn tank_key(tank: &Tank, shape: u32) -> String {
-    format!(
-        "tank/{}/{}/{}/{shape}",
-        side_name(tank.side),
-        level_name(tank.level),
-        color_name(tank.color)
-    )
-}
-
 /// Current tread shape: an 80 ms two-phase cycle while moving, else retained.
 fn tread_shape(moving: bool, time: f64, last: u32) -> u32 {
     if !moving {
@@ -568,7 +531,7 @@ fn sync_tanks(
             };
             let shape = tread_shape(tank.moving, snapshot.time, entry.last_shape);
             entry.last_shape = shape;
-            let key = tank_key(tank, shape);
+            let key = tank::tank_key(tank, snapshot.time, shape);
             let Ok(handle) = atlas.0.get(&key) else {
                 bevy::log::error!(key, "missing tank texture");
                 continue;

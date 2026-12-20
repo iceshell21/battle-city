@@ -13,6 +13,7 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
 use super::draw::PixelCanvas;
 use super::effects;
+use super::tank;
 use super::terrain;
 
 /// One generated texture: its key and native size.
@@ -123,6 +124,10 @@ pub fn image_from_canvas(canvas: &PixelCanvas) -> Image {
 
 /// Draws the art of one catalog key into its canvas.
 fn draw_sprite(canvas: &mut PixelCanvas, key: &str) {
+    if let Some(tank_key) = key.strip_prefix("tank/") {
+        tank::draw_tank_key(canvas, tank_key);
+        return;
+    }
     match key {
         "brick/true" => terrain::draw_brick(canvas, true),
         "brick/false" => terrain::draw_brick(canvas, false),
