@@ -5,6 +5,7 @@
 //! the original.
 
 pub mod route;
+pub mod title;
 
 use bevy::prelude::*;
 
