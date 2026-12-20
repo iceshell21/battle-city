@@ -94,6 +94,44 @@ impl PixelCanvas {
         }
     }
 
+    /// Copies another canvas downsampled by an integer factor, nearest
+    /// neighbour, source-over.
+    pub fn blit_scaled(&mut self, source: &PixelCanvas, ox: i32, oy: i32, divisor: u32) {
+        if divisor == 0 {
+            return;
+        }
+        for y in 0..source.height / divisor {
+            for x in 0..source.width / divisor {
+                let pixel = source.pixel_at(x * divisor, y * divisor);
+                if pixel[3] == 0 {
+                    continue;
+                }
+                self.blend(ox + x as i32, oy + y as i32, pixel);
+            }
+        }
+    }
+
+    /// Copies a rectangle of another canvas over this one at an offset,
+    /// source-over. The region is `(x, y, width, height)` in source space.
+    pub fn blit_region(
+        &mut self,
+        source: &PixelCanvas,
+        ox: i32,
+        oy: i32,
+        region: (u32, u32, u32, u32),
+    ) {
+        let (rx, ry, width, height) = region;
+        for y in ry..ry.saturating_add(height).min(source.height) {
+            for x in rx..rx.saturating_add(width).min(source.width) {
+                let pixel = source.pixel_at(x, y);
+                if pixel[3] == 0 {
+                    continue;
+                }
+                self.blend(ox + (x - rx) as i32, oy + (y - ry) as i32, pixel);
+            }
+        }
+    }
+
     /// Copies another canvas over this one at an offset, source-over.
     pub fn blit(&mut self, source: &PixelCanvas, ox: i32, oy: i32) {
         for y in 0..source.height {
