@@ -86,6 +86,25 @@ fn test_rasterizes_slice_art() {
 }
 
 #[test]
+fn test_rasterizes_tank_art() {
+    let mut images = Assets::<Image>::default();
+    let atlas = SpriteAtlas::build(&mut images);
+    let tank_keys: Vec<String> = catalog()
+        .into_iter()
+        .map(|spec| spec.key)
+        .filter(|key| key.starts_with("tank/"))
+        .collect();
+    assert_eq!(tank_keys.len(), 64);
+    for key in tank_keys {
+        let canvas = atlas.canvas(&key).expect("key is registered");
+        assert!(
+            canvas.pixels().chunks(4).any(|pixel| pixel[3] != 0),
+            "{key} is blank"
+        );
+    }
+}
+
+#[test]
 fn test_missing_key_fails_fast() {
     let mut images = Assets::<Image>::default();
     let atlas = SpriteAtlas::build(&mut images);

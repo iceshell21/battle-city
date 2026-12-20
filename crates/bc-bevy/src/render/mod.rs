@@ -12,6 +12,7 @@ pub mod bake;
 pub mod draw;
 pub mod effects;
 pub mod stage;
+pub mod tank;
 pub mod terrain;
 
 /// Width of the logical screen in pixels.
