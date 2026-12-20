@@ -340,16 +340,16 @@ Implementation status by task and milestone.
 | TASK-D-63 | M2 Rendering and input | Helmet shield sprite | done |
 | TASK-D-64 | M2 Rendering and input | Score digits | done |
 | TASK-D-65 | M2 Rendering and input | Score popup set and layout | done |
-| TASK-D-66 | M2 Rendering and input | Stage preview export as an image | todo |
-| TASK-D-67 | M2 Rendering and input | Ground layer composition for previews | todo |
-| TASK-D-68 | M2 Rendering and input | Forest layer composition for previews | todo |
-| TASK-D-69 | M2 Rendering and input | Stage preview image and cache | todo |
+| TASK-D-66 | M2 Rendering and input | Stage preview export as an image | done |
+| TASK-D-67 | M2 Rendering and input | Ground layer composition for previews | done |
+| TASK-D-68 | M2 Rendering and input | Forest layer composition for previews | done |
+| TASK-D-69 | M2 Rendering and input | Stage preview image and cache | done |
 | TASK-D-70 | M2 Rendering and input | HUD panel region | todo |
 | TASK-D-71 | M2 Rendering and input | HUD content layout | todo |
 | TASK-D-72 | M2 Rendering and input | Battlefield text overlays | todo |
-| TASK-D-73 | M2 Rendering and input | Pixel snapping, anchors and sampling | todo |
-| TASK-D-74 | M2 Rendering and input | Resource inventory: documents | todo |
-| TASK-D-75 | M2 Rendering and input | Resource inventory: images and sprite sheets | todo |
+| TASK-D-73 | M2 Rendering and input | Pixel snapping, anchors and sampling | done |
+| TASK-D-74 | M2 Rendering and input | Resource inventory: documents | done |
+| TASK-D-75 | M2 Rendering and input | Resource inventory: images and sprite sheets | done |
 | TASK-G-01 | M2 Rendering and input | Default Player 1 keymap | todo |
 | TASK-G-02 | M2 Rendering and input | Default Player 2 keymap | todo |
 | TASK-G-03 | M2 Rendering and input | `PlayerControl` is five required key-code strings | todo |
