@@ -11,6 +11,7 @@ pub mod atlas;
 pub mod bake;
 pub mod draw;
 pub mod effects;
+pub mod preview;
 pub mod stage;
 pub mod tank;
 pub mod terrain;
