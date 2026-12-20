@@ -389,16 +389,16 @@ Implementation status by task and milestone.
 | TASK-G-37 | M2 Rendering and input | LAN input sampling and virtual key replay | todo |
 | TASK-G-38 | M2 Rendering and input | `AudioPort` contract | done |
 | TASK-G-39 | M2 Rendering and input | `SoundName` is a closed set of twelve names | done |
-| TASK-G-40 | M2 Rendering and input | Sound asset inventory and name derivation | todo |
-| TASK-G-41 | M2 Rendering and input | Preload is idempotent and cached | todo |
-| TASK-G-42 | M2 Rendering and input | Loading decodes every asset and tolerates failures | todo |
-| TASK-G-43 | M2 Rendering and input | Audio context is created lazily and failure disables audio | todo |
-| TASK-G-44 | M2 Rendering and input | Autoplay lock and gesture-driven unlock | todo |
-| TASK-G-45 | M2 Rendering and input | `play()` decision order | todo |
-| TASK-G-46 | M2 Rendering and input | Overlap policy: unlimited independent voices | todo |
-| TASK-G-47 | M2 Rendering and input | No volume control; mute gates new playback only | todo |
-| TASK-G-48 | M2 Rendering and input | One shared AudioManager singleton | todo |
-| TASK-G-49 | M2 Rendering and input | Missing sound falls back to silence | todo |
+| TASK-G-40 | M2 Rendering and input | Sound asset inventory and name derivation | done |
+| TASK-G-41 | M2 Rendering and input | Preload is idempotent and cached | done |
+| TASK-G-42 | M2 Rendering and input | Loading decodes every asset and tolerates failures | done |
+| TASK-G-43 | M2 Rendering and input | Audio context is created lazily and failure disables audio | done |
+| TASK-G-44 | M2 Rendering and input | Autoplay lock and gesture-driven unlock | done |
+| TASK-G-45 | M2 Rendering and input | `play()` decision order | done |
+| TASK-G-46 | M2 Rendering and input | Overlap policy: unlimited independent voices | done |
+| TASK-G-47 | M2 Rendering and input | No volume control; mute gates new playback only | done |
+| TASK-G-48 | M2 Rendering and input | One shared AudioManager singleton | done |
+| TASK-G-49 | M2 Rendering and input | Missing sound falls back to silence | done |
 | TASK-G-50 | M2 Rendering and input | `stage_start` | done |
 | TASK-G-51 | M2 Rendering and input | `game_over` | done |
 | TASK-G-52 | M2 Rendering and input | `bullet_shot` | done |
