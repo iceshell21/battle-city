@@ -318,19 +318,19 @@ Implementation status by task and milestone.
 | TASK-D-41 | M2 Rendering and input | Snow 16x16 sprite | done |
 | TASK-D-42 | M2 Rendering and input | Eagle sprite (intact) | done |
 | TASK-D-43 | M2 Rendering and input | Eagle sprite (broken) | done |
-| TASK-D-44 | M2 Rendering and input | Tank palette | todo |
-| TASK-D-45 | M2 Rendering and input | Tank sprite orientation, shape frames and dispatch | todo |
-| TASK-D-46 | M2 Rendering and input | Player basic tank art | todo |
-| TASK-D-47 | M2 Rendering and input | Player fast tank art | todo |
-| TASK-D-48 | M2 Rendering and input | Player power tank art | todo |
-| TASK-D-49 | M2 Rendering and input | Player armor tank art | todo |
-| TASK-D-50 | M2 Rendering and input | Bot basic tank art | todo |
-| TASK-D-51 | M2 Rendering and input | Bot fast tank art | todo |
-| TASK-D-52 | M2 Rendering and input | Bot power tank art | todo |
-| TASK-D-53 | M2 Rendering and input | Bot armor tank art | todo |
-| TASK-D-54 | M2 Rendering and input | Tank color selection | todo |
-| TASK-D-55 | M2 Rendering and input | Power-up-carrier bot color cycle | todo |
-| TASK-D-56 | M2 Rendering and input | Armor bot hp color cycles | todo |
+| TASK-D-44 | M2 Rendering and input | Tank palette | done |
+| TASK-D-45 | M2 Rendering and input | Tank sprite orientation, shape frames and dispatch | done |
+| TASK-D-46 | M2 Rendering and input | Player basic tank art | done |
+| TASK-D-47 | M2 Rendering and input | Player fast tank art | done |
+| TASK-D-48 | M2 Rendering and input | Player power tank art | done |
+| TASK-D-49 | M2 Rendering and input | Player armor tank art | done |
+| TASK-D-50 | M2 Rendering and input | Bot basic tank art | done |
+| TASK-D-51 | M2 Rendering and input | Bot fast tank art | done |
+| TASK-D-52 | M2 Rendering and input | Bot power tank art | done |
+| TASK-D-53 | M2 Rendering and input | Bot armor tank art | done |
+| TASK-D-54 | M2 Rendering and input | Tank color selection | done |
+| TASK-D-55 | M2 Rendering and input | Power-up-carrier bot color cycle | done |
+| TASK-D-56 | M2 Rendering and input | Armor bot hp color cycles | done |
 | TASK-D-57 | M2 Rendering and input | Bullet sprite | done |
 | TASK-D-58 | M2 Rendering and input | Explosion sprite set, sizes and palette | done |
 | TASK-D-59 | M2 Rendering and input | Explosion animation timelines | done |
