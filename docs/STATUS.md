@@ -344,9 +344,9 @@ Implementation status by task and milestone.
 | TASK-D-67 | M2 Rendering and input | Ground layer composition for previews | done |
 | TASK-D-68 | M2 Rendering and input | Forest layer composition for previews | done |
 | TASK-D-69 | M2 Rendering and input | Stage preview image and cache | done |
-| TASK-D-70 | M2 Rendering and input | HUD panel region | todo |
-| TASK-D-71 | M2 Rendering and input | HUD content layout | todo |
-| TASK-D-72 | M2 Rendering and input | Battlefield text overlays | todo |
+| TASK-D-70 | M2 Rendering and input | HUD panel region | done |
+| TASK-D-71 | M2 Rendering and input | HUD content layout | done |
+| TASK-D-72 | M2 Rendering and input | Battlefield text overlays | done |
 | TASK-D-73 | M2 Rendering and input | Pixel snapping, anchors and sampling | done |
 | TASK-D-74 | M2 Rendering and input | Resource inventory: documents | done |
 | TASK-D-75 | M2 Rendering and input | Resource inventory: images and sprite sheets | done |
