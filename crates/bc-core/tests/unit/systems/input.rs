@@ -338,6 +338,128 @@ fn test_empty_controls_handle_nothing() {
 }
 
 #[test]
+fn test_encodes_and_decodes_samples() {
+    assert_eq!(InputSample::default().encode(), 0);
+    assert_eq!(InputSample::decode(0), InputSample::default());
+    for (direction, bits) in [
+        (Direction::Up, 1u8),
+        (Direction::Down, 2),
+        (Direction::Left, 3),
+        (Direction::Right, 4),
+    ] {
+        let full = InputSample {
+            direction: Some(direction),
+            fire_held: true,
+            fire_pressed: true,
+        };
+        assert_eq!(full.encode(), bits | 8 | 16);
+        assert_eq!(InputSample::decode(full.encode()), full);
+        let plain = InputSample {
+            direction: Some(direction),
+            ..InputSample::default()
+        };
+        assert_eq!(plain.encode(), bits);
+    }
+    assert_eq!(InputSample::decode(5).direction, None);
+    assert_eq!(InputSample::decode(7).direction, None);
+}
+
+#[test]
+fn test_samples_local_input() {
+    let mut input = manager();
+    let controls = controls();
+    input.key_down(LEFT);
+    input.key_down(FIRE);
+    let sample = InputSample::sample(&input, &controls);
+    assert_eq!(sample.direction, Some(Direction::Left));
+    assert!(sample.fire_held);
+    assert!(sample.fire_pressed);
+
+    input.end_tick();
+    let sample = InputSample::sample(&input, &controls);
+    assert!(!sample.fire_pressed);
+    assert!(sample.fire_held);
+
+    input.key_up(LEFT);
+    input.key_up(FIRE);
+    let sample = InputSample::sample(&input, &controls);
+    assert_eq!(sample.direction, None);
+    assert!(!sample.fire_held);
+}
+
+#[test]
+fn test_remote_input_replays_direction() {
+    let mut remote = RemoteInput::new();
+    remote.apply(InputSample {
+        direction: Some(Direction::Left),
+        ..InputSample::default()
+    });
+    assert!(remote.manager().is_down(REMOTE_LEFT));
+    assert!(!remote.manager().is_down(REMOTE_UP));
+    remote.apply(InputSample {
+        direction: Some(Direction::Up),
+        ..InputSample::default()
+    });
+    assert!(!remote.manager().is_down(REMOTE_LEFT));
+    assert!(remote.manager().is_down(REMOTE_UP));
+}
+
+#[test]
+fn test_remote_input_forces_fire_edge() {
+    let mut remote = RemoteInput::new();
+    remote.apply(InputSample {
+        fire_held: true,
+        ..InputSample::default()
+    });
+    assert!(remote.manager().consume_fire(REMOTE_FIRE));
+    remote.end_tick();
+    assert!(!remote.manager().fire_pressed(&REMOTE_CONTROLS));
+
+    remote.apply(InputSample {
+        fire_held: true,
+        ..InputSample::default()
+    });
+    assert!(!remote.manager().fire_pressed(&REMOTE_CONTROLS));
+
+    remote.apply(InputSample {
+        fire_held: true,
+        fire_pressed: true,
+        ..InputSample::default()
+    });
+    assert!(remote.manager().fire_pressed(&REMOTE_CONTROLS));
+
+    remote.end_tick();
+    remote.apply(InputSample::default());
+    assert!(!remote.manager().consume_fire(REMOTE_FIRE));
+}
+
+#[test]
+fn test_remote_input_clears_suppression_on_release() {
+    let mut remote = RemoteInput::new();
+    let up = InputSample {
+        direction: Some(Direction::Up),
+        ..InputSample::default()
+    };
+    remote.apply(up);
+    remote.manager_mut().release_all();
+    assert!(!remote.manager().is_down(REMOTE_UP));
+    remote.apply(up);
+    assert!(!remote.manager().is_down(REMOTE_UP));
+    remote.apply(InputSample::default());
+    remote.apply(up);
+    assert!(remote.manager().is_down(REMOTE_UP));
+}
+
+#[test]
+fn test_remote_input_counts_ticks() {
+    let mut remote = RemoteInput::new();
+    assert_eq!(remote.ticks(), 0);
+    remote.end_tick();
+    remote.end_tick();
+    assert_eq!(remote.ticks(), 2);
+}
+
+#[test]
 fn test_shared_key_drives_every_binding() {
     let p1 = PlayerControls::new(UP, DOWN, LEFT, RIGHT, FIRE);
     let p2 = PlayerControls::new(UP, DOWN, LEFT, RIGHT, OTHER);

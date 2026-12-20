@@ -386,7 +386,7 @@ Implementation status by task and milestone.
 | TASK-G-34 | M2 Rendering and input | Pause and resume semantics | done |
 | TASK-G-35 | M2 Rendering and input | Autopilot presence detection | done |
 | TASK-G-36 | M2 Rendering and input | Two-player life borrowing uses the fire edge | done |
-| TASK-G-37 | M2 Rendering and input | LAN input sampling and virtual key replay | todo |
+| TASK-G-37 | M2 Rendering and input | LAN input sampling and virtual key replay | done |
 | TASK-G-38 | M2 Rendering and input | `AudioPort` contract | done |
 | TASK-G-39 | M2 Rendering and input | `SoundName` is a closed set of twelve names | done |
 | TASK-G-40 | M2 Rendering and input | Sound asset inventory and name derivation | done |
