@@ -433,11 +433,11 @@ Implementation status by task and milestone.
 | TASK-E-20 | M3 UI shell | Score formatting | done |
 | TASK-E-21 | M3 UI shell | Animation clock | done |
 | TASK-E-22 | M3 UI shell | Title screen composition | todo |
-| TASK-E-23 | M3 UI shell | Title menu model and LAN variant | todo |
-| TASK-E-24 | M3 UI shell | Title menu keyboard navigation | todo |
-| TASK-E-25 | M3 UI shell | Title menu destinations | todo |
-| TASK-E-26 | M3 UI shell | Options shortcut (O key) | todo |
-| TASK-E-27 | M3 UI shell | Title score line | todo |
+| TASK-E-23 | M3 UI shell | Title menu model and LAN variant | done |
+| TASK-E-24 | M3 UI shell | Title menu keyboard navigation | done |
+| TASK-E-25 | M3 UI shell | Title menu destinations | done |
+| TASK-E-26 | M3 UI shell | Options shortcut (O key) | done |
+| TASK-E-27 | M3 UI shell | Title score line | done |
 | TASK-E-28 | M3 UI shell | About overlay content | todo |
 | TASK-E-29 | M3 UI shell | About overlay dismissal | todo |
 | TASK-E-30 | M3 UI shell | Title help overlay | todo |
