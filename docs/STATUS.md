@@ -423,15 +423,15 @@ Implementation status by task and milestone.
 | TASK-E-10 | M3 UI shell | Route change notification and snapshot caching | done |
 | TASK-E-11 | M3 UI shell | Canonical redirects | done |
 | TASK-E-12 | M3 UI shell | Screen dispatch | todo |
-| TASK-E-13 | M3 UI shell | UI store shape and actions | todo |
-| TASK-E-14 | M3 UI shell | Persistence key and schema | todo |
-| TASK-E-15 | M3 UI shell | Default values | todo |
-| TASK-E-16 | M3 UI shell | Hi-score update rule | todo |
-| TASK-E-17 | M3 UI shell | Custom stage upsert and delete | todo |
-| TASK-E-18 | M3 UI shell | Binding mutation and reset | todo |
-| TASK-E-19 | M3 UI shell | Stage sequence (builtin + custom) | todo |
-| TASK-E-20 | M3 UI shell | Score formatting | todo |
-| TASK-E-21 | M3 UI shell | Animation clock | todo |
+| TASK-E-13 | M3 UI shell | UI store shape and actions | done |
+| TASK-E-14 | M3 UI shell | Persistence key and schema | done |
+| TASK-E-15 | M3 UI shell | Default values | done |
+| TASK-E-16 | M3 UI shell | Hi-score update rule | done |
+| TASK-E-17 | M3 UI shell | Custom stage upsert and delete | done |
+| TASK-E-18 | M3 UI shell | Binding mutation and reset | done |
+| TASK-E-19 | M3 UI shell | Stage sequence (builtin + custom) | done |
+| TASK-E-20 | M3 UI shell | Score formatting | done |
+| TASK-E-21 | M3 UI shell | Animation clock | done |
 | TASK-E-22 | M3 UI shell | Title screen composition | todo |
 | TASK-E-23 | M3 UI shell | Title menu model and LAN variant | todo |
 | TASK-E-24 | M3 UI shell | Title menu keyboard navigation | todo |

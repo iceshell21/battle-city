@@ -302,7 +302,6 @@ impl Plugin for InputPlugin {
         app.add_message::<KeyboardInput>()
             .add_message::<WindowFocused>()
             .init_resource::<PlayerInput>()
-            .init_resource::<Bindings>()
             .init_resource::<Paused>()
             .add_systems(
                 PreUpdate,
