@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use bc_core::constants::frame;
+use bc_core::constants::{frame, INITIAL_LIVES};
 use bc_core::entities::flicker::FlickerShape;
 use bc_core::entities::{Bullet, Explosion, Flicker, PowerUp, ScorePopup, Tank};
 use bc_core::map::TerrainMap;
@@ -18,6 +18,7 @@ use bevy::sprite::Anchor;
 
 use super::atlas::{image_from_canvas, SharedAtlas};
 use super::bake::{bake_forest, bake_river, bake_terrain};
+use super::hud::HudView;
 use super::tank;
 use super::{Layer, LayerEntity};
 
@@ -289,7 +290,7 @@ pub(crate) fn sync_stage(
 /// Fills the view with the first built-in stage as a preview.
 ///
 /// This is a bridge until the session owns the view.
-pub fn preview_stage(mut view: ResMut<StageView>) {
+pub fn preview_stage(mut view: ResMut<StageView>, mut hud: ResMut<HudView>) {
     let Ok(registry) = bc_core::map::StageRegistry::builtin() else {
         return;
     };
@@ -299,6 +300,10 @@ pub fn preview_stage(mut view: ResMut<StageView>) {
     let Ok(parsed) = bc_core::map::parse_stage(stage) else {
         return;
     };
+    hud.hud_visible = true;
+    hud.remaining_bots = parsed.bots.len() as u32;
+    hud.lives = vec![INITIAL_LIVES];
+    hud.stage_name = parsed.name.clone();
     view.set_stage(parsed.terrain);
     bevy::log::info!("previewing stage 1");
 }

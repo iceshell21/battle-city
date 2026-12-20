@@ -11,10 +11,12 @@ pub mod atlas;
 pub mod bake;
 pub mod draw;
 pub mod effects;
+pub mod hud;
 pub mod preview;
 pub mod stage;
 pub mod tank;
 pub mod terrain;
+pub mod text;
 
 /// Width of the logical screen in pixels.
 pub const SCREEN_WIDTH: f32 = 256.0;
@@ -137,12 +139,19 @@ impl Plugin for RenderPlugin {
         app.init_resource::<stage::StageView>()
             .init_resource::<stage::StageRender>()
             .init_resource::<stage::SpritePools>()
+            .init_resource::<hud::HudView>()
+            .init_resource::<hud::HudRender>()
             .configure_sets(Update, (RenderSet::Mount, RenderSet::Sync).chain())
             .add_systems(Startup, (spawn_render_root, atlas::build_shared_atlas))
             .add_systems(Update, stage::mount_stage.in_set(RenderSet::Mount))
             .add_systems(
                 Update,
-                (stage::sync_stage, stage::sync_entities, sync_render)
+                (
+                    stage::sync_stage,
+                    stage::sync_entities,
+                    hud::sync_hud,
+                    sync_render,
+                )
                     .chain()
                     .in_set(RenderSet::Sync),
             )
@@ -189,6 +198,7 @@ fn spawn_render_root(mut commands: Commands) {
                     ));
                 }
             });
+            hud::spawn_hud(root);
         });
 }
 
