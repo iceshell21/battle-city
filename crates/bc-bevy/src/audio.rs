@@ -7,6 +7,7 @@
 //! audio device all degrade to silence instead of failing.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use bc_core::types::{AudioPort, SoundName};
 use bevy::audio::{AudioPlayer, AudioSource, PlaybackSettings};
@@ -28,27 +29,68 @@ pub const SOUND_NAMES: [SoundName; 12] = [
     SoundName::SnowSlide,
 ];
 
-/// File stem of a sound, equal to its asset file name.
-pub fn sound_file(name: SoundName) -> &'static str {
-    match name {
-        SoundName::StageStart => "stage_start",
-        SoundName::GameOver => "game_over",
-        SoundName::BulletShot => "bullet_shot",
-        SoundName::BulletHit1 => "bullet_hit_1",
-        SoundName::BulletHit2 => "bullet_hit_2",
-        SoundName::Explosion1 => "explosion_1",
-        SoundName::Explosion2 => "explosion_2",
-        SoundName::Pause => "pause",
-        SoundName::PowerupAppear => "powerup_appear",
-        SoundName::PowerupPick => "powerup_pick",
-        SoundName::Statistics1 => "statistics_1",
-        SoundName::SnowSlide => "snow_slide",
-    }
-}
+/// Sound data of every name, compiled into the binary.
+///
+/// The OGG files live under `assets/sounds/` as the sources of these byte
+/// slices; the running application never reads them from disk.
+const SOUND_BYTES: [(SoundName, &[u8]); 12] = [
+    (
+        SoundName::StageStart,
+        include_bytes!("../../../assets/sounds/stage_start.ogg"),
+    ),
+    (
+        SoundName::GameOver,
+        include_bytes!("../../../assets/sounds/game_over.ogg"),
+    ),
+    (
+        SoundName::BulletShot,
+        include_bytes!("../../../assets/sounds/bullet_shot.ogg"),
+    ),
+    (
+        SoundName::BulletHit1,
+        include_bytes!("../../../assets/sounds/bullet_hit_1.ogg"),
+    ),
+    (
+        SoundName::BulletHit2,
+        include_bytes!("../../../assets/sounds/bullet_hit_2.ogg"),
+    ),
+    (
+        SoundName::Explosion1,
+        include_bytes!("../../../assets/sounds/explosion_1.ogg"),
+    ),
+    (
+        SoundName::Explosion2,
+        include_bytes!("../../../assets/sounds/explosion_2.ogg"),
+    ),
+    (
+        SoundName::Pause,
+        include_bytes!("../../../assets/sounds/pause.ogg"),
+    ),
+    (
+        SoundName::PowerupAppear,
+        include_bytes!("../../../assets/sounds/powerup_appear.ogg"),
+    ),
+    (
+        SoundName::PowerupPick,
+        include_bytes!("../../../assets/sounds/powerup_pick.ogg"),
+    ),
+    (
+        SoundName::Statistics1,
+        include_bytes!("../../../assets/sounds/statistics_1.ogg"),
+    ),
+    (
+        SoundName::SnowSlide,
+        include_bytes!("../../../assets/sounds/snow_slide.ogg"),
+    ),
+];
 
-/// Asset path of a sound.
-pub fn sound_path(name: SoundName) -> String {
-    format!("sounds/{}.ogg", sound_file(name))
+/// Embedded OGG data of a sound.
+pub fn sound_bytes(name: SoundName) -> &'static [u8] {
+    SOUND_BYTES
+        .iter()
+        .find(|(candidate, _)| *candidate == name)
+        .map(|(_, bytes)| *bytes)
+        .unwrap_or(&[])
 }
 
 /// One shared audio manager implementing the engine's audio port.
@@ -65,15 +107,18 @@ impl AudioManager {
         self.sounds.insert(name, handle);
     }
 
-    /// Loads every sound from the asset server.
+    /// Loads every embedded sound into the audio assets.
     ///
-    /// Loading happens once per application lifetime; failures are not
-    /// retried and leave the sound silent.
-    pub fn load(&mut self, assets: &AssetServer) {
-        for name in SOUND_NAMES {
-            self.register(name, assets.load(sound_path(name)));
+    /// Loading happens once per application lifetime; a name that is missing
+    /// stays silent.
+    pub fn load(&mut self, assets: &mut Assets<AudioSource>) {
+        for (name, bytes) in SOUND_BYTES {
+            let source = AudioSource {
+                bytes: Arc::from(bytes),
+            };
+            self.register(name, assets.add(source));
         }
-        bevy::log::debug!(sounds = self.sounds.len(), "sounds requested");
+        bevy::log::debug!(sounds = self.sounds.len(), "sounds embedded");
     }
 
     /// Handle of a sound, if it was loaded.
@@ -123,9 +168,9 @@ impl AudioPort for AudioManager {
     }
 }
 
-/// Loads the sounds once at startup.
-fn load_sounds(mut manager: ResMut<AudioManager>, assets: Res<AssetServer>) {
-    manager.load(&assets);
+/// Loads the embedded sounds once at startup.
+fn load_sounds(mut manager: ResMut<AudioManager>, mut assets: ResMut<Assets<AudioSource>>) {
+    manager.load(&mut assets);
 }
 
 /// Turns queued requests into one-shot voices.
@@ -146,7 +191,7 @@ impl Plugin for SoundPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<AudioManager>()
             .add_systems(Update, flush_audio);
-        if app.world().get_resource::<AssetServer>().is_some() {
+        if app.world().get_resource::<Assets<AudioSource>>().is_some() {
             app.add_systems(Startup, load_sounds);
         }
     }

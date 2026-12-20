@@ -11,11 +11,27 @@ fn manager_with_sounds() -> AudioManager {
 }
 
 #[test]
-fn test_sound_paths_are_named_after_files() {
-    assert_eq!(sound_path(SoundName::StageStart), "sounds/stage_start.ogg");
-    assert_eq!(sound_path(SoundName::BulletHit1), "sounds/bullet_hit_1.ogg");
-    let names: BTreeSet<&str> = SOUND_NAMES.iter().map(|name| sound_file(*name)).collect();
-    assert_eq!(names.len(), 12);
+fn test_sound_bytes_cover_every_name() {
+    let mut seen = BTreeSet::new();
+    for (name, bytes) in SOUND_BYTES {
+        assert!(seen.insert(name), "{name:?} is duplicated");
+        assert!(bytes.starts_with(b"OggS"), "{name:?} is not an OGG file");
+    }
+    assert_eq!(seen.len(), 12);
+    assert!(!sound_bytes(SoundName::Pause).is_empty());
+}
+
+#[test]
+fn test_load_registers_embedded_sounds() {
+    let mut manager = AudioManager::default();
+    let mut assets = Assets::<AudioSource>::default();
+    manager.load(&mut assets);
+    assert_eq!(assets.len(), 12);
+    for name in SOUND_NAMES {
+        let handle = manager.handle(name).expect("handle");
+        let source = assets.get(&handle).expect("source");
+        assert!(!source.bytes.is_empty());
+    }
 }
 
 #[test]
