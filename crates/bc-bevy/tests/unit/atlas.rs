@@ -57,6 +57,35 @@ fn test_build_registers_every_texture() {
 }
 
 #[test]
+fn test_rasterizes_slice_art() {
+    let mut images = Assets::<Image>::default();
+    let atlas = SpriteAtlas::build(&mut images);
+    let mut keys: Vec<String> = vec![String::from("bullet")];
+    for shape in ["s0", "s1", "s2", "b0", "b1"] {
+        keys.push(format!("explosion/{shape}"));
+    }
+    for name in ["tank", "star", "grenade", "timer", "helmet", "shovel"] {
+        keys.push(format!("powerup/{name}"));
+    }
+    for frame in 0..4 {
+        keys.push(format!("flicker/{frame}"));
+    }
+    for frame in 0..2 {
+        keys.push(format!("helmet/{frame}"));
+    }
+    for score in [100, 200, 300, 400, 500] {
+        keys.push(format!("score/{score}"));
+    }
+    for key in keys {
+        let canvas = atlas.canvas(&key).expect("key is registered");
+        assert!(
+            canvas.pixels().chunks(4).any(|pixel| pixel[3] != 0),
+            "{key} is blank"
+        );
+    }
+}
+
+#[test]
 fn test_missing_key_fails_fast() {
     let mut images = Assets::<Image>::default();
     let atlas = SpriteAtlas::build(&mut images);
