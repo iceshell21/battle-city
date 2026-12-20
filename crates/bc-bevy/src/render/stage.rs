@@ -378,6 +378,15 @@ fn flicker_key(shape: FlickerShape) -> &'static str {
     }
 }
 
+/// Snaps a logical position to whole pixels.
+///
+/// The root scales by 2 with nearest sampling, so a whole logical coordinate
+/// lands on whole device pixels and stays crisp; this is the native
+/// equivalent of the original's `roundPixels`.
+fn pixel_xyz(x: f64, y: f64, z: f32) -> Transform {
+    Transform::from_xyz(x.round() as f32, y.round() as f32, z)
+}
+
 /// Spawns a default sprite as a child of a layer.
 fn spawn_child(commands: &mut Commands, layer: Entity) -> Entity {
     let entity = commands.spawn(Sprite::default()).id();
@@ -479,7 +488,7 @@ fn sync_power_ups(
         commands.entity(*entity).insert((
             Sprite::from_image(handle),
             Anchor::TOP_LEFT,
-            Transform::from_xyz(power_up.x as f32, power_up.y as f32, 0.0),
+            pixel_xyz(power_up.x, power_up.y, 0.0),
             if power_up.visible {
                 Visibility::Visible
             } else {
@@ -538,7 +547,7 @@ fn sync_tanks(
             };
             commands.entity(entry.entity).insert((
                 Sprite::from_image(handle),
-                Transform::from_xyz(tank.x as f32 + 8.0, tank.y as f32 + 8.0, 0.0)
+                pixel_xyz(tank.x + 8.0, tank.y + 8.0, 0.0)
                     .with_rotation(Quat::from_rotation_z(direction_rotation(tank.direction))),
                 if tank.visible {
                     Visibility::Visible
@@ -571,7 +580,7 @@ fn sync_tanks(
             commands.entity(*entity).insert((
                 Sprite::from_image(handle.clone()),
                 Anchor::TOP_LEFT,
-                Transform::from_xyz(tank.x as f32, tank.y as f32, 0.0),
+                pixel_xyz(tank.x, tank.y, 0.0),
             ));
         }
     }
@@ -605,7 +614,7 @@ fn sync_bullets(
             commands.entity(*entity).insert((
                 Sprite::from_image(handle.clone()),
                 Anchor::TOP_LEFT,
-                Transform::from_xyz(bullet.x as f32, bullet.y as f32, 0.0),
+                pixel_xyz(bullet.x, bullet.y, 0.0),
             ));
         }
     }
@@ -642,7 +651,7 @@ fn sync_explosions(
         };
         commands.entity(*entity).insert((
             Sprite::from_image(handle),
-            Transform::from_xyz(explosion.cx as f32, explosion.cy as f32, 0.0),
+            pixel_xyz(explosion.cx, explosion.cy, 0.0),
         ));
     }
 }
@@ -676,7 +685,7 @@ fn sync_flickers(
             commands.entity(*entity).insert((
                 Sprite::from_image(handle),
                 Anchor::TOP_LEFT,
-                Transform::from_xyz(flicker.x() as f32, flicker.y() as f32, 0.0),
+                pixel_xyz(flicker.x(), flicker.y(), 0.0),
             ));
         }
     }
@@ -714,7 +723,7 @@ fn sync_score_popups(
         commands.entity(*entity).insert((
             Sprite::from_image(handle),
             Anchor::TOP_LEFT,
-            Transform::from_xyz(popup.x as f32, popup.y as f32, 0.0),
+            pixel_xyz(popup.x, popup.y, 0.0),
             if popup.visible() {
                 Visibility::Visible
             } else {

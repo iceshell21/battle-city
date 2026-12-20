@@ -287,6 +287,25 @@ fn test_syncs_bullet_pool_by_id() {
 }
 
 #[test]
+fn test_snaps_sprite_positions_to_pixels() {
+    let mut app = test_app();
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .set_stage(stage_map(&[]));
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .snapshot
+        .as_mut()
+        .expect("snapshot")
+        .bullets
+        .push(bullet(1, 64.4, 80.6));
+    app.update();
+    let entity = first_child(&mut app, Layer::Bullet).expect("bullet");
+    let transform = app.world().get::<Transform>(entity).expect("transform");
+    assert_eq!(transform.translation, Vec3::new(64.0, 81.0, 0.0));
+}
+
+#[test]
 fn test_syncs_power_up_visibility() {
     let mut app = test_app();
     app.world_mut()
