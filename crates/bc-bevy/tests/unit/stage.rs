@@ -385,10 +385,17 @@ fn test_syncs_tank_sprite_and_tread() {
             .expect("sprite")
     };
     let expected = |app: &App, shape: u32| {
+        let time = app
+            .world()
+            .resource::<StageView>()
+            .snapshot
+            .as_ref()
+            .map(|snapshot| snapshot.time)
+            .unwrap_or(0.0);
         app.world()
             .resource::<SharedAtlas>()
             .0
-            .get(&tank_key(&tank, shape))
+            .get(&tank::tank_key(&tank, time, shape))
             .expect("tank texture")
     };
     assert_eq!(sprite(&app), expected(&app, 0));
@@ -407,6 +414,44 @@ fn test_syncs_tank_sprite_and_tread() {
     app.world_mut().resource_mut::<StageView>().set_time(160.0);
     app.update();
     assert_eq!(sprite(&app), expected(&app, 1));
+}
+
+#[test]
+fn test_syncs_time_dependent_tank_color() {
+    let mut app = test_app();
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .set_stage(stage_map(&[]));
+    let mut tank = Tank::new(1, TankSide::Bot, 32.0, 48.0);
+    tank.with_power_up = true;
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .snapshot
+        .as_mut()
+        .expect("snapshot")
+        .tanks
+        .push(tank);
+    app.update();
+    let entity = first_child(&mut app, Layer::Tank).expect("tank");
+    let image = |app: &App| {
+        app.world()
+            .get::<Sprite>(entity)
+            .map(|sprite| sprite.image.clone())
+            .expect("sprite")
+    };
+    let texture = |app: &App, key: &str| {
+        app.world()
+            .resource::<SharedAtlas>()
+            .0
+            .get(key)
+            .expect("texture")
+    };
+    assert_eq!(image(&app), texture(&app, "tank/bot/basic/red/0"));
+    app.world_mut()
+        .resource_mut::<StageView>()
+        .set_time(frame(8));
+    app.update();
+    assert_eq!(image(&app), texture(&app, "tank/bot/basic/silver/0"));
 }
 
 #[test]

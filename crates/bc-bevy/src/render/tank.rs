@@ -5,6 +5,8 @@
 //! come from a three-role palette per tank color, and bots may override the
 //! palette color over time (power-up carriers alternate, armor flashes by hp).
 
+use bc_core::constants::frame;
+use bc_core::entities::Tank;
 use bc_core::types::{TankColor, TankLevel, TankSide};
 use bevy::prelude::*;
 
@@ -103,6 +105,16 @@ pub fn draw_tank_key(canvas: &mut PixelCanvas, key: &str) {
     draw_tank(canvas, side, level, color, shape);
 }
 
+/// Atlas key of a tank at a time.
+pub fn tank_key(tank: &Tank, time: f64, shape: u32) -> String {
+    format!(
+        "tank/{}/{}/{}/{shape}",
+        side_name(tank.side),
+        level_name(tank.level),
+        color_name(tank_color(tank, time))
+    )
+}
+
 /// Name of a tank side in atlas keys.
 fn side_name(side: TankSide) -> &'static str {
     match side {
@@ -160,6 +172,78 @@ fn parse_color(name: &str) -> Option<TankColor> {
         "red" => Some(TankColor::Red),
         _ => None,
     }
+}
+
+/// One entry of a color timing sequence: color and duration in frames.
+type ColorTiming = &'static [(TankColor, u32)];
+
+/// Power-up carrier cycle: red 8 frames, silver 8 frames.
+const WITH_POWER_UP_COLORS: ColorTiming = &[(TankColor::Red, 8), (TankColor::Silver, 8)];
+
+/// Armor flash sequence at two hit points.
+const ARMOR_HP_2: ColorTiming = &[
+    (TankColor::Green, 3),
+    (TankColor::Yellow, 1),
+    (TankColor::Green, 1),
+    (TankColor::Yellow, 1),
+];
+
+/// Armor flash sequence at three hit points.
+const ARMOR_HP_3: ColorTiming = &[
+    (TankColor::Silver, 3),
+    (TankColor::Yellow, 1),
+    (TankColor::Silver, 1),
+    (TankColor::Yellow, 1),
+];
+
+/// Armor flash sequence at four hit points.
+const ARMOR_HP_4: ColorTiming = &[
+    (TankColor::Silver, 3),
+    (TankColor::Green, 1),
+    (TankColor::Silver, 1),
+    (TankColor::Green, 1),
+];
+
+/// Color at an elapsed time inside a timing sequence.
+///
+/// A negative elapsed time keeps a negative remainder and therefore returns
+/// the first entry, matching the original modulo semantics.
+fn pick_color(timing: ColorTiming, elapsed: f64) -> TankColor {
+    let period: f64 = timing.iter().map(|(_, frames)| frame(*frames)).sum();
+    let mut t = elapsed % period;
+    for (color, frames) in timing {
+        t -= frame(*frames);
+        if t < 0.0 {
+            return *color;
+        }
+    }
+    timing[timing.len() - 1].0
+}
+
+/// Color a tank is drawn with at a time.
+///
+/// Players keep their color. Bots carrying a power-up alternate red/silver;
+/// armor bots flash by remaining hp. The cycle starts when the tank entered the
+/// field (`born_at`).
+pub fn tank_color(tank: &Tank, time: f64) -> TankColor {
+    if tank.side == TankSide::Player {
+        return tank.color;
+    }
+    let elapsed = time - tank.born_at;
+    if tank.with_power_up {
+        return pick_color(WITH_POWER_UP_COLORS, elapsed);
+    }
+    let armor = if tank.level == TankLevel::Armor {
+        match tank.hp {
+            2 => Some(ARMOR_HP_2),
+            3 => Some(ARMOR_HP_3),
+            4 => Some(ARMOR_HP_4),
+            _ => None,
+        }
+    } else {
+        None
+    };
+    armor.map_or(tank.color, |timing| pick_color(timing, elapsed))
 }
 
 /// Player basic tank.

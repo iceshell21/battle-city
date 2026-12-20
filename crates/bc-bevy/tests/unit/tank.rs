@@ -128,6 +128,15 @@ fn test_stamps_bitmap_rows_in_order() {
 }
 
 #[test]
+fn test_key_names_color_and_shape() {
+    let tank = Tank::new(1, TankSide::Bot, 0.0, 0.0);
+    assert_eq!(tank_key(&tank, 0.0, 0), "tank/bot/basic/silver/0");
+    assert_eq!(tank_key(&tank, 0.0, 1), "tank/bot/basic/silver/1");
+    let player = Tank::new(2, TankSide::Player, 0.0, 0.0);
+    assert_eq!(tank_key(&player, 0.0, 0), "tank/player/basic/yellow/0");
+}
+
+#[test]
 fn test_parses_tank_keys() {
     let mut canvas = PixelCanvas::new(16, 16);
     draw_tank_key(&mut canvas, "player/power/red/1");
@@ -146,4 +155,95 @@ fn test_parses_tank_keys() {
     draw_tank_key(&mut empty, "player/power/purple/1");
     draw_tank_key(&mut empty, "player/power/red/1/extra");
     assert_eq!(painted(&empty), 0);
+}
+
+#[test]
+fn test_player_color_is_fixed() {
+    let mut tank = Tank::new(1, TankSide::Player, 0.0, 0.0);
+    tank.color = TankColor::Green;
+    assert_eq!(tank_color(&tank, 12_345.0), TankColor::Green);
+}
+
+#[test]
+fn test_power_up_carrier_alternates() {
+    let mut tank = Tank::new(1, TankSide::Bot, 0.0, 0.0);
+    tank.with_power_up = true;
+    tank.born_at = 100.0;
+    assert_eq!(tank_color(&tank, 100.0), TankColor::Red);
+    assert_eq!(tank_color(&tank, 100.0 + frame(8) - 0.001), TankColor::Red);
+    assert_eq!(tank_color(&tank, 100.0 + frame(8)), TankColor::Silver);
+    assert_eq!(tank_color(&tank, 100.0 + frame(15)), TankColor::Silver);
+    assert_eq!(tank_color(&tank, 100.0 + frame(16)), TankColor::Red);
+}
+
+#[test]
+fn test_armor_flashes_by_hp() {
+    let sequences: [(u32, [TankColor; 4]); 3] = [
+        (
+            2,
+            [
+                TankColor::Green,
+                TankColor::Yellow,
+                TankColor::Green,
+                TankColor::Yellow,
+            ],
+        ),
+        (
+            3,
+            [
+                TankColor::Silver,
+                TankColor::Yellow,
+                TankColor::Silver,
+                TankColor::Yellow,
+            ],
+        ),
+        (
+            4,
+            [
+                TankColor::Silver,
+                TankColor::Green,
+                TankColor::Silver,
+                TankColor::Green,
+            ],
+        ),
+    ];
+    for (hp, sequence) in sequences {
+        let mut tank = Tank::new(1, TankSide::Bot, 0.0, 0.0);
+        tank.level = TankLevel::Armor;
+        tank.hp = hp;
+        for (index, color) in sequence.iter().enumerate() {
+            let start = match index {
+                0 => 0.0,
+                1 => frame(3),
+                2 => frame(4),
+                _ => frame(5),
+            };
+            assert_eq!(tank_color(&tank, start), *color, "hp {hp} segment {index}");
+        }
+        assert_eq!(
+            tank_color(&tank, frame(6) + 1.0),
+            sequence[0],
+            "hp {hp} wraps"
+        );
+    }
+}
+
+#[test]
+fn test_armor_with_other_hp_keeps_base_color() {
+    let mut tank = Tank::new(1, TankSide::Bot, 0.0, 0.0);
+    tank.level = TankLevel::Armor;
+    tank.hp = 1;
+    assert_eq!(tank_color(&tank, frame(2)), TankColor::Silver);
+
+    let mut basic = Tank::new(2, TankSide::Bot, 0.0, 0.0);
+    basic.hp = 4;
+    assert_eq!(tank_color(&basic, frame(2)), TankColor::Silver);
+}
+
+#[test]
+fn test_negative_elapsed_uses_first_entry() {
+    let mut tank = Tank::new(1, TankSide::Bot, 0.0, 0.0);
+    tank.with_power_up = true;
+    tank.born_at = 500.0;
+    assert_eq!(tank_color(&tank, 400.0), TankColor::Red);
 }
