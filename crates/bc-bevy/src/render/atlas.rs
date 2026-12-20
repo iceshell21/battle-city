@@ -138,6 +138,8 @@ fn draw_sprite(canvas: &mut PixelCanvas, key: &str) {
         "flicker/1" => effects::draw_flicker(canvas, 1),
         "flicker/2" => effects::draw_flicker(canvas, 2),
         "flicker/3" => effects::draw_flicker(canvas, 3),
+        "helmet/0" => effects::draw_helmet(canvas, 0),
+        "helmet/1" => effects::draw_helmet(canvas, 1),
         _ => {}
     }
 }

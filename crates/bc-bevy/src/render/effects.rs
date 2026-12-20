@@ -37,6 +37,29 @@ pub fn draw_flicker(canvas: &mut PixelCanvas, shape: usize) {
     }
 }
 
+/// Helmet shield color.
+pub const HELMET_COLOR: Color = Color::WHITE;
+
+/// Corner path of each helmet blink frame.
+const HELMET_CORNERS: [&str; 2] = [
+    "M0,8 v-2 h1 v-1 h1 v-1 h2 v-2 h1 v-1 h1 v-1 h2 v1 h-2 v1 h-1 v2 h-1 v1 h-2 v1 h-1 v2 h-1",
+    "M0,2 h1 v-1 h1 v-1 h2 v1 h1 v1 h2 v1 h1 v1 h-1 v-1 h-2 v-1 h-1 v-1 h-2 v1 h-1 v2 h1 v1 h1 v2 h1 v1 h-1 v-1 h-1 v-2 h-1 v-1 h-1 v-2",
+];
+
+/// Corner placements of one frame: rotation in degrees and translation.
+const HELMET_PLACEMENTS: [(f64, i32, i32); 4] =
+    [(0.0, 0, 0), (90.0, 16, 0), (180.0, 16, 16), (270.0, 0, 16)];
+
+/// Paints one 16x16 helmet shield frame.
+pub fn draw_helmet(canvas: &mut PixelCanvas, index: usize) {
+    let Some(path) = HELMET_CORNERS.get(index) else {
+        return;
+    };
+    for (degrees, dx, dy) in HELMET_PLACEMENTS {
+        canvas.path_with_transform(path, HELMET_COLOR, degrees, dx, dy);
+    }
+}
+
 #[cfg(test)]
 #[path = "../../tests/unit/effects.rs"]
 mod tests;

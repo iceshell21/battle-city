@@ -26,6 +26,23 @@ fn test_draws_bullet() {
 }
 
 #[test]
+fn test_draws_helmet_in_four_corners() {
+    let mut canvas = PixelCanvas::new(16, 16);
+    draw_helmet(&mut canvas, 0);
+    assert!(painted(&canvas) > 0);
+    for (min_x, min_y) in [(0, 0), (8, 0), (0, 8), (8, 8)] {
+        let count = (min_x..min_x + 8)
+            .flat_map(|x| (min_y..min_y + 8).map(move |y| (x, y)))
+            .filter(|&(x, y)| pixel_at(&canvas, x, y)[3] != 0)
+            .count();
+        assert!(count > 0, "quadrant {min_x},{min_y}");
+    }
+    let mut second = PixelCanvas::new(16, 16);
+    draw_helmet(&mut second, 1);
+    assert!(painted(&second) > 0);
+}
+
+#[test]
 fn test_draws_flicker_shapes() {
     let mut smallest = PixelCanvas::new(16, 16);
     draw_flicker(&mut smallest, 0);
