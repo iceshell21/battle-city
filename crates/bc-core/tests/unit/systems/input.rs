@@ -169,3 +169,182 @@ fn test_fire_pressed_is_edge_only() {
     edge.end_tick();
     assert!(!edge.fire_pressed(&controls()));
 }
+
+const OTHER: KeyCode = KeyCode::new(9);
+
+fn manager() -> InputManager {
+    InputManager::new(&[controls()])
+}
+
+#[test]
+fn test_codes_keep_canonical_order() {
+    let controls = controls();
+    assert_eq!(controls.direction_codes(), [UP, DOWN, LEFT, RIGHT]);
+    assert_eq!(controls.all_codes(), [UP, DOWN, LEFT, RIGHT, FIRE]);
+}
+
+#[test]
+fn test_duplicate_direction_resolves_in_canonical_order() {
+    let shared = KeyCode::new(7);
+    let controls = PlayerControls::new(UP, DOWN, shared, shared, FIRE);
+    assert_eq!(controls.code_to_direction(shared), Some(Direction::Left));
+    assert_eq!(controls.code_to_direction(FIRE), None);
+    assert_eq!(controls.code_to_direction(OTHER), None);
+}
+
+#[test]
+fn test_press_records_down_order_and_edge() {
+    let mut input = manager();
+    input.key_down(UP);
+    assert!(input.is_down(UP));
+    assert_eq!(input.last_pressed(&[UP, DOWN]), Some(UP));
+
+    input.key_down(FIRE);
+    assert!(input.consume_fire(FIRE));
+    input.end_tick();
+    assert!(input.consume_fire(FIRE));
+    input.key_up(FIRE);
+    assert!(!input.consume_fire(FIRE));
+}
+
+#[test]
+fn test_auto_repeat_is_idempotent() {
+    let mut input = manager();
+    input.key_down(FIRE);
+    input.end_tick();
+    input.key_down(FIRE);
+    input.key_up(FIRE);
+    assert!(!input.consume_fire(FIRE));
+    assert_eq!(input.last_pressed(&[FIRE]), None);
+}
+
+#[test]
+fn test_release_removes_key_but_keeps_edge() {
+    let mut input = manager();
+    input.key_down(UP);
+    input.key_up(UP);
+    assert!(!input.is_down(UP));
+    assert_eq!(input.last_pressed(&[UP]), None);
+    assert!(input.consume_fire(UP));
+}
+
+#[test]
+fn test_most_recent_press_wins() {
+    let mut input = manager();
+    input.key_down(UP);
+    input.key_down(LEFT);
+    assert_eq!(input.last_pressed(&[UP, LEFT]), Some(LEFT));
+    input.key_up(LEFT);
+    assert_eq!(input.last_pressed(&[UP, LEFT]), Some(UP));
+    input.key_down(LEFT);
+    assert_eq!(input.last_pressed(&[UP, LEFT]), Some(LEFT));
+}
+
+#[test]
+fn test_consume_fire_is_held_or_edge_and_non_destructive() {
+    let mut input = manager();
+    input.key_down(FIRE);
+    assert!(input.consume_fire(FIRE));
+    assert!(input.consume_fire(FIRE));
+    input.key_up(FIRE);
+    assert!(input.consume_fire(FIRE));
+    input.end_tick();
+    assert!(!input.consume_fire(FIRE));
+
+    input.key_down(FIRE);
+    input.end_tick();
+    assert!(input.consume_fire(FIRE));
+}
+
+#[test]
+fn test_touched_tracks_activity_and_clears_at_tick() {
+    let mut input = manager();
+    let controls = controls();
+    input.key_down(UP);
+    assert!(input.touched(&controls));
+    input.end_tick();
+    assert!(!input.touched(&controls));
+
+    input.key_down(UP);
+    assert!(input.touched(&controls));
+
+    input.end_tick();
+    input.key_down(OTHER);
+    assert!(!input.touched(&controls));
+
+    input.end_tick();
+    input.key_up(UP);
+    assert!(!input.touched(&controls));
+}
+
+#[test]
+fn test_held_survives_release_all() {
+    let mut input = manager();
+    let controls = controls();
+    input.key_down(UP);
+    input.release_all();
+    assert!(!input.is_down(UP));
+    assert!(input.held(&controls));
+    assert!(!input.touched(&controls));
+    assert_eq!(input.last_pressed(&[UP]), None);
+
+    input.key_down(UP);
+    assert!(!input.is_down(UP));
+    input.key_up(UP);
+    input.key_down(UP);
+    assert!(input.is_down(UP));
+}
+
+#[test]
+fn test_release_all_suspends_fire_until_released() {
+    let mut input = manager();
+    input.key_down(FIRE);
+    input.release_all();
+    assert!(!input.consume_fire(FIRE));
+    input.key_down(FIRE);
+    assert!(!input.consume_fire(FIRE));
+    input.key_up(FIRE);
+    input.key_down(FIRE);
+    assert!(input.consume_fire(FIRE));
+}
+
+#[test]
+fn test_clear_discards_suppression() {
+    let mut input = manager();
+    input.key_down(UP);
+    input.release_all();
+    input.clear();
+    assert!(!input.held(&controls()));
+    input.key_down(UP);
+    assert!(input.is_down(UP));
+}
+
+#[test]
+fn test_end_tick_keeps_down_and_order() {
+    let mut input = manager();
+    input.key_down(UP);
+    input.end_tick();
+    assert!(input.is_down(UP));
+    assert_eq!(input.last_pressed(&[UP]), Some(UP));
+}
+
+#[test]
+fn test_empty_controls_handle_nothing() {
+    let empty = InputManager::new(&[]);
+    assert!(!empty.is_handled(UP));
+    let bound = manager();
+    assert!(bound.is_handled(FIRE));
+    assert!(!bound.is_handled(OTHER));
+}
+
+#[test]
+fn test_shared_key_drives_every_binding() {
+    let p1 = PlayerControls::new(UP, DOWN, LEFT, RIGHT, FIRE);
+    let p2 = PlayerControls::new(UP, DOWN, LEFT, RIGHT, OTHER);
+    let mut input = InputManager::new(&[p1, p2]);
+    input.key_down(UP);
+    assert!(input.touched(&p1));
+    assert!(input.touched(&p2));
+    input.key_down(OTHER);
+    assert!(input.consume_fire(p2.fire));
+}
