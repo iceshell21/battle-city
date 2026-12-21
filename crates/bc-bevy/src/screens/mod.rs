@@ -5,6 +5,7 @@
 //! the original.
 
 pub mod choose;
+pub mod gameover;
 pub mod options;
 pub mod route;
 pub mod title;
