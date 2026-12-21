@@ -247,6 +247,47 @@ fn test_redirects_incomplete_screens() {
 }
 
 #[test]
+fn test_screen_dispatch() {
+    let cases = [
+        (Route::Title, ScreenKind::Title),
+        (
+            Route::ChooseStage {
+                stage_name: None,
+                multi: false,
+            },
+            ScreenKind::ChooseStage,
+        ),
+        (
+            Route::Battle {
+                stage_name: None,
+                multi: false,
+            },
+            ScreenKind::Battle,
+        ),
+        (Route::GameOver { multi: false }, ScreenKind::GameOver),
+        (
+            Route::StageList {
+                tab: None,
+                page: None,
+            },
+            ScreenKind::StageList,
+        ),
+        (Route::Editor { view: None }, ScreenKind::Editor),
+        (Route::Gallery { tab: None }, ScreenKind::Gallery),
+        (Route::Options, ScreenKind::Options),
+        (
+            Route::Lobby {
+                view: LobbyView::List,
+            },
+            ScreenKind::Lobby,
+        ),
+    ];
+    for (route, screen) in cases {
+        assert_eq!(route.screen(), screen, "{route:?}");
+    }
+}
+
+#[test]
 fn test_history_push_replace_back() {
     let mut history = RouteHistory::new(Route::Title);
     assert_eq!(history.current(), Some(&Route::Title));

@@ -140,7 +140,45 @@ pub enum Route {
     },
 }
 
+/// Screen selected by a route.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ScreenKind {
+    /// Title screen.
+    Title,
+    /// Stage carousel.
+    ChooseStage,
+    /// Running battle.
+    Battle,
+    /// End-of-game screen.
+    GameOver,
+    /// Stage list.
+    StageList,
+    /// Stage editor.
+    Editor,
+    /// Sprite gallery.
+    Gallery,
+    /// Key bindings and settings.
+    Options,
+    /// LAN lobby.
+    Lobby,
+}
+
 impl Route {
+    /// Screen this route dispatches to.
+    pub fn screen(&self) -> ScreenKind {
+        match self {
+            Self::Title => ScreenKind::Title,
+            Self::ChooseStage { .. } => ScreenKind::ChooseStage,
+            Self::Battle { .. } => ScreenKind::Battle,
+            Self::GameOver { .. } => ScreenKind::GameOver,
+            Self::StageList { .. } => ScreenKind::StageList,
+            Self::Editor { .. } => ScreenKind::Editor,
+            Self::Gallery { .. } => ScreenKind::Gallery,
+            Self::Options => ScreenKind::Options,
+            Self::Lobby { .. } => ScreenKind::Lobby,
+        }
+    }
+
     /// Parses a route from a hash-like string such as `#/stage/3?multi-players`.
     ///
     /// Never fails: empty or unknown heads become the title, invalid
