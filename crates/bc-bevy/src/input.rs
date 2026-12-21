@@ -74,7 +74,7 @@ pub const PLAYER_2_CONTROLS: PlayerControls =
     PlayerControls::new(KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SLASH);
 
 /// One of the five rebindable actions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Action {
     /// Move up.
     Up,
@@ -86,6 +86,30 @@ pub enum Action {
     Right,
     /// Fire.
     Fire,
+}
+
+impl Action {
+    /// Every action in canonical order.
+    pub const ALL: [Self; 5] = [Self::Up, Self::Down, Self::Left, Self::Right, Self::Fire];
+
+    /// Name used in the UI.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Up => "up",
+            Self::Down => "down",
+            Self::Left => "left",
+            Self::Right => "right",
+            Self::Fire => "fire",
+        }
+    }
+
+    /// Position in the canonical order.
+    pub fn index(self) -> usize {
+        Self::ALL
+            .iter()
+            .position(|action| *action == self)
+            .unwrap_or(0)
+    }
 }
 
 /// Player bindings, persisted across sessions as RON.
