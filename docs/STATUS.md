@@ -444,8 +444,8 @@ Implementation status by task and milestone.
 | TASK-E-31 | M3 UI shell | LAN availability probe | done |
 | TASK-E-32 | M3 UI shell | Options gear button | done |
 | TASK-E-33 | M3 UI shell | Reusable TitleContent | done |
-| TASK-E-34 | M3 UI shell | Stage carousel model | todo |
-| TASK-E-35 | M3 UI shell | Selection navigation and screen state semantics | todo |
+| TASK-E-34 | M3 UI shell | Stage carousel model | done |
+| TASK-E-35 | M3 UI shell | Selection navigation and screen state semantics | done |
 | TASK-E-36 | M3 UI shell | Screen layout | todo |
 | TASK-E-37 | M3 UI shell | Help and on-screen buttons | todo |
 | TASK-E-38 | M3 UI shell | Options row model and layout | todo |
