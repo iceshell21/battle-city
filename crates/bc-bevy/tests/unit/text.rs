@@ -43,6 +43,12 @@ fn test_space_is_blank() {
 }
 
 #[test]
+fn test_text_width_is_eight_per_character() {
+    assert_eq!(text_width(""), 0);
+    assert_eq!(text_width("abc"), 24);
+}
+
+#[test]
 fn test_is_case_insensitive() {
     let mut upper = PixelCanvas::new(8, 8);
     draw_text(&mut upper, "A", 0, 0, Color::WHITE);

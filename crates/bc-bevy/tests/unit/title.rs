@@ -242,6 +242,56 @@ fn test_brick_text_requires_brick_sprites() {
 }
 
 #[test]
+fn test_overlay_frame_centers_box() {
+    let mut canvas = PixelCanvas::new(256, 240);
+    let origin = draw_overlay_frame(&mut canvas, "help", 64, 32);
+    assert_eq!(origin, OverlayOrigin { x: 96, y: 106 });
+    assert_eq!(pixel_at(&canvas, 80, 78), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&canvas, 81, 79), [0, 0, 0, 255]);
+    assert_eq!(pixel_at(&canvas, 0, 0), [0, 0, 0, 0]);
+}
+
+#[test]
+fn test_overlay_title_and_footer() {
+    let mut canvas = PixelCanvas::new(256, 240);
+    draw_overlay_frame(&mut canvas, "help", 64, 32);
+    assert_eq!(pixel_at(&canvas, 113, 86), [0xdb, 0x2b, 0x00, 0xff]);
+    assert_eq!(pixel_at(&canvas, 94, 146), [0x99, 0x99, 0x99, 0xff]);
+}
+
+#[test]
+fn test_help_overlay_lays_out_sections() {
+    let mut canvas = PixelCanvas::new(256, 240);
+    let columns = vec![vec![HelpSection {
+        title: Some("keys"),
+        rows: vec![
+            HelpRow {
+                keys: "up/down",
+                action: "select",
+            },
+            HelpRow {
+                keys: "fire",
+                action: "confirm",
+            },
+        ],
+    }]];
+    draw_help_overlay(&mut canvas, &columns);
+    assert_eq!(pixel_at(&canvas, 69, 104), [0x9e, 0xd0, 0x46, 0xff]);
+    assert_eq!(pixel_at(&canvas, 69, 116), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&canvas, 134, 116), [0x99, 0x99, 0x99, 0xff]);
+}
+
+#[test]
+fn test_gear_hit_area() {
+    let (x, y, width, height) = gear_hit_area();
+    assert_eq!((x, y, width, height), (223, 227, 10, 10));
+    assert!(gear_contains(224, 228));
+    assert!(gear_contains(223, 227));
+    assert!(!gear_contains(222, 227));
+    assert!(!gear_contains(233, 227));
+}
+
+#[test]
 fn test_options_shortcut_allowed() {
     let o = KeyCode::new(77);
     let bindings = Bindings::default();
