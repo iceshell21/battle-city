@@ -194,6 +194,90 @@ fn test_text_input_visuals() {
     assert_eq!(pixel_at(&blurred, 26, 8), [0xe9, 0x1e, 0x63, 51]);
 }
 
+#[test]
+fn test_popup_api() {
+    let mut state = PopupState::default();
+    assert!(!state.is_open());
+    state.alert("saved");
+    assert!(state.is_open());
+    let popup = state.popup().expect("open popup");
+    assert_eq!(popup.kind(), PopupKind::Alert);
+    assert_eq!(popup.message(), "saved");
+    state.confirm("delete?");
+    let popup = state.popup().expect("open popup");
+    assert_eq!(popup.kind(), PopupKind::Confirm);
+    assert_eq!(popup.focus(), PopupFocus::No, "no is focused first");
+}
+
+#[test]
+fn test_popup_key_handling() {
+    let mut state = PopupState::default();
+    state.alert("saved");
+    assert_eq!(state.handle_key(PopupKey::Up), None);
+    assert!(state.is_open(), "other keys are swallowed");
+    assert_eq!(state.handle_key(PopupKey::Confirm), Some(PopupResult::Ok));
+    assert!(!state.is_open());
+
+    state.confirm("delete?");
+    assert_eq!(state.handle_key(PopupKey::Right), None);
+    assert_eq!(state.popup().expect("open").focus(), PopupFocus::Yes);
+    assert_eq!(state.handle_key(PopupKey::Confirm), Some(PopupResult::Yes));
+
+    state.confirm("delete?");
+    assert_eq!(state.handle_key(PopupKey::Left), None);
+    assert_eq!(state.popup().expect("open").focus(), PopupFocus::Yes);
+    assert_eq!(state.handle_key(PopupKey::Back), Some(PopupResult::Cancel));
+    assert!(!state.is_open());
+}
+
+#[test]
+fn test_popup_buttons_layout() {
+    assert_eq!(POPUP_PANEL, HitArea::new(32, 64, 192, 64));
+    assert_eq!(ok_button().hit_rect(), HitArea::new(188, 106, 24, 12));
+    assert_eq!(no_button().hit_rect(), HitArea::new(156, 102, 24, 12));
+    assert_eq!(yes_button().hit_rect(), HitArea::new(180, 102, 32, 12));
+}
+
+#[test]
+fn test_popup_click() {
+    let mut state = PopupState::default();
+    state.alert("saved");
+    assert_eq!(state.handle_click(10, 10), None);
+    assert!(state.is_open());
+    assert_eq!(state.handle_click(190, 110), Some(PopupResult::Ok));
+    assert!(!state.is_open());
+
+    state.confirm("delete?");
+    assert_eq!(state.handle_click(160, 104), Some(PopupResult::No));
+    state.confirm("delete?");
+    assert_eq!(state.handle_click(184, 104), Some(PopupResult::Yes));
+}
+
+#[test]
+fn test_popup_draw() {
+    let mut canvas = PixelCanvas::new(256, 240);
+    Popup::alert("saved").draw(&mut canvas);
+    assert_eq!(pixel_at(&canvas, 32, 64), [0xe9, 0x1e, 0x63, 0xff]);
+    assert_eq!(pixel_at(&canvas, 31, 64), [0, 0, 0, 0]);
+    let dark = (72..80)
+        .flat_map(|y| (40..60).map(move |x| (x, y)))
+        .any(|(x, y)| pixel_at(&canvas, x as u32, y as u32) == [0x33, 0x33, 0x33, 0xff]);
+    assert!(dark, "the message is dark on the pink panel");
+}
+
+#[test]
+fn test_popup_message_wraps() {
+    let mut canvas = PixelCanvas::new(256, 240);
+    Popup::confirm("1234567890123456789012345").draw(&mut canvas);
+    let painted = |from: u32, to: u32| {
+        (from..to)
+            .flat_map(|y| (0..256u32).map(move |x| (x, y)))
+            .any(|(x, y)| pixel_at(&canvas, x, y) == [0x33, 0x33, 0x33, 0xff])
+    };
+    assert!(painted(72, 80), "first line");
+    assert!(painted(84, 92), "second line");
+}
+
 fn pointer_app() -> App {
     let mut app = App::new();
     app.add_plugins(MinimalPlugins);

@@ -8,7 +8,10 @@
 use bevy::prelude::*;
 
 use super::draw::PixelCanvas;
-use super::text::{draw_text, draw_text_half, supports_char, text_width, GLYPH_SIZE};
+use super::text::{
+    draw_text, draw_text_half, draw_wrapped_text, supports_char, text_width, DEFAULT_LINE_SPACING,
+    GLYPH_SIZE,
+};
 use super::ZOOM_LEVEL;
 
 /// Logical size of a screen.
@@ -533,6 +536,258 @@ impl TextInput {
         if self.focused {
             let caret_x = self.x + self.value.chars().count() as i32 * GLYPH_SIZE;
             canvas.rect(caret_x, self.y - 2, 1, 11, INPUT_CARET);
+        }
+    }
+}
+
+/// Pink panel of the popups.
+pub const POPUP_PINK: Color = Color::srgb_u8(0xe9, 0x1e, 0x63);
+/// Dark text on the popup panel.
+pub const POPUP_TEXT: Color = Color::srgb_u8(0x33, 0x33, 0x33);
+/// Maximum characters per popup line.
+pub const POPUP_WRAP: usize = 22;
+/// Panel rectangle of a popup, in screen pixels.
+pub const POPUP_PANEL: HitArea = HitArea::new(32, 64, 192, 64);
+
+/// Key delivered to an open popup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PopupKey {
+    /// Move up.
+    Up,
+    /// Move down.
+    Down,
+    /// Focus the previous choice.
+    Left,
+    /// Focus the next choice.
+    Right,
+    /// Activate the focused choice.
+    Confirm,
+    /// Cancel.
+    Back,
+}
+
+/// Outcome of a closed popup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PopupResult {
+    /// The alert was acknowledged.
+    Ok,
+    /// The confirm answer was yes.
+    Yes,
+    /// The confirm answer was no.
+    No,
+    /// The popup was cancelled with back.
+    Cancel,
+}
+
+/// Focus of a confirm popup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PopupFocus {
+    /// The safe choice, focused first.
+    #[default]
+    No,
+    /// The affirmative choice.
+    Yes,
+}
+
+/// Kind of popup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PopupKind {
+    /// Message with one OK button.
+    Alert,
+    /// Message with no/yes buttons.
+    Confirm,
+}
+
+/// One open alert or confirm popup.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Popup {
+    kind: PopupKind,
+    message: String,
+    focus: PopupFocus,
+}
+
+/// OK button of an alert.
+fn ok_button() -> TextButton {
+    let mut button = TextButton::new("OK", 192, 108);
+    button.text_fill = POPUP_TEXT;
+    button.focused = true;
+    button
+}
+
+/// `no` button of a confirm.
+fn no_button() -> TextButton {
+    let mut button = TextButton::new("no", 160, 104);
+    button.text_fill = POPUP_TEXT;
+    button
+}
+
+/// `yes` button of a confirm.
+fn yes_button() -> TextButton {
+    let mut button = TextButton::new("yes", 184, 104);
+    button.text_fill = POPUP_TEXT;
+    button
+}
+
+impl Popup {
+    /// Creates an alert popup.
+    pub fn alert(message: &str) -> Self {
+        Self {
+            kind: PopupKind::Alert,
+            message: String::from(message),
+            focus: PopupFocus::No,
+        }
+    }
+
+    /// Creates a confirm popup with `no` focused.
+    pub fn confirm(message: &str) -> Self {
+        Self {
+            kind: PopupKind::Confirm,
+            message: String::from(message),
+            focus: PopupFocus::No,
+        }
+    }
+
+    /// Kind of the popup.
+    pub fn kind(&self) -> PopupKind {
+        self.kind
+    }
+
+    /// Message text.
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// Current focus of a confirm.
+    pub fn focus(&self) -> PopupFocus {
+        self.focus
+    }
+
+    /// Handles one key; returns the result when the popup closes.
+    ///
+    /// Back cancels, confirm acknowledges an alert or answers the focused
+    /// choice, left/right toggle the choice of a confirm, and every other key
+    /// is swallowed.
+    pub fn handle_key(&mut self, key: PopupKey) -> Option<PopupResult> {
+        match key {
+            PopupKey::Back => Some(PopupResult::Cancel),
+            PopupKey::Confirm => Some(match self.kind {
+                PopupKind::Alert => PopupResult::Ok,
+                PopupKind::Confirm if self.focus == PopupFocus::Yes => PopupResult::Yes,
+                PopupKind::Confirm => PopupResult::No,
+            }),
+            PopupKey::Left | PopupKey::Right if self.kind == PopupKind::Confirm => {
+                self.focus = if self.focus == PopupFocus::Yes {
+                    PopupFocus::No
+                } else {
+                    PopupFocus::Yes
+                };
+                None
+            }
+            _ => None,
+        }
+    }
+
+    /// Handles a click; returns the result when a button was hit.
+    pub fn handle_click(&self, x: i32, y: i32) -> Option<PopupResult> {
+        let hit = |button: &TextButton| button.hit_rect().contains((x, y));
+        match self.kind {
+            PopupKind::Alert => hit(&ok_button()).then_some(PopupResult::Ok),
+            PopupKind::Confirm if hit(&no_button()) => Some(PopupResult::No),
+            PopupKind::Confirm if hit(&yes_button()) => Some(PopupResult::Yes),
+            PopupKind::Confirm => None,
+        }
+    }
+
+    /// Draws the panel, the wrapped message and the buttons.
+    pub fn draw(&self, canvas: &mut PixelCanvas) {
+        canvas.rect(
+            POPUP_PANEL.x,
+            POPUP_PANEL.y,
+            POPUP_PANEL.width as u32,
+            POPUP_PANEL.height as u32,
+            POPUP_PINK,
+        );
+        draw_wrapped_text(
+            canvas,
+            &self.message,
+            40,
+            72,
+            POPUP_WRAP,
+            DEFAULT_LINE_SPACING,
+            POPUP_TEXT,
+        );
+        match self.kind {
+            PopupKind::Alert => ok_button().draw(canvas),
+            PopupKind::Confirm => {
+                let mut no = no_button();
+                no.focused = self.focus == PopupFocus::No;
+                no.draw(canvas);
+                let mut yes = yes_button();
+                yes.focused = self.focus == PopupFocus::Yes;
+                yes.draw(canvas);
+            }
+        }
+    }
+}
+
+/// The single popup slot of a screen.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PopupState {
+    popup: Option<Popup>,
+}
+
+impl PopupState {
+    /// Whether a popup is open; screens must then stop handling keys.
+    pub fn is_open(&self) -> bool {
+        self.popup.is_some()
+    }
+
+    /// The open popup.
+    pub fn popup(&self) -> Option<&Popup> {
+        self.popup.as_ref()
+    }
+
+    /// Opens an alert, replacing any other popup.
+    pub fn alert(&mut self, message: &str) {
+        self.popup = Some(Popup::alert(message));
+    }
+
+    /// Opens a confirm, replacing any other popup and focusing `no`.
+    pub fn confirm(&mut self, message: &str) {
+        self.popup = Some(Popup::confirm(message));
+    }
+
+    /// Handles one key; returns the result when the popup closes.
+    ///
+    /// Every key is owned by the popup while it is open, so the screen must
+    /// call this before its own key handling.
+    pub fn handle_key(&mut self, key: PopupKey) -> Option<PopupResult> {
+        let mut popup = self.popup.take()?;
+        match popup.handle_key(key) {
+            Some(result) => Some(result),
+            None => {
+                self.popup = Some(popup);
+                None
+            }
+        }
+    }
+
+    /// Handles a click; returns the result when a button was hit.
+    pub fn handle_click(&mut self, x: i32, y: i32) -> Option<PopupResult> {
+        let popup = self.popup.take()?;
+        match popup.handle_click(x, y) {
+            Some(result) => Some(result),
+            None => {
+                self.popup = Some(popup);
+                None
+            }
+        }
+    }
+
+    /// Draws the open popup, if any.
+    pub fn draw(&self, canvas: &mut PixelCanvas) {
+        if let Some(popup) = &self.popup {
+            popup.draw(canvas);
         }
     }
 }
