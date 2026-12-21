@@ -6,6 +6,7 @@
 
 pub mod battle;
 pub mod choose;
+pub mod editor;
 pub mod gameover;
 pub mod options;
 pub mod pause;

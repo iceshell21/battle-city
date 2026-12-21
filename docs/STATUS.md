@@ -552,38 +552,38 @@ Implementation status by task and milestone.
 | TASK-F-52 | M3 UI shell | Static rendering and props | done |
 | TASK-F-53 | M3 UI shell | Editor dashed grid with hover highlight | done |
 | TASK-F-54 | M3 UI shell | Terrain palette icons | done |
-| TASK-F-55 | M3 UI shell | Editor stage and item model | todo |
-| TASK-F-56 | M3 UI shell | Editor defaults | todo |
-| TASK-F-57 | M3 UI shell | Empty editor stage | todo |
-| TASK-F-58 | M3 UI shell | `rawToEditor`: parse, group limit, bot padding | todo |
-| TASK-F-59 | M3 UI shell | `rawToEditor`: brick quadrant reconstruction (lossy) | todo |
-| TASK-F-60 | M3 UI shell | `rawToEditor`: steel quadrant reconstruction | todo |
-| TASK-F-61 | M3 UI shell | `rawToEditor`: full-block terrain and eagle | todo |
-| TASK-F-62 | M3 UI shell | Item serialization | todo |
-| TASK-F-63 | M3 UI shell | `editorToRaw`: name and bot output | todo |
-| TASK-F-64 | M3 UI shell | Screen composition | todo |
-| TASK-F-65 | M3 UI shell | Initial editor state | todo |
-| TASK-F-66 | M3 UI shell | Live stage preview | todo |
-| TASK-F-67 | M3 UI shell | Focus model and view reconciliation | todo |
-| TASK-F-68 | M3 UI shell | Brush list, order and positions | todo |
-| TASK-F-69 | M3 UI shell | Brush shape state and quadrant offsets | todo |
-| TASK-F-70 | M3 UI shell | Paint operation rules | todo |
-| TASK-F-71 | M3 UI shell | Mouse painting gesture | todo |
-| TASK-F-72 | M3 UI shell | Painting eligibility | todo |
-| TASK-F-73 | M3 UI shell | Map cursor keyboard navigation | todo |
-| TASK-F-74 | M3 UI shell | Continuous painting | todo |
-| TASK-F-75 | M3 UI shell | Tools column keyboard navigation | todo |
-| TASK-F-76 | M3 UI shell | Shape quadrant keyboard navigation | todo |
-| TASK-F-77 | M3 UI shell | Config fields and adjustment limits | todo |
-| TASK-F-78 | M3 UI shell | Config keyboard navigation | todo |
-| TASK-F-79 | M3 UI shell | Bottom menu navigation and items | todo |
-| TASK-F-80 | M3 UI shell | Number-key brush shortcuts | todo |
-| TASK-F-81 | M3 UI shell | Save validation sequence | todo |
-| TASK-F-82 | M3 UI shell | Save and back effects | todo |
-| TASK-F-83 | M3 UI shell | Map view rendering | todo |
-| TASK-F-84 | M3 UI shell | Config view rendering | todo |
-| TASK-F-85 | M3 UI shell | Hex adjuster UI | todo |
-| TASK-F-86 | M3 UI shell | Help and hint integration | todo |
+| TASK-F-55 | M3 UI shell | Editor stage and item model | done |
+| TASK-F-56 | M3 UI shell | Editor defaults | done |
+| TASK-F-57 | M3 UI shell | Empty editor stage | done |
+| TASK-F-58 | M3 UI shell | `rawToEditor`: parse, group limit, bot padding | done |
+| TASK-F-59 | M3 UI shell | `rawToEditor`: brick quadrant reconstruction (lossy) | done |
+| TASK-F-60 | M3 UI shell | `rawToEditor`: steel quadrant reconstruction | done |
+| TASK-F-61 | M3 UI shell | `rawToEditor`: full-block terrain and eagle | done |
+| TASK-F-62 | M3 UI shell | Item serialization | done |
+| TASK-F-63 | M3 UI shell | `editorToRaw`: name and bot output | done |
+| TASK-F-64 | M3 UI shell | Screen composition | done |
+| TASK-F-65 | M3 UI shell | Initial editor state | done |
+| TASK-F-66 | M3 UI shell | Live stage preview | done |
+| TASK-F-67 | M3 UI shell | Focus model and view reconciliation | done |
+| TASK-F-68 | M3 UI shell | Brush list, order and positions | done |
+| TASK-F-69 | M3 UI shell | Brush shape state and quadrant offsets | done |
+| TASK-F-70 | M3 UI shell | Paint operation rules | done |
+| TASK-F-71 | M3 UI shell | Mouse painting gesture | done |
+| TASK-F-72 | M3 UI shell | Painting eligibility | done |
+| TASK-F-73 | M3 UI shell | Map cursor keyboard navigation | done |
+| TASK-F-74 | M3 UI shell | Continuous painting | done |
+| TASK-F-75 | M3 UI shell | Tools column keyboard navigation | done |
+| TASK-F-76 | M3 UI shell | Shape quadrant keyboard navigation | done |
+| TASK-F-77 | M3 UI shell | Config fields and adjustment limits | done |
+| TASK-F-78 | M3 UI shell | Config keyboard navigation | done |
+| TASK-F-79 | M3 UI shell | Bottom menu navigation and items | done |
+| TASK-F-80 | M3 UI shell | Number-key brush shortcuts | done |
+| TASK-F-81 | M3 UI shell | Save validation sequence | done |
+| TASK-F-82 | M3 UI shell | Save and back effects | done |
+| TASK-F-83 | M3 UI shell | Map view rendering | done |
+| TASK-F-84 | M3 UI shell | Config view rendering | done |
+| TASK-F-85 | M3 UI shell | Hex adjuster UI | done |
+| TASK-F-86 | M3 UI shell | Help and hint integration | done |
 | TASK-F-87 | M3 UI shell | Tab model and order | todo |
 | TASK-F-88 | M3 UI shell | Gallery keyboard navigation | todo |
 | TASK-F-89 | M3 UI shell | Header buttons | todo |
