@@ -465,10 +465,10 @@ Implementation status by task and milestone.
 | TASK-E-52 | M3 UI shell | New hi-score blink | done |
 | TASK-E-53 | M3 UI shell | Game-over centering | done |
 | TASK-E-54 | M3 UI shell | Statistics overlay mounting | todo |
-| TASK-E-55 | M3 UI shell | Statistics header | todo |
-| TASK-E-56 | M3 UI shell | Player I column | todo |
-| TASK-E-57 | M3 UI shell | Player II column | todo |
-| TASK-E-58 | M3 UI shell | Tank level icons and divider | todo |
+| TASK-E-55 | M3 UI shell | Statistics header | done |
+| TASK-E-56 | M3 UI shell | Player I column | done |
+| TASK-E-57 | M3 UI shell | Player II column | done |
+| TASK-E-58 | M3 UI shell | Tank level icons and divider | done |
 | TASK-E-59 | M3 UI shell | Player/CPU labels | done |
 | TASK-E-60 | M3 UI shell | Totals and reveal timing | done |
 | TASK-E-61 | M3 UI shell | Unrevealed rows | done |
