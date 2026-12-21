@@ -457,13 +457,13 @@ Implementation status by task and milestone.
 | TASK-E-44 | M3 UI shell | Cursor placement | done |
 | TASK-E-45 | M3 UI shell | Key label rendering | done |
 | TASK-E-46 | M3 UI shell | Options mouse interaction | done |
-| TASK-E-47 | M3 UI shell | Game-over confirm destinations | todo |
-| TASK-E-48 | M3 UI shell | Game-over keyboard handling | todo |
-| TASK-E-49 | M3 UI shell | Game-over title variants | todo |
-| TASK-E-50 | M3 UI shell | Game-over subtitle and hint | todo |
-| TASK-E-51 | M3 UI shell | Game-over score lines and CPU markers | todo |
-| TASK-E-52 | M3 UI shell | New hi-score blink | todo |
-| TASK-E-53 | M3 UI shell | Game-over centering | todo |
+| TASK-E-47 | M3 UI shell | Game-over confirm destinations | done |
+| TASK-E-48 | M3 UI shell | Game-over keyboard handling | done |
+| TASK-E-49 | M3 UI shell | Game-over title variants | done |
+| TASK-E-50 | M3 UI shell | Game-over subtitle and hint | done |
+| TASK-E-51 | M3 UI shell | Game-over score lines and CPU markers | done |
+| TASK-E-52 | M3 UI shell | New hi-score blink | done |
+| TASK-E-53 | M3 UI shell | Game-over centering | done |
 | TASK-E-54 | M3 UI shell | Statistics overlay mounting | todo |
 | TASK-E-55 | M3 UI shell | Statistics header | todo |
 | TASK-E-56 | M3 UI shell | Player I column | todo |
