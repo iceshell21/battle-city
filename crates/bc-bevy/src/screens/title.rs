@@ -2,7 +2,8 @@
 //! shortcut rule.
 
 use bc_core::constants::BLOCK_SIZE;
-use bc_core::systems::input::KeyCode;
+use bc_core::systems::input::{KeyCode, PlayerControls};
+use bevy::input::keyboard::KeyCode as PhysicalKey;
 use bevy::prelude::*;
 
 use crate::input::Bindings;
@@ -426,6 +427,20 @@ pub struct OverlayOrigin {
     pub y: i32,
 }
 
+/// Geometry of an overlay box: top-left corner and size, centered on screen.
+///
+/// The box holds an 8 px title row, a 20 px gap, the content, an 8 px gap and
+/// the 8 px footer row, with 12 px padding on each side.
+pub fn overlay_box(width: i32, height: i32) -> (i32, i32, i32, i32) {
+    let screen_width = SCREEN.0 as i32;
+    let screen_height = SCREEN.1 as i32;
+    let box_width = width.max(text_width(OVERLAY_FOOTER)) + 2 * OVERLAY_PADDING;
+    let box_height = 8 + 20 + height + 8 + 8 + 8;
+    let box_x = ((screen_width - box_width) as f64 / 2.0).round() as i32;
+    let box_y = ((screen_height - box_height) as f64 / 2.0).round() as i32;
+    (box_x, box_y, box_width, box_height)
+}
+
 /// Draws a centered black overlay box with a white border, a red title and
 /// the gray footer, and returns where its content starts.
 pub fn draw_overlay_frame(
@@ -435,11 +450,7 @@ pub fn draw_overlay_frame(
     height: i32,
 ) -> OverlayOrigin {
     let screen_width = SCREEN.0 as i32;
-    let screen_height = SCREEN.1 as i32;
-    let box_width = width.max(text_width(OVERLAY_FOOTER)) + 2 * OVERLAY_PADDING;
-    let box_height = 8 + 20 + height + 8 + 8 + 8;
-    let box_x = ((screen_width - box_width) as f64 / 2.0).round() as i32;
-    let box_y = ((screen_height - box_height) as f64 / 2.0).round() as i32;
+    let (box_x, box_y, box_width, box_height) = overlay_box(width, height);
 
     canvas.rect(
         box_x,
@@ -561,6 +572,230 @@ pub fn draw_help_overlay(canvas: &mut PixelCanvas, columns: &[Vec<HelpSection>])
             }
         }
         column_x += width + HELP_COLUMN_GAP;
+    }
+}
+
+/// First line of the about dialog.
+pub const ABOUT_FIRST: &str = "this remake version is coded";
+/// Byline before the repository button.
+pub const ABOUT_BYLINE: &str = "by contributors on ";
+/// Label of the repository button.
+pub const ABOUT_GITHUB: &str = "github.";
+/// Welcome line of the about dialog.
+pub const ABOUT_WELCOME: &str = "welcome fork and star.";
+/// Public repository of this project.
+pub const PROJECT_URL: &str = "https://github.com/iceshell21/battle-city";
+/// Width of the about content: the first line, 28 characters.
+pub const ABOUT_WIDTH: i32 = 28 * 8;
+/// Height of the about content.
+pub const ABOUT_HEIGHT: i32 = 80;
+/// Green of the repository button.
+const GITHUB_GREEN: Color = Color::srgb_u8(0x9e, 0xd0, 0x46);
+
+/// Version shown in the about dialog.
+pub fn about_version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
+}
+
+/// Build timestamp shown in the about dialog.
+///
+/// The value is injected at build time from `BC_BUILD_TIME`; until the build
+/// pipeline provides it, the dialog shows `unknown`.
+pub fn about_build() -> &'static str {
+    option_env!("BC_BUILD_TIME").unwrap_or("unknown")
+}
+
+/// Top-left corner of the about content area.
+pub fn about_origin() -> (i32, i32) {
+    let (box_x, box_y, box_width, _) = overlay_box(ABOUT_WIDTH, ABOUT_HEIGHT);
+    (box_x + (box_width - ABOUT_WIDTH) / 2, box_y + 28)
+}
+
+/// Hit area of the half-scale version label at (8, 232).
+pub fn version_label_hit_area() -> (i32, i32, i32, i32) {
+    let width = text_width(&format!("v{}", about_version())) / 2;
+    (8 - 2, 232 - 1, width + 4, 8 / 2 + 2)
+}
+
+/// Whether a point is inside the version label target.
+pub fn version_label_contains(x: i32, y: i32) -> bool {
+    let (lx, ly, width, height) = version_label_hit_area();
+    (lx..lx + width).contains(&x) && (ly..ly + height).contains(&y)
+}
+
+/// Hit area of the repository button: the text expanded like a text button.
+pub fn github_hit_area() -> (i32, i32, i32, i32) {
+    let (origin_x, origin_y) = about_origin();
+    let x = origin_x + text_width(ABOUT_BYLINE);
+    let y = origin_y + 12;
+    (x - 4, y - 2, text_width(ABOUT_GITHUB) + 8, 8 + 4)
+}
+
+/// Draws the about dialog: title, neutral credit, welcome line, version and
+/// build, with the gray footer from the shared overlay frame.
+pub fn draw_about_overlay(canvas: &mut PixelCanvas) {
+    let origin = draw_overlay_frame(canvas, "about", ABOUT_WIDTH, ABOUT_HEIGHT);
+    draw_text(canvas, ABOUT_FIRST, origin.x, origin.y, Color::WHITE);
+    draw_text(canvas, ABOUT_BYLINE, origin.x, origin.y + 12, Color::WHITE);
+    draw_text(
+        canvas,
+        ABOUT_GITHUB,
+        origin.x + text_width(ABOUT_BYLINE),
+        origin.y + 12,
+        GITHUB_GREEN,
+    );
+    draw_text(canvas, ABOUT_WELCOME, origin.x, origin.y + 36, Color::WHITE);
+    draw_text(
+        canvas,
+        &format!("version {}", about_version()),
+        origin.x,
+        origin.y + 60,
+        GRAY_TEXT,
+    );
+    draw_text(
+        canvas,
+        &format!("build {}", about_build()),
+        origin.x,
+        origin.y + 72,
+        GRAY_TEXT,
+    );
+    bevy::log::debug!("about overlay drawn");
+}
+
+/// Opening state of the about dialog.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AboutState {
+    open: bool,
+}
+
+/// Outcome of a click on the about dialog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AboutClick {
+    /// The click only closed the dialog.
+    Close,
+    /// The click hit the repository button: open the link and close.
+    OpenGithub,
+}
+
+impl AboutState {
+    /// Whether the dialog is open.
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
+    /// Opens the dialog; returns false when it was already open.
+    pub fn open(&mut self) -> bool {
+        if self.open {
+            return false;
+        }
+        self.open = true;
+        bevy::log::debug!("about overlay opened");
+        true
+    }
+
+    /// Closes the dialog; returns false when it was already closed.
+    pub fn close(&mut self) -> bool {
+        if !self.open {
+            return false;
+        }
+        self.open = false;
+        bevy::log::debug!("about overlay closed");
+        true
+    }
+
+    /// Handles a key while the dialog is open.
+    ///
+    /// Every key is consumed while open, so nothing behind the dialog sees
+    /// it. `?`, Escape, Enter or a player's fire key closes the dialog, and
+    /// that same key is consumed, so it cannot reopen it in the same press.
+    pub fn handle_key(&mut self, key: PhysicalKey, controls: &[PlayerControls]) -> bool {
+        if !self.open {
+            return false;
+        }
+        if about_closes(key, controls) {
+            self.close();
+        }
+        true
+    }
+
+    /// Handles a click; `None` when the dialog is closed.
+    ///
+    /// Any click closes the dialog; a click on the repository button also
+    /// reports the link to open.
+    pub fn handle_click(&mut self, x: i32, y: i32) -> Option<AboutClick> {
+        if !self.open {
+            return None;
+        }
+        self.close();
+        let (gx, gy, width, height) = github_hit_area();
+        if (gx..gx + width).contains(&x) && (gy..gy + height).contains(&y) {
+            Some(AboutClick::OpenGithub)
+        } else {
+            Some(AboutClick::Close)
+        }
+    }
+}
+
+/// Whether a key closes the about dialog.
+pub fn about_closes(key: PhysicalKey, controls: &[PlayerControls]) -> bool {
+    if matches!(
+        key,
+        PhysicalKey::Slash | PhysicalKey::Escape | PhysicalKey::Enter
+    ) {
+        return true;
+    }
+    controls
+        .iter()
+        .any(|control| crate::input::physical_key(control.fire) == Some(key))
+}
+
+/// Platform command that opens a URL, if this platform has one.
+fn browser_command() -> Option<std::process::Command> {
+    #[cfg(target_os = "windows")]
+    {
+        let mut command = std::process::Command::new("cmd");
+        command.args(["/C", "start", ""]);
+        Some(command)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Some(std::process::Command::new("open"))
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        Some(std::process::Command::new("xdg-open"))
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos", unix)))]
+    {
+        None
+    }
+}
+
+/// Opens a URL in the system browser.
+pub fn open_url(url: &str) -> std::io::Result<()> {
+    let Some(mut command) = browser_command() else {
+        return Err(std::io::Error::other(
+            "no browser launcher on this platform",
+        ));
+    };
+    let status = command.arg(url).status()?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(std::io::Error::other(format!(
+            "browser launcher exited with {status}"
+        )))
+    }
+}
+
+/// Applies a click outcome: opens the project page when the button was hit.
+pub fn apply_about_click(click: AboutClick) {
+    if click != AboutClick::OpenGithub {
+        return;
+    }
+    match open_url(PROJECT_URL) {
+        Ok(()) => bevy::log::info!(url = PROJECT_URL, "opened project page"),
+        Err(error) => bevy::log::warn!(%error, "failed to open the project page"),
     }
 }
 
