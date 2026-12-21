@@ -528,19 +528,19 @@ Implementation status by task and milestone.
 | TASK-F-28 | M3 UI shell | Help row rendering | done |
 | TASK-F-29 | M3 UI shell | Help overlay frame | done |
 | TASK-F-30 | M3 UI shell | `enabled` flag semantics | done |
-| TASK-F-31 | M3 UI shell | Promise-based alert / confirm API | todo |
-| TASK-F-32 | M3 UI shell | Popup key handling | todo |
-| TASK-F-33 | M3 UI shell | Popup listener ordering requirement | todo |
-| TASK-F-34 | M3 UI shell | Alert layout | todo |
-| TASK-F-35 | M3 UI shell | Confirm layout | todo |
-| TASK-F-36 | M3 UI shell | `open` flag usage | todo |
-| TASK-F-37 | M3 UI shell | Overlay key interception | todo |
-| TASK-F-38 | M3 UI shell | Overlay close keys and preventDefault marker | todo |
-| TASK-F-39 | M3 UI shell | Overlay frame geometry | todo |
-| TASK-F-40 | M3 UI shell | Overlay decoration and click-to-close | todo |
-| TASK-F-41 | M3 UI shell | Player tank thumbnail | todo |
-| TASK-F-42 | M3 UI shell | Remaining-bot indicator | todo |
-| TASK-F-43 | M3 UI shell | 4x4 brick tile | todo |
+| TASK-F-31 | M3 UI shell | Promise-based alert / confirm API | done |
+| TASK-F-32 | M3 UI shell | Popup key handling | done |
+| TASK-F-33 | M3 UI shell | Popup listener ordering requirement | done |
+| TASK-F-34 | M3 UI shell | Alert layout | done |
+| TASK-F-35 | M3 UI shell | Confirm layout | done |
+| TASK-F-36 | M3 UI shell | `open` flag usage | done |
+| TASK-F-37 | M3 UI shell | Overlay key interception | done |
+| TASK-F-38 | M3 UI shell | Overlay close keys and preventDefault marker | done |
+| TASK-F-39 | M3 UI shell | Overlay frame geometry | done |
+| TASK-F-40 | M3 UI shell | Overlay decoration and click-to-close | done |
+| TASK-F-41 | M3 UI shell | Player tank thumbnail | done |
+| TASK-F-42 | M3 UI shell | Remaining-bot indicator | done |
+| TASK-F-43 | M3 UI shell | 4x4 brick tile | done |
 | TASK-F-44 | M3 UI shell | Brick pattern fill reference | todo |
 | TASK-F-45 | M3 UI shell | Brick pattern definition | todo |
 | TASK-F-46 | M3 UI shell | Cached stage thumbnail image | todo |
