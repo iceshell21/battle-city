@@ -438,8 +438,8 @@ Implementation status by task and milestone.
 | TASK-E-25 | M3 UI shell | Title menu destinations | done |
 | TASK-E-26 | M3 UI shell | Options shortcut (O key) | done |
 | TASK-E-27 | M3 UI shell | Title score line | done |
-| TASK-E-28 | M3 UI shell | About overlay content | todo |
-| TASK-E-29 | M3 UI shell | About overlay dismissal | todo |
+| TASK-E-28 | M3 UI shell | About overlay content | done |
+| TASK-E-29 | M3 UI shell | About overlay dismissal | done |
 | TASK-E-30 | M3 UI shell | Title help overlay | done |
 | TASK-E-31 | M3 UI shell | LAN availability probe | done |
 | TASK-E-32 | M3 UI shell | Options gear button | done |
