@@ -65,6 +65,36 @@ pub fn logical_key(physical: PhysicalKey) -> Option<LogicalKey> {
         .map(|(_, logical)| *logical)
 }
 
+/// Physical key of a logical code, if the adapter supports it.
+pub fn physical_key(logical: LogicalKey) -> Option<PhysicalKey> {
+    KEY_MAP
+        .iter()
+        .find(|(_, code)| *code == logical)
+        .map(|(key, _)| *key)
+}
+
+/// Compact display name of a physical key, like the original key labels.
+pub fn key_label(key: PhysicalKey) -> String {
+    match key {
+        PhysicalKey::KeyW => String::from("w"),
+        PhysicalKey::KeyS => String::from("s"),
+        PhysicalKey::KeyA => String::from("a"),
+        PhysicalKey::KeyD => String::from("d"),
+        PhysicalKey::KeyJ => String::from("j"),
+        PhysicalKey::ArrowUp => String::from("↑"),
+        PhysicalKey::ArrowDown => String::from("↓"),
+        PhysicalKey::ArrowLeft => String::from("←"),
+        PhysicalKey::ArrowRight => String::from("→"),
+        PhysicalKey::Slash => String::from("/"),
+        PhysicalKey::Escape => String::from("esc"),
+        PhysicalKey::Enter => String::from("enter"),
+        PhysicalKey::Space => String::from("space"),
+        PhysicalKey::ShiftLeft => String::from("lshift"),
+        PhysicalKey::ShiftRight => String::from("rshift"),
+        other => format!("{other:?}").to_lowercase(),
+    }
+}
+
 /// Default Player 1 bindings: W/A/S/D move, J fires.
 pub const PLAYER_1_CONTROLS: PlayerControls =
     PlayerControls::new(KEY_W, KEY_S, KEY_A, KEY_D, KEY_J);

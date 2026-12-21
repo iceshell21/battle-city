@@ -140,6 +140,17 @@ fn test_paused_stops_tick_boundary() {
 }
 
 #[test]
+fn test_key_labels() {
+    assert_eq!(key_label(PhysicalKey::KeyW), "w");
+    assert_eq!(key_label(PhysicalKey::ArrowUp), "↑");
+    assert_eq!(key_label(PhysicalKey::Slash), "/");
+    assert_eq!(key_label(PhysicalKey::Escape), "esc");
+    assert_eq!(key_label(PhysicalKey::F1), "f1");
+    assert_eq!(physical_key(KEY_W), Some(PhysicalKey::KeyW));
+    assert_eq!(physical_key(LogicalKey::new(999)), None);
+}
+
+#[test]
 fn test_bindings_round_trip_ron() {
     let bindings = Bindings::default();
     let text = bindings.to_ron().expect("serialize");

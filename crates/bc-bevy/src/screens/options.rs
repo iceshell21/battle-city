@@ -205,6 +205,73 @@ impl OptionsMenu {
     }
 }
 
+impl OptionsMenu {
+    /// Cursor position of the current row in screen pixels.
+    pub fn cursor(&self) -> (i32, i32) {
+        match self.row() {
+            OptionsRow::Action(action) => (
+                if self.column == 0 { 112 - 12 } else { 176 - 12 },
+                72 + 20 * action.index() as i32,
+            ),
+            OptionsRow::Autopilot => (120 - 12, 172),
+            OptionsRow::Reset => (32 - 12, 192),
+            OptionsRow::Back => (32 - 12, 208),
+        }
+    }
+
+    /// Moves the cursor on hover; ignored while capturing.
+    pub fn hover(&mut self, row: OptionsRow, column: usize) {
+        if self.is_capturing() {
+            return;
+        }
+        if let Some(index) = OptionsRow::ALL
+            .iter()
+            .position(|candidate| *candidate == row)
+        {
+            self.row = index;
+        }
+        if matches!(row, OptionsRow::Action(_)) {
+            self.column = column.min(1);
+        }
+    }
+
+    /// Clicks a cell.
+    ///
+    /// An action cell retargets a capture even while one is active; the other
+    /// rows perform their action directly.
+    pub fn click(
+        &mut self,
+        row: OptionsRow,
+        column: usize,
+        bindings: &mut Bindings,
+        autopilot: &mut bool,
+    ) -> OptionsOutcome {
+        match row {
+            OptionsRow::Action(action) => {
+                self.row = OptionsRow::ALL
+                    .iter()
+                    .position(|candidate| *candidate == row)
+                    .unwrap_or(0);
+                self.column = column.min(1);
+                self.capture = CaptureState::Capturing {
+                    player: self.column,
+                    action,
+                };
+                OptionsOutcome::Capture
+            }
+            OptionsRow::Autopilot => {
+                *autopilot = !*autopilot;
+                OptionsOutcome::Changed
+            }
+            OptionsRow::Reset => {
+                bindings.reset();
+                OptionsOutcome::Changed
+            }
+            OptionsRow::Back => OptionsOutcome::Back,
+        }
+    }
+}
+
 #[cfg(test)]
 #[path = "../../tests/unit/options.rs"]
 mod tests;
