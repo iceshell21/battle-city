@@ -57,7 +57,8 @@ fn test_menu_key_resolution() {
         menu_key(PhysicalKey::KeyJ, &controls),
         Some(MenuKey::Confirm)
     );
-    assert_eq!(menu_key(PhysicalKey::KeyA, &controls), None);
+    assert_eq!(menu_key(PhysicalKey::KeyA, &controls), Some(MenuKey::Left));
+    assert_eq!(menu_key(PhysicalKey::KeyD, &controls), Some(MenuKey::Right));
     assert_eq!(
         menu_key(PhysicalKey::Slash, &controls),
         Some(MenuKey::Confirm)

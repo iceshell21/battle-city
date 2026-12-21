@@ -416,7 +416,7 @@ fn pause_menu_input(
             MenuKey::Up => menu.move_up(),
             MenuKey::Down => menu.move_down(),
             MenuKey::Confirm => pending.0 = Some(menu.selected()),
-            MenuKey::Back => {}
+            MenuKey::Left | MenuKey::Right | MenuKey::Back => {}
         }
         bevy::log::debug!(?key, index = menu.index(), "pause menu key");
         break;

@@ -111,6 +111,10 @@ pub enum MenuKey {
     Up,
     /// Move the focus down.
     Down,
+    /// Move the focus left.
+    Left,
+    /// Move the focus right.
+    Right,
     /// Activate the focused item.
     Confirm,
     /// Leave the screen.
@@ -126,6 +130,8 @@ pub fn menu_key(key: PhysicalKey, controls: &[PlayerControls]) -> Option<MenuKey
     match key {
         PhysicalKey::ArrowUp => return Some(MenuKey::Up),
         PhysicalKey::ArrowDown => return Some(MenuKey::Down),
+        PhysicalKey::ArrowLeft => return Some(MenuKey::Left),
+        PhysicalKey::ArrowRight => return Some(MenuKey::Right),
         PhysicalKey::Enter => return Some(MenuKey::Confirm),
         PhysicalKey::Escape => return Some(MenuKey::Back),
         _ => {}
@@ -134,6 +140,8 @@ pub fn menu_key(key: PhysicalKey, controls: &[PlayerControls]) -> Option<MenuKey
         for (code, menu) in [
             (control.up, MenuKey::Up),
             (control.down, MenuKey::Down),
+            (control.left, MenuKey::Left),
+            (control.right, MenuKey::Right),
             (control.fire, MenuKey::Confirm),
         ] {
             if physical_key(code) == Some(key) {
