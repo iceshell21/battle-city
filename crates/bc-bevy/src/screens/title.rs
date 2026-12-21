@@ -6,8 +6,10 @@ use bc_core::systems::input::KeyCode;
 use bevy::prelude::*;
 
 use crate::input::Bindings;
+use crate::render::atlas::{MissingTexture, SpriteAtlas};
 use crate::render::draw::PixelCanvas;
-use crate::render::text::draw_text;
+use crate::render::terrain::brick_shape;
+use crate::render::text::{draw_text, draw_text_half};
 use crate::screens::route::{LobbyView, Route};
 use crate::store::{format_score, UiStore};
 
@@ -100,6 +102,12 @@ pub enum MenuKey {
 pub struct TitleMenu {
     choices: Vec<Choice>,
     selected: usize,
+}
+
+impl Default for TitleMenu {
+    fn default() -> Self {
+        Self::new(false)
+    }
 }
 
 impl TitleMenu {
@@ -221,6 +229,159 @@ pub fn options_shortcut_allowed(bindings: &Bindings, o: KeyCode) -> bool {
         .players
         .iter()
         .any(|control| control.all_codes().contains(&o))
+}
+
+/// Logical screen size of the title.
+const SCREEN: (u32, u32) = (256, 240);
+
+/// Scale of the brick logo text.
+const LOGO_SCALE: i32 = 4;
+
+/// Gray used for secondary labels.
+const GRAY_TEXT: Color = Color::srgb_u8(0x99, 0x99, 0x99);
+
+/// The 8x8 options gear, `#` being a filled pixel.
+const GEAR: [&str; 8] = [
+    "...##...", ".######.", ".######.", "###..###", "###..###", ".######.", ".######.", "...##...",
+];
+
+/// Visual state of the title screen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TitleView {
+    /// Menu selection.
+    pub menu: TitleMenu,
+    /// Whether the LAN entry is available.
+    pub lan: bool,
+}
+
+impl Default for TitleView {
+    fn default() -> Self {
+        Self::new(false)
+    }
+}
+
+impl TitleView {
+    /// Creates the view, including the LAN entry when available.
+    pub fn new(lan: bool) -> Self {
+        Self {
+            menu: TitleMenu::new(lan),
+            lan,
+        }
+    }
+}
+
+/// Draws the 8x8 gear.
+fn draw_gear(canvas: &mut PixelCanvas, x: i32, y: i32) {
+    for (row, line) in GEAR.iter().enumerate() {
+        for (col, character) in line.chars().enumerate() {
+            if character == '#' {
+                canvas.pixel(
+                    x + col as i32,
+                    y + row as i32,
+                    Color::srgb_u8(0xcc, 0xcc, 0xcc),
+                );
+            }
+        }
+    }
+}
+
+/// Draws text scaled four times and filled with the brick pattern.
+///
+/// The pattern is the same alternating 4x4 brick sprite as the battlefield, so
+/// the logo reads as a brick wall.
+pub fn draw_brick_text(
+    canvas: &mut PixelCanvas,
+    atlas: &SpriteAtlas,
+    content: &str,
+    x: i32,
+    y: i32,
+) -> Result<(), MissingTexture> {
+    let width = content.chars().count() as u32 * 8;
+    let mut mask = PixelCanvas::new(width, 8);
+    draw_text(&mut mask, content, 0, 0, Color::WHITE);
+    let mut scaled = PixelCanvas::new(width * LOGO_SCALE as u32, 8 * LOGO_SCALE as u32);
+    scaled.blit_upscaled(&mask, 0, 0, LOGO_SCALE as u32);
+    for py in 0..scaled.height() {
+        for px in 0..scaled.width() {
+            if scaled.pixel_at(px, py)[3] == 0 {
+                continue;
+            }
+            let key = if brick_shape((py / 4) as usize, (px / 4) as usize) {
+                "brick/true"
+            } else {
+                "brick/false"
+            };
+            let pixel = atlas.canvas(key)?.pixel_at(px % 4, py % 4);
+            if pixel[3] == 0 {
+                continue;
+            }
+            canvas.pixel(
+                x + px as i32,
+                y + py as i32,
+                Color::srgba_u8(pixel[0], pixel[1], pixel[2], pixel[3]),
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Renders the reusable title content: score line, brick logo, menu with the
+/// tank cursor and the copyright lines.
+pub fn render_title_content(
+    view: &TitleView,
+    store: &UiStore,
+    atlas: &SpriteAtlas,
+) -> Result<PixelCanvas, MissingTexture> {
+    let mut canvas = PixelCanvas::new(SCREEN.0, SCREEN.1);
+    canvas.rect(0, 0, SCREEN.0, SCREEN.1, Color::BLACK);
+    draw_score_line(&mut canvas, store);
+    draw_brick_text(&mut canvas, atlas, "battle", 24, 48)?;
+    draw_brick_text(&mut canvas, atlas, "city", 60, 88)?;
+    let row = view.menu.row_height();
+    for (index, choice) in view.menu.choices().iter().enumerate() {
+        let y = 8 * BLOCK_SIZE as i32 + (index as f64 * row).round() as i32;
+        draw_text(
+            &mut canvas,
+            choice.label(),
+            5 * BLOCK_SIZE as i32 + 8,
+            y,
+            Color::WHITE,
+        );
+    }
+    let cursor_y = 124 + (view.menu.index() as f64 * row).round() as i32;
+    if let Ok(tank) = atlas.canvas("tank/player/basic/yellow/0") {
+        canvas.blit_rotated(tank, 4 * BLOCK_SIZE as i32, cursor_y, 1);
+    }
+    draw_text(
+        &mut canvas,
+        "© 1980 1985 NAMCO LTD.",
+        2 * BLOCK_SIZE as i32,
+        200,
+        Color::WHITE,
+    );
+    draw_text(
+        &mut canvas,
+        "ALL RIGHTS RESERVED",
+        3 * BLOCK_SIZE as i32,
+        216,
+        Color::WHITE,
+    );
+    Ok(canvas)
+}
+
+/// Renders the whole title screen: content plus the version label, the gear
+/// and the help button.
+pub fn render_title(
+    view: &TitleView,
+    store: &UiStore,
+    atlas: &SpriteAtlas,
+) -> Result<PixelCanvas, MissingTexture> {
+    let mut canvas = render_title_content(view, store, atlas)?;
+    let version = format!("v{}", env!("CARGO_PKG_VERSION"));
+    draw_text_half(&mut canvas, &version, 8, 232, GRAY_TEXT);
+    draw_gear(&mut canvas, 224, 228);
+    draw_text(&mut canvas, "?", 240, 228, Color::WHITE);
+    Ok(canvas)
 }
 
 #[cfg(test)]

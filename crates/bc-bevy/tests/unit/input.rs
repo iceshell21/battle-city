@@ -3,6 +3,7 @@ use bc_core::systems::input::InputState;
 use bc_core::types::SoundName;
 use bevy::audio::{AudioPlayer, AudioSource};
 use bevy::input::keyboard::{Key, NativeKey};
+use bevy::time::TimeUpdateStrategy;
 
 use crate::audio::SoundPlugin;
 
@@ -108,18 +109,30 @@ fn test_focus_loss_clears_state() {
 }
 
 #[test]
-fn test_end_tick_clears_edges() {
+fn test_end_tick_runs_after_each_fixed_step() {
     let mut app = test_app();
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(
+        std::time::Duration::from_secs_f64(1.0 / 60.0),
+    ));
+    app.world_mut()
+        .write_message(key_event(PhysicalKey::KeyJ, ButtonState::Pressed));
+    app.update();
+    let input = app.world().resource::<PlayerInput>();
+    assert!(!input.manager().fire_pressed(&PLAYER_1_CONTROLS));
+    assert!(input.manager().consume_fire(KEY_J));
+}
+
+#[test]
+fn test_paused_stops_tick_boundary() {
+    let mut app = test_app();
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(
+        std::time::Duration::from_secs_f64(1.0 / 60.0),
+    ));
+    app.world_mut().resource_mut::<Paused>().0 = true;
     app.world_mut()
         .write_message(key_event(PhysicalKey::KeyJ, ButtonState::Pressed));
     app.update();
     assert!(app
-        .world()
-        .resource::<PlayerInput>()
-        .manager()
-        .fire_pressed(&PLAYER_1_CONTROLS));
-    app.world_mut().resource_mut::<PlayerInput>().end_tick();
-    assert!(!app
         .world()
         .resource::<PlayerInput>()
         .manager()

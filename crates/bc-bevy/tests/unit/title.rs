@@ -162,6 +162,85 @@ fn pixel_at(canvas: &PixelCanvas, x: u32, y: u32) -> [u8; 4] {
     pixel
 }
 
+const BRICK_A: Color = Color::srgb(1.0, 0.0, 0.0);
+const BRICK_B: Color = Color::srgb(0.0, 1.0, 0.0);
+
+fn solid(width: u32, height: u32, color: Color) -> PixelCanvas {
+    let mut canvas = PixelCanvas::new(width, height);
+    canvas.rect(0, 0, width, height, color);
+    canvas
+}
+
+fn visual_atlas() -> SpriteAtlas {
+    let mut canvases = std::collections::BTreeMap::new();
+    canvases.insert(String::from("brick/true"), solid(4, 4, BRICK_A));
+    canvases.insert(String::from("brick/false"), solid(4, 4, BRICK_B));
+    let mut tank = PixelCanvas::new(16, 16);
+    tank.pixel(0, 0, Color::WHITE);
+    canvases.insert(String::from("tank/player/basic/yellow/0"), tank);
+    SpriteAtlas::from_canvases(canvases)
+}
+
+fn rgba(color: Color) -> [u8; 4] {
+    color.to_srgba().to_u8_array()
+}
+
+#[test]
+fn test_renders_title_content() {
+    let canvas = render_title_content(&TitleView::default(), &UiStore::default(), &visual_atlas())
+        .expect("render");
+    assert_eq!(canvas.width(), 256);
+    assert_eq!(canvas.height(), 240);
+    assert_eq!(pixel_at(&canvas, 0, 0), [0, 0, 0, 255]);
+    assert_eq!(pixel_at(&canvas, 18, 24), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&canvas, 92, 128), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&canvas, 34, 200), [255, 255, 255, 255]);
+}
+
+#[test]
+fn test_logo_uses_checkerboard_brick_pattern() {
+    let canvas = render_title_content(&TitleView::default(), &UiStore::default(), &visual_atlas())
+        .expect("render");
+    assert_eq!(pixel_at(&canvas, 24 + 4, 48), rgba(BRICK_B));
+    assert_eq!(pixel_at(&canvas, 24 + 8, 48), rgba(BRICK_A));
+}
+
+#[test]
+fn test_renders_title_extras() {
+    let canvas =
+        render_title(&TitleView::default(), &UiStore::default(), &visual_atlas()).expect("render");
+    assert_eq!(pixel_at(&canvas, 224 + 3, 228), [0xcc, 0xcc, 0xcc, 0xff]);
+    assert_eq!(pixel_at(&canvas, 242, 228), [255, 255, 255, 255]);
+    let version_painted = (232..236)
+        .flat_map(|y| (8..44).map(move |x| (x, y)))
+        .any(|(x, y)| pixel_at(&canvas, x, y)[3] != 0);
+    assert!(version_painted);
+}
+
+#[test]
+fn test_cursor_follows_selection() {
+    let mut view = TitleView::default();
+    let store = UiStore::default();
+    let canvas = render_title_content(&view, &store, &visual_atlas()).expect("render");
+    assert_eq!(pixel_at(&canvas, 64 + 15, 124), [255, 255, 255, 255]);
+
+    view.menu.select(Choice::Gallery);
+    let canvas = render_title_content(&view, &store, &visual_atlas()).expect("render");
+    assert_eq!(
+        pixel_at(&canvas, 64 + 15, 124 + 3 * 16),
+        [255, 255, 255, 255]
+    );
+    assert_eq!(pixel_at(&canvas, 64 + 15, 124), [0, 0, 0, 255]);
+}
+
+#[test]
+fn test_brick_text_requires_brick_sprites() {
+    let mut canvas = PixelCanvas::new(64, 32);
+    let error =
+        draw_brick_text(&mut canvas, &SpriteAtlas::default(), "a", 0, 0).expect_err("empty atlas");
+    assert!(error.to_string().contains("brick"));
+}
+
 #[test]
 fn test_options_shortcut_allowed() {
     let o = KeyCode::new(77);
