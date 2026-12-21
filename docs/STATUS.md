@@ -422,7 +422,7 @@ Implementation status by task and milestone.
 | TASK-E-09 | M3 UI shell | Navigation history: push, replace, back | done |
 | TASK-E-10 | M3 UI shell | Route change notification and snapshot caching | done |
 | TASK-E-11 | M3 UI shell | Canonical redirects | done |
-| TASK-E-12 | M3 UI shell | Screen dispatch | todo |
+| TASK-E-12 | M3 UI shell | Screen dispatch | done |
 | TASK-E-13 | M3 UI shell | UI store shape and actions | done |
 | TASK-E-14 | M3 UI shell | Persistence key and schema | done |
 | TASK-E-15 | M3 UI shell | Default values | done |
