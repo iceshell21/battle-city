@@ -111,7 +111,10 @@ impl SessionOptions {
 
 /// One whole game: the stage list, the persistent players and the flow
 /// between battle, statistics and game over.
-pub struct GameSession<'a> {
+///
+/// The session owns no audio port: the adapter lends one to every
+/// [`GameSession::step`], like it does for the battle scene.
+pub struct GameSession {
     /// All stages of the game in play order.
     pub stages: Vec<ParsedStage>,
     /// Index of the current stage, stored without bounds check.
@@ -120,8 +123,6 @@ pub struct GameSession<'a> {
     pub players: Vec<PlayerState>,
     /// Fixed options shared with every battle scene.
     pub options: SessionOptions,
-    /// Output port for sound effects.
-    pub audio: &'a mut dyn AudioPort,
     /// Battle scene of the current stage, once its map was loaded.
     pub scene: Option<BattleScene>,
     /// Running statistics animation, when on that screen.
@@ -136,7 +137,7 @@ pub struct GameSession<'a> {
     phase_time: f64,
 }
 
-impl<'a> GameSession<'a> {
+impl GameSession {
     /// Creates a session starting at `start_stage_index`.
     ///
     /// Every player starts with [`INITIAL_LIVES`] spare tanks, zero score, no
@@ -146,7 +147,6 @@ impl<'a> GameSession<'a> {
         configs: Vec<PlayerConfig>,
         start_stage_index: usize,
         options: SessionOptions,
-        audio: &'a mut dyn AudioPort,
     ) -> Self {
         tracing::debug!(
             stages = stages.len(),
@@ -159,7 +159,6 @@ impl<'a> GameSession<'a> {
             stage_index: start_stage_index,
             players: configs.into_iter().map(PlayerState::from_config).collect(),
             options,
-            audio,
             scene: None,
             statistics_animation: None,
             stage_end_autopilot: None,
@@ -302,11 +301,11 @@ impl<'a> GameSession<'a> {
     /// timer, stage-end autopilot, idle times and touched flags are reset,
     /// the scene starts and the session enters the playing phase. A large
     /// delta can do both in one tick.
-    pub fn step_enter(&mut self, delta: f64) {
+    pub fn step_enter(&mut self, delta: f64, audio: &mut dyn AudioPort) {
         let previous = self.phase_time - delta;
         if previous < MAP_LOAD_AT && self.phase_time >= MAP_LOAD_AT {
             tracing::trace!(phase_time = self.phase_time, "enter: map load threshold");
-            self.audio.play(SoundName::StageStart);
+            audio.play(SoundName::StageStart);
             self.load_stage();
         }
         if self.phase_time >= ENTER_END {
@@ -328,14 +327,15 @@ impl<'a> GameSession<'a> {
     ///
     /// The phase time is added first, then pilots are updated, then the
     /// phase is dispatched. A transition inside the dispatch resets the
-    /// phase time, discarding the increment of the transition tick.
-    pub fn step(&mut self, delta: f64, input: &dyn InputState) {
+    /// phase time, discarding the increment of the transition tick. The
+    /// adapter lends the audio port for the duration of the step.
+    pub fn step(&mut self, delta: f64, input: &dyn InputState, audio: &mut dyn AudioPort) {
         self.phase_time += delta;
         self.update_pilots(delta, input);
         match self.phase {
-            SessionPhase::Enter => self.step_enter(delta),
-            SessionPhase::Playing => self.step_playing(delta, input),
-            SessionPhase::Statistics => self.step_statistics(delta),
+            SessionPhase::Enter => self.step_enter(delta, audio),
+            SessionPhase::Playing => self.step_playing(delta, input, audio),
+            SessionPhase::Statistics => self.step_statistics(delta, audio),
             SessionPhase::Gameover => {
                 if let Some(scene) = &mut self.scene {
                     scene.step(
@@ -343,7 +343,7 @@ impl<'a> GameSession<'a> {
                         input,
                         &mut self.players,
                         &mut self.options.random,
-                        self.audio,
+                        audio,
                     );
                 }
                 if self.phase_time >= GAMEOVER_END {
@@ -355,14 +355,14 @@ impl<'a> GameSession<'a> {
     }
 
     /// Steps the battle and turns its result into the next phase.
-    fn step_playing(&mut self, delta: f64, input: &dyn InputState) {
+    fn step_playing(&mut self, delta: f64, input: &dyn InputState, audio: &mut dyn AudioPort) {
         if let Some(scene) = &mut self.scene {
             scene.step(
                 delta,
                 input,
                 &mut self.players,
                 &mut self.options.random,
-                self.audio,
+                audio,
             );
         }
 
@@ -384,7 +384,7 @@ impl<'a> GameSession<'a> {
                 StageStatus::Won => self.ending_timer = Some(WON_DELAY),
                 StageStatus::Lost => {
                     if lose_reason == Some(LoseReason::Eagle) {
-                        self.start_gameover();
+                        self.start_gameover(audio);
                         return;
                     }
                     self.ending_timer = Some(DEAD_DELAY);
@@ -421,8 +421,7 @@ impl<'a> GameSession<'a> {
     }
 
     /// Advances the statistics animation and then the stage flow.
-    fn step_statistics(&mut self, delta: f64) {
-        let audio = &mut *self.audio;
+    fn step_statistics(&mut self, delta: f64, audio: &mut dyn AudioPort) {
         let Some(animation) = &mut self.statistics_animation else {
             return;
         };
@@ -437,7 +436,7 @@ impl<'a> GameSession<'a> {
             .as_ref()
             .is_some_and(|scene| scene.status == StageStatus::Won);
         if !won {
-            self.start_gameover();
+            self.start_gameover(audio);
             return;
         }
 
@@ -456,8 +455,8 @@ impl<'a> GameSession<'a> {
     }
 
     /// Plays the game-over sound and enters the game-over phase.
-    fn start_gameover(&mut self) {
-        self.audio.play(SoundName::GameOver);
+    fn start_gameover(&mut self, audio: &mut dyn AudioPort) {
+        audio.play(SoundName::GameOver);
         self.enter_phase(SessionPhase::Gameover);
         tracing::debug!("game over started");
     }
