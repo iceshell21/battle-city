@@ -454,9 +454,9 @@ Implementation status by task and milestone.
 | TASK-E-41 | M3 UI shell | Key capture (rebinding) | done |
 | TASK-E-42 | M3 UI shell | Conflict highlighting | done |
 | TASK-E-43 | M3 UI shell | Options hints | done |
-| TASK-E-44 | M3 UI shell | Cursor placement | todo |
-| TASK-E-45 | M3 UI shell | Key label rendering | todo |
-| TASK-E-46 | M3 UI shell | Options mouse interaction | todo |
+| TASK-E-44 | M3 UI shell | Cursor placement | done |
+| TASK-E-45 | M3 UI shell | Key label rendering | done |
+| TASK-E-46 | M3 UI shell | Options mouse interaction | done |
 | TASK-E-47 | M3 UI shell | Game-over confirm destinations | todo |
 | TASK-E-48 | M3 UI shell | Game-over keyboard handling | todo |
 | TASK-E-49 | M3 UI shell | Game-over title variants | todo |
