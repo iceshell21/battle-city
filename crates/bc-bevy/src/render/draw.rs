@@ -132,6 +132,55 @@ impl PixelCanvas {
         }
     }
 
+    /// Copies another canvas nearest-upscaled by an integer factor,
+    /// source-over.
+    pub fn blit_upscaled(&mut self, source: &PixelCanvas, ox: i32, oy: i32, factor: u32) {
+        if factor == 0 {
+            return;
+        }
+        for y in 0..source.height {
+            for x in 0..source.width {
+                let pixel = source.pixel_at(x, y);
+                if pixel[3] == 0 {
+                    continue;
+                }
+                for dy in 0..factor {
+                    for dx in 0..factor {
+                        self.blend(
+                            ox + (x * factor + dx) as i32,
+                            oy + (y * factor + dy) as i32,
+                            pixel,
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// Copies another canvas rotated by whole quarter turns clockwise
+    /// (requires a square source), source-over.
+    pub fn blit_rotated(&mut self, source: &PixelCanvas, ox: i32, oy: i32, turns: u32) {
+        if source.width != source.height {
+            return;
+        }
+        let size = source.width;
+        for y in 0..size {
+            for x in 0..size {
+                let pixel = source.pixel_at(x, y);
+                if pixel[3] == 0 {
+                    continue;
+                }
+                let (dx, dy) = match turns % 4 {
+                    0 => (x, y),
+                    1 => (size - 1 - y, x),
+                    2 => (size - 1 - x, size - 1 - y),
+                    _ => (y, size - 1 - x),
+                };
+                self.blend(ox + dx as i32, oy + dy as i32, pixel);
+            }
+        }
+    }
+
     /// Copies another canvas over this one at an offset, source-over.
     pub fn blit(&mut self, source: &PixelCanvas, ox: i32, oy: i32) {
         for y in 0..source.height {
@@ -146,7 +195,7 @@ impl PixelCanvas {
     }
 
     /// Reads one pixel; out-of-canvas coordinates are transparent.
-    fn pixel_at(&self, x: u32, y: u32) -> [u8; 4] {
+    pub fn pixel_at(&self, x: u32, y: u32) -> [u8; 4] {
         if x >= self.width || y >= self.height {
             return [0; 4];
         }

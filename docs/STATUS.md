@@ -432,7 +432,7 @@ Implementation status by task and milestone.
 | TASK-E-19 | M3 UI shell | Stage sequence (builtin + custom) | done |
 | TASK-E-20 | M3 UI shell | Score formatting | done |
 | TASK-E-21 | M3 UI shell | Animation clock | done |
-| TASK-E-22 | M3 UI shell | Title screen composition | todo |
+| TASK-E-22 | M3 UI shell | Title screen composition | done |
 | TASK-E-23 | M3 UI shell | Title menu model and LAN variant | done |
 | TASK-E-24 | M3 UI shell | Title menu keyboard navigation | done |
 | TASK-E-25 | M3 UI shell | Title menu destinations | done |
@@ -443,7 +443,7 @@ Implementation status by task and milestone.
 | TASK-E-30 | M3 UI shell | Title help overlay | todo |
 | TASK-E-31 | M3 UI shell | LAN availability probe | todo |
 | TASK-E-32 | M3 UI shell | Options gear button | todo |
-| TASK-E-33 | M3 UI shell | Reusable TitleContent | todo |
+| TASK-E-33 | M3 UI shell | Reusable TitleContent | done |
 | TASK-E-34 | M3 UI shell | Stage carousel model | todo |
 | TASK-E-35 | M3 UI shell | Selection navigation and screen state semantics | todo |
 | TASK-E-36 | M3 UI shell | Screen layout | todo |
