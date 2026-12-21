@@ -712,7 +712,7 @@ impl AboutState {
         if !self.open {
             return false;
         }
-        if about_closes(key, controls) {
+        if overlay_closes_key(key, controls) {
             self.close();
         }
         true
@@ -736,8 +736,8 @@ impl AboutState {
     }
 }
 
-/// Whether a key closes the about dialog.
-pub fn about_closes(key: PhysicalKey, controls: &[PlayerControls]) -> bool {
+/// Whether a key closes an overlay: `?`, Escape, Enter or a player's fire key.
+pub fn overlay_closes_key(key: PhysicalKey, controls: &[PlayerControls]) -> bool {
     if matches!(
         key,
         PhysicalKey::Slash | PhysicalKey::Escape | PhysicalKey::Enter
@@ -797,6 +797,81 @@ pub fn apply_about_click(click: AboutClick) {
         Ok(()) => bevy::log::info!(url = PROJECT_URL, "opened project page"),
         Err(error) => bevy::log::warn!(%error, "failed to open the project page"),
     }
+}
+
+/// Opening state of the help overlay.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HelpState {
+    open: bool,
+}
+
+impl HelpState {
+    /// Whether the help overlay is open.
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
+    /// Opens the overlay; false when it was already open.
+    pub fn show(&mut self) -> bool {
+        if self.open {
+            return false;
+        }
+        self.open = true;
+        bevy::log::debug!("help overlay opened");
+        true
+    }
+
+    /// Closes the overlay; false when it was already closed.
+    pub fn close(&mut self) -> bool {
+        if !self.open {
+            return false;
+        }
+        self.open = false;
+        bevy::log::debug!("help overlay closed");
+        true
+    }
+
+    /// Global `?` handler: opens the help when it is closed, enabled, not
+    /// already consumed by another overlay, and the key is `?`.
+    ///
+    /// Returns whether the key was consumed.
+    pub fn handle_open_key(&mut self, key: PhysicalKey, enabled: bool, consumed: bool) -> bool {
+        if self.open || !enabled || consumed || key != PhysicalKey::Slash {
+            return false;
+        }
+        self.show();
+        true
+    }
+
+    /// Keys while open: every key is consumed, and `?`, Escape, Enter or a
+    /// fire key closes the overlay.
+    pub fn handle_key(&mut self, key: PhysicalKey, controls: &[PlayerControls]) -> bool {
+        if !self.open {
+            return false;
+        }
+        if overlay_closes_key(key, controls) {
+            self.close();
+        }
+        true
+    }
+
+    /// Click on the overlay: closes it and consumes the click.
+    pub fn handle_click(&mut self) -> bool {
+        self.close()
+    }
+}
+
+/// Hit area of the `?` help button at (240, 228), expanded by 0.8 rounded to
+/// one pixel like the other text buttons.
+pub fn help_button_hit_area() -> (i32, i32, i32, i32) {
+    let spread = 0.8_f64.round() as i32;
+    (240 - spread, 228 - spread, 8 + 2 * spread, 8 + 2 * spread)
+}
+
+/// Whether a point is inside the `?` help button.
+pub fn help_button_contains(x: i32, y: i32) -> bool {
+    let (bx, by, width, height) = help_button_hit_area();
+    (bx..bx + width).contains(&x) && (by..by + height).contains(&y)
 }
 
 /// Click target of the options gear: the 8x8 icon expanded by 0.05 blocks,

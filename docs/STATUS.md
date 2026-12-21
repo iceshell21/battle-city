@@ -498,36 +498,36 @@ Implementation status by task and milestone.
 | TASK-E-87 | M3 UI shell | Pause menu box layout | done |
 | TASK-E-88 | M3 UI shell | Pause menu control legend | done |
 | TASK-E-89 | M3 UI shell | Pause notice | done |
-| TASK-F-01 | M3 UI shell | Monospaced 8x8 character cell with 8 px advance | todo |
-| TASK-F-02 | M3 UI shell | Glyph set and blank fallback | todo |
-| TASK-F-03 | M3 UI shell | Glyph construction model | todo |
-| TASK-F-04 | M3 UI shell | Text styling props | todo |
-| TASK-F-05 | M3 UI shell | `textWidth` = 8 x string length | todo |
-| TASK-F-06 | M3 UI shell | `supportsChar` predicate | todo |
-| TASK-F-07 | M3 UI shell | `WrappedText` hard-wraps by fixed character count | todo |
-| TASK-F-08 | M3 UI shell | `WrappedText` line layout | todo |
-| TASK-F-09 | M3 UI shell | Fixed logical resolution and 2x display | todo |
-| TASK-F-10 | M3 UI shell | Screen appearance and pointer handlers | todo |
-| TASK-F-11 | M3 UI shell | AreaButton hit-area geometry | todo |
-| TASK-F-12 | M3 UI shell | AreaButton hover affordance | todo |
-| TASK-F-13 | M3 UI shell | FocusFrame dashed outline | todo |
-| TASK-F-14 | M3 UI shell | Half-size bottom hint | todo |
-| TASK-F-15 | M3 UI shell | Text-area visual states | todo |
-| TASK-F-16 | M3 UI shell | TextButton hit rectangle | todo |
-| TASK-F-17 | M3 UI shell | TextButton appearance options | todo |
-| TASK-F-18 | M3 UI shell | TextButton callbacks | todo |
-| TASK-F-19 | M3 UI shell | Focus state and callback | todo |
-| TASK-F-20 | M3 UI shell | TextInput key handling | todo |
-| TASK-F-21 | M3 UI shell | TextInput visuals | todo |
-| TASK-F-22 | M3 UI shell | Controlled value | todo |
-| TASK-F-23 | M3 UI shell | 500 ms blink | todo |
-| TASK-F-24 | M3 UI shell | Help handle and `?` button | todo |
-| TASK-F-25 | M3 UI shell | Help open trigger | todo |
-| TASK-F-26 | M3 UI shell | Help close trigger | todo |
-| TASK-F-27 | M3 UI shell | Help column layout algorithm | todo |
-| TASK-F-28 | M3 UI shell | Help row rendering | todo |
-| TASK-F-29 | M3 UI shell | Help overlay frame | todo |
-| TASK-F-30 | M3 UI shell | `enabled` flag semantics | todo |
+| TASK-F-01 | M3 UI shell | Monospaced 8x8 character cell with 8 px advance | done |
+| TASK-F-02 | M3 UI shell | Glyph set and blank fallback | done |
+| TASK-F-03 | M3 UI shell | Glyph construction model | done |
+| TASK-F-04 | M3 UI shell | Text styling props | done |
+| TASK-F-05 | M3 UI shell | `textWidth` = 8 x string length | done |
+| TASK-F-06 | M3 UI shell | `supportsChar` predicate | done |
+| TASK-F-07 | M3 UI shell | `WrappedText` hard-wraps by fixed character count | done |
+| TASK-F-08 | M3 UI shell | `WrappedText` line layout | done |
+| TASK-F-09 | M3 UI shell | Fixed logical resolution and 2x display | done |
+| TASK-F-10 | M3 UI shell | Screen appearance and pointer handlers | done |
+| TASK-F-11 | M3 UI shell | AreaButton hit-area geometry | done |
+| TASK-F-12 | M3 UI shell | AreaButton hover affordance | done |
+| TASK-F-13 | M3 UI shell | FocusFrame dashed outline | done |
+| TASK-F-14 | M3 UI shell | Half-size bottom hint | done |
+| TASK-F-15 | M3 UI shell | Text-area visual states | done |
+| TASK-F-16 | M3 UI shell | TextButton hit rectangle | done |
+| TASK-F-17 | M3 UI shell | TextButton appearance options | done |
+| TASK-F-18 | M3 UI shell | TextButton callbacks | done |
+| TASK-F-19 | M3 UI shell | Focus state and callback | done |
+| TASK-F-20 | M3 UI shell | TextInput key handling | done |
+| TASK-F-21 | M3 UI shell | TextInput visuals | done |
+| TASK-F-22 | M3 UI shell | Controlled value | done |
+| TASK-F-23 | M3 UI shell | 500 ms blink | done |
+| TASK-F-24 | M3 UI shell | Help handle and `?` button | done |
+| TASK-F-25 | M3 UI shell | Help open trigger | done |
+| TASK-F-26 | M3 UI shell | Help close trigger | done |
+| TASK-F-27 | M3 UI shell | Help column layout algorithm | done |
+| TASK-F-28 | M3 UI shell | Help row rendering | done |
+| TASK-F-29 | M3 UI shell | Help overlay frame | done |
+| TASK-F-30 | M3 UI shell | `enabled` flag semantics | done |
 | TASK-F-31 | M3 UI shell | Promise-based alert / confirm API | todo |
 | TASK-F-32 | M3 UI shell | Popup key handling | todo |
 | TASK-F-33 | M3 UI shell | Popup listener ordering requirement | todo |

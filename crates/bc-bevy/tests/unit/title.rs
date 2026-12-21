@@ -407,6 +407,61 @@ fn test_about_click_closes() {
 }
 
 #[test]
+fn test_help_button_hit_area() {
+    assert_eq!(help_button_hit_area(), (239, 227, 10, 10));
+    assert!(help_button_contains(240, 228));
+    assert!(help_button_contains(239, 227));
+    assert!(!help_button_contains(238, 227));
+    assert!(!help_button_contains(249, 227));
+}
+
+#[test]
+fn test_help_open_close() {
+    let controls = [
+        crate::input::PLAYER_1_CONTROLS,
+        crate::input::PLAYER_2_CONTROLS,
+    ];
+    let mut help = HelpState::default();
+    assert!(help.handle_open_key(PhysicalKey::Slash, true, false));
+    assert!(help.is_open());
+    assert!(
+        !help.handle_open_key(PhysicalKey::Slash, true, false),
+        "already open"
+    );
+    assert!(help.handle_key(PhysicalKey::KeyW, &controls));
+    assert!(help.is_open(), "other keys are swallowed");
+    assert!(help.handle_key(PhysicalKey::Slash, &controls));
+    assert!(!help.is_open(), "? closes");
+    help.show();
+    assert!(help.handle_key(PhysicalKey::Escape, &controls));
+    assert!(!help.is_open(), "escape closes");
+    help.show();
+    assert!(help.handle_key(PhysicalKey::Enter, &controls));
+    assert!(!help.is_open(), "enter closes");
+    help.show();
+    assert!(help.handle_key(PhysicalKey::KeyJ, &controls));
+    assert!(!help.is_open(), "the fire key closes");
+    help.show();
+    assert!(help.handle_click());
+    assert!(!help.is_open(), "a click closes");
+    assert!(!help.handle_click());
+}
+
+#[test]
+fn test_help_disabled() {
+    let mut help = HelpState::default();
+    assert!(!help.handle_open_key(PhysicalKey::Slash, false, false));
+    assert!(!help.is_open());
+}
+
+#[test]
+fn test_help_not_opened_under_about() {
+    let mut help = HelpState::default();
+    assert!(!help.handle_open_key(PhysicalKey::Slash, true, true));
+    assert!(!help.is_open());
+}
+
+#[test]
 fn test_options_shortcut_allowed() {
     let o = KeyCode::new(77);
     let bindings = Bindings::default();

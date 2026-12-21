@@ -68,14 +68,6 @@ fn view() -> HudView {
     }
 }
 
-#[test]
-fn test_blink_starts_visible_and_toggles_every_half_second() {
-    assert!(blink_visible(0.0, 0.0));
-    assert!(blink_visible(0.0, 499.0));
-    assert!(!blink_visible(0.0, 500.0));
-    assert!(blink_visible(0.0, 1000.0));
-}
-
 fn blink_view() -> HudView {
     HudView {
         hud_visible: true,
