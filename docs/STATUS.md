@@ -469,9 +469,9 @@ Implementation status by task and milestone.
 | TASK-E-56 | M3 UI shell | Player I column | todo |
 | TASK-E-57 | M3 UI shell | Player II column | todo |
 | TASK-E-58 | M3 UI shell | Tank level icons and divider | todo |
-| TASK-E-59 | M3 UI shell | Player/CPU labels | todo |
-| TASK-E-60 | M3 UI shell | Totals and reveal timing | todo |
-| TASK-E-61 | M3 UI shell | Unrevealed rows | todo |
+| TASK-E-59 | M3 UI shell | Player/CPU labels | done |
+| TASK-E-60 | M3 UI shell | Totals and reveal timing | done |
+| TASK-E-61 | M3 UI shell | Unrevealed rows | done |
 | TASK-E-62 | M3 UI shell | Reveal animation cadence | todo |
 | TASK-E-63 | M3 UI shell | Battle view snapshot | todo |
 | TASK-E-64 | M3 UI shell | Battle mount bootstrap | todo |
