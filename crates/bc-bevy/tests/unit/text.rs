@@ -95,3 +95,60 @@ fn test_colors_the_glyph() {
     draw_text(&mut canvas, "l", 0, 0, Color::srgb(1.0, 0.0, 0.0));
     assert_eq!(pixel_at(&canvas, 2, 0), [255, 0, 0, 255]);
 }
+
+#[test]
+fn test_supports_char_matches_glyph_set() {
+    for character in " 0123456789abcdefghijklmnopqrstuvwxyz-+:. /?#ⅠⅡ←↑→↓©".chars() {
+        assert!(supports_char(character), "{character:?}");
+    }
+    assert!(supports_char('A'), "uppercase maps to the lowercase glyph");
+    for character in ['я', '_', '*', '(', 'あ'] {
+        assert!(!supports_char(character), "{character:?}");
+    }
+}
+
+#[test]
+fn test_unknown_char_is_blank_but_advances() {
+    let mut canvas = PixelCanvas::new(16, 8);
+    draw_text(&mut canvas, "я1", 0, 0, Color::WHITE);
+    let in_cell = |canvas: &PixelCanvas, cell: u32| {
+        (cell * 8..cell * 8 + 8).any(|x| (0..8).any(|y| pixel_at(canvas, x, y)[3] != 0))
+    };
+    assert!(!in_cell(&canvas, 0), "unsupported character is blank");
+    assert!(
+        in_cell(&canvas, 1),
+        "the next character keeps its 8 px cell"
+    );
+}
+
+#[test]
+fn test_wraps_by_fixed_length() {
+    assert_eq!(wrapped_lines("", 3), Vec::<String>::new());
+    assert_eq!(wrapped_lines("abcdefg", 3), vec!["abc", "def", "g"]);
+    assert_eq!(wrapped_lines("abcdef", 3), vec!["abc", "def"]);
+    assert_eq!(wrapped_lines("abc", 0), Vec::<String>::new());
+    assert_eq!(wrapped_lines("ⅠⅡ←", 2), vec!["ⅠⅡ", "←"]);
+}
+
+#[test]
+fn test_draws_wrapped_lines_at_pitch() {
+    let mut canvas = PixelCanvas::new(8, 24);
+    draw_wrapped_text(
+        &mut canvas,
+        "11",
+        0,
+        0,
+        1,
+        DEFAULT_LINE_SPACING,
+        Color::WHITE,
+    );
+    let painted_rows = |canvas: &PixelCanvas, from: u32, to: u32| {
+        (from..to)
+            .flat_map(|y| (0..8).map(move |x| (x, y)))
+            .filter(|(x, y)| pixel_at(canvas, *x, *y)[3] != 0)
+            .count()
+    };
+    assert!(painted_rows(&canvas, 0, 8) > 0);
+    assert_eq!(painted_rows(&canvas, 8, 12), 0, "the pitch leaves a gap");
+    assert!(painted_rows(&canvas, 12, 20) > 0);
+}

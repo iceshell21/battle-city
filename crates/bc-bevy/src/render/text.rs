@@ -24,6 +24,71 @@ pub fn text_width(content: &str) -> i32 {
     content.chars().count() as i32 * GLYPH_SIZE
 }
 
+/// Whether the font has a glyph for a character.
+///
+/// Lookup is case-insensitive: uppercase letters map to the lowercase glyphs.
+/// Everything else falls back to the blank space glyph.
+pub fn supports_char(character: char) -> bool {
+    matches!(
+        character.to_ascii_lowercase(),
+        ' ' | '0'..='9'
+            | 'a'..='z'
+            | '-'
+            | '+'
+            | ':'
+            | '.'
+            | '/'
+            | '?'
+            | '#'
+            | 'Ⅰ'
+            | 'Ⅱ'
+            | '←'
+            | '↑'
+            | '→'
+            | '↓'
+            | '©'
+    )
+}
+
+/// Default extra space between wrapped lines.
+pub const DEFAULT_LINE_SPACING: i32 = 4;
+
+/// Splits content into hard-wrapped lines of at most `max_length` characters.
+///
+/// Wrapping is by character count, with no word awareness; a zero length
+/// produces no lines.
+pub fn wrapped_lines(content: &str, max_length: usize) -> Vec<String> {
+    if max_length == 0 {
+        return Vec::new();
+    }
+    let characters: Vec<char> = content.chars().collect();
+    characters
+        .chunks(max_length)
+        .map(|chunk| chunk.iter().collect())
+        .collect()
+}
+
+/// Draws wrapped text: one line every `8 + line_spacing` pixels.
+pub fn draw_wrapped_text(
+    canvas: &mut PixelCanvas,
+    content: &str,
+    x: i32,
+    y: i32,
+    max_length: usize,
+    line_spacing: i32,
+    color: Color,
+) {
+    for (index, line) in wrapped_lines(content, max_length).iter().enumerate() {
+        draw_text(
+            canvas,
+            line,
+            x,
+            y + (GLYPH_SIZE + line_spacing) * index as i32,
+            color,
+        );
+    }
+}
+
 /// Draws one line of text at half size, downsampling each cell by two.
 pub fn draw_text_half(canvas: &mut PixelCanvas, content: &str, x: i32, y: i32, color: Color) {
     let width = content.chars().count() as u32 * GLYPH_SIZE as u32;
