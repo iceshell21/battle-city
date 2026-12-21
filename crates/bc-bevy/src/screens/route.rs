@@ -292,6 +292,13 @@ impl Route {
     }
 }
 
+/// Initial route of the application: the `BC_ROUTE` deep link when present,
+/// the title otherwise. The native app has no address bar, so this is how a
+/// route can be opened from outside.
+pub fn initial_route(value: Option<&str>) -> Route {
+    value.map(Route::parse).unwrap_or_default()
+}
+
 /// Parses a page number with the original `Number` semantics: a finite
 /// integer of at least one.
 fn parse_page(text: &str) -> Option<u32> {

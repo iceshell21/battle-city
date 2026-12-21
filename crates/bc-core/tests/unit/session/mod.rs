@@ -42,28 +42,25 @@ fn stage(name: &str) -> ParsedStage {
     }
 }
 
-fn session<'a>(audio: &'a mut RecordingAudio) -> GameSession<'a> {
+fn session() -> GameSession {
     GameSession::new(
         vec![stage("Stage 1")],
         vec![config()],
         0,
         SessionOptions::new(true, SeededRng::new(1)),
-        audio,
     )
 }
 
 #[test]
 fn test_starts_in_enter_phase() {
-    let mut audio = RecordingAudio::default();
-    let session = session(&mut audio);
+    let session = session();
     assert_eq!(session.phase(), SessionPhase::Enter);
     assert_eq!(session.phase_time(), 0.0);
 }
 
 #[test]
 fn test_enter_phase_resets_time() {
-    let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
+    let mut session = session();
     session.phase_time = 120.0;
     session.enter_phase(SessionPhase::Playing);
     assert_eq!(session.phase(), SessionPhase::Playing);
@@ -72,8 +69,7 @@ fn test_enter_phase_resets_time() {
 
 #[test]
 fn test_config_maps_to_initial_state() {
-    let mut audio = RecordingAudio::default();
-    let session = session(&mut audio);
+    let session = session();
     let player = &session.players[0];
     assert_eq!(player.control, controls());
     assert_eq!(player.color, TankColor::Yellow);
@@ -88,13 +84,11 @@ fn test_config_maps_to_initial_state() {
 
 #[test]
 fn test_options_are_stored() {
-    let mut audio = RecordingAudio::default();
     let session = GameSession::new(
         vec![stage("Stage 1")],
         vec![config()],
         0,
         SessionOptions::new(true, SeededRng::new(7)),
-        &mut audio,
     );
     assert!(session.options.autopilot);
     let value = session.options.random.clone().next_f64();
@@ -103,8 +97,7 @@ fn test_options_are_stored() {
 
 #[test]
 fn test_stage_by_index_and_out_of_range() {
-    let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
+    let mut session = session();
     assert_eq!(
         session.stage().map(|stage| stage.name.as_str()),
         Some("Stage 1")
@@ -115,8 +108,7 @@ fn test_stage_by_index_and_out_of_range() {
 
 #[test]
 fn test_statistics_getter() {
-    let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
+    let mut session = session();
     assert_eq!(session.statistics(), None);
     session.statistics_animation = Some(StatisticsAnimation::new(
         String::from("Stage 1"),
@@ -129,8 +121,7 @@ fn test_statistics_getter() {
 
 #[test]
 fn test_hud_visible_only_while_playing() {
-    let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
+    let mut session = session();
     assert!(!session.hud_visible());
     session.enter_phase(SessionPhase::Playing);
     assert!(session.hud_visible());
@@ -140,8 +131,7 @@ fn test_hud_visible_only_while_playing() {
 
 #[test]
 fn test_gameover_progress_clamps() {
-    let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
+    let mut session = session();
     assert_eq!(session.gameover_progress(), 0.0);
     session.enter_phase(SessionPhase::Gameover);
     session.phase_time = GAMEOVER_RISE_DURATION / 2.0;
@@ -152,13 +142,11 @@ fn test_gameover_progress_clamps() {
 
 #[test]
 fn test_scores_in_player_order() {
-    let mut audio = RecordingAudio::default();
     let mut session = GameSession::new(
         vec![stage("Stage 1")],
         vec![config(), config()],
         0,
         SessionOptions::new(false, SeededRng::new(1)),
-        &mut audio,
     );
     session.players[0].score = 100;
     session.players[1].score = 250;
@@ -212,8 +200,8 @@ impl InputState for PilotInput {
     fn end_tick(&mut self) {}
 }
 
-fn playing_session<'a>(audio: &'a mut RecordingAudio) -> GameSession<'a> {
-    let mut session = session(audio);
+fn playing_session() -> GameSession {
+    let mut session = session();
     session.enter_phase(SessionPhase::Playing);
     session.scene = Some(BattleScene::new(TerrainMap::new(), Vec::new(), 1, 1));
     session.scene.as_mut().expect("scene exists").player_slots[0].tank = Some(1);
@@ -222,8 +210,7 @@ fn playing_session<'a>(audio: &'a mut RecordingAudio) -> GameSession<'a> {
 
 #[test]
 fn test_activity_reclaims_human_control() {
-    let mut audio = RecordingAudio::default();
-    let mut session = playing_session(&mut audio);
+    let mut session = playing_session();
     session.players[0].pilot = Pilot::Autopilot;
     session.players[0].idle_time = 500.0;
     let input = PilotInput {
@@ -238,8 +225,7 @@ fn test_activity_reclaims_human_control() {
 
 #[test]
 fn test_takeover_after_start_limit() {
-    let mut audio = RecordingAudio::default();
-    let mut session = playing_session(&mut audio);
+    let mut session = playing_session();
     session.players[0].idle_time = AUTOPILOT_START_MS - 1.0;
     session.update_pilots(1.0, &PilotInput::default());
     assert_eq!(session.players[0].pilot, Pilot::Autopilot);
@@ -247,8 +233,7 @@ fn test_takeover_after_start_limit() {
 
 #[test]
 fn test_takeover_after_touched_limit() {
-    let mut audio = RecordingAudio::default();
-    let mut session = playing_session(&mut audio);
+    let mut session = playing_session();
     session.players[0].touched_this_stage = true;
     session.players[0].idle_time = AUTOPILOT_IDLE_MS - 1.0;
     session.update_pilots(1.0, &PilotInput::default());
@@ -257,8 +242,7 @@ fn test_takeover_after_touched_limit() {
 
 #[test]
 fn test_no_accumulation_when_not_counting() {
-    let mut audio = RecordingAudio::default();
-    let mut session = playing_session(&mut audio);
+    let mut session = playing_session();
     session.scene.as_mut().expect("scene exists").status = StageStatus::Won;
     session.update_pilots(100.0, &PilotInput::default());
     assert_eq!(session.players[0].idle_time, 0.0);
@@ -267,8 +251,7 @@ fn test_no_accumulation_when_not_counting() {
 
 #[test]
 fn test_no_accumulation_without_placed_tank() {
-    let mut audio = RecordingAudio::default();
-    let mut session = playing_session(&mut audio);
+    let mut session = playing_session();
     session.scene.as_mut().expect("scene exists").player_slots[0].tank = None;
     session.update_pilots(100.0, &PilotInput::default());
     assert_eq!(session.players[0].idle_time, 0.0);
@@ -276,8 +259,7 @@ fn test_no_accumulation_without_placed_tank() {
 
 #[test]
 fn test_takeover_is_one_way() {
-    let mut audio = RecordingAudio::default();
-    let mut session = playing_session(&mut audio);
+    let mut session = playing_session();
     session.players[0].pilot = Pilot::Autopilot;
     session.update_pilots(100_000.0, &PilotInput::default());
     assert_eq!(session.players[0].pilot, Pilot::Autopilot);
@@ -285,25 +267,24 @@ fn test_takeover_is_one_way() {
 
 #[test]
 fn test_disabled_autopilot_never_takes_over() {
-    let mut audio = RecordingAudio::default();
-    let mut session = playing_session(&mut audio);
+    let mut session = playing_session();
     session.options.autopilot = false;
     session.players[0].idle_time = AUTOPILOT_START_MS;
     session.update_pilots(100.0, &PilotInput::default());
     assert_eq!(session.players[0].pilot, Pilot::Human);
 }
 
-fn tick_enter(session: &mut GameSession<'_>, delta: f64) {
+fn tick_enter(session: &mut GameSession, delta: f64, audio: &mut RecordingAudio) {
     session.phase_time += delta;
-    session.step_enter(delta);
+    session.step_enter(delta, audio);
 }
 
 #[test]
 fn test_enter_waits_before_map_load() {
     let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
+    let mut session = session();
     session.phase_time = MAP_LOAD_AT - 11.0;
-    tick_enter(&mut session, 1.0);
+    tick_enter(&mut session, 1.0, &mut audio);
     assert!(session.scene.is_none());
     assert!(audio.sounds.is_empty());
 }
@@ -311,27 +292,25 @@ fn test_enter_waits_before_map_load() {
 #[test]
 fn test_enter_loads_at_threshold() {
     let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
+    let mut session = session();
     session.phase_time = MAP_LOAD_AT - 1.0;
-    tick_enter(&mut session, 2.0);
+    tick_enter(&mut session, 2.0, &mut audio);
     assert!(session.scene.is_some());
-    let phase = session.phase();
-    drop(session);
     assert_eq!(audio.sounds, vec![SoundName::StageStart]);
-    assert_eq!(phase, SessionPhase::Enter);
+    assert_eq!(session.phase(), SessionPhase::Enter);
 }
 
 #[test]
 fn test_enter_starts_playing_at_end() {
     let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
+    let mut session = session();
     session.load_stage();
     session.phase_time = ENTER_END - 1.0;
     session.players[0].idle_time = 50.0;
     session.players[0].touched_this_stage = true;
     session.ending_timer = Some(10.0);
     session.stage_end_autopilot = Some(vec![true]);
-    tick_enter(&mut session, 2.0);
+    tick_enter(&mut session, 2.0, &mut audio);
     assert_eq!(session.phase(), SessionPhase::Playing);
     assert_eq!(session.phase_time(), 0.0);
     assert_eq!(session.players[0].idle_time, 0.0);
@@ -344,19 +323,15 @@ fn test_enter_starts_playing_at_end() {
 #[test]
 fn test_enter_loads_and_starts_in_one_tick() {
     let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
-    tick_enter(&mut session, ENTER_END + 1.0);
-    let phase = session.phase();
-    let lives = session.players[0].lives;
-    drop(session);
-    assert_eq!(phase, SessionPhase::Playing);
+    let mut session = session();
+    tick_enter(&mut session, ENTER_END + 1.0, &mut audio);
+    assert_eq!(session.phase(), SessionPhase::Playing);
     assert_eq!(audio.sounds, vec![SoundName::StageStart]);
-    assert_eq!(lives, INITIAL_LIVES - 1);
+    assert_eq!(session.players[0].lives, INITIAL_LIVES - 1);
 }
 
 #[test]
 fn test_load_stage_creates_scene() {
-    let mut audio = RecordingAudio::default();
     let mut session = GameSession::new(
         vec![stage_with_bots(
             "Stage 1",
@@ -365,7 +340,6 @@ fn test_load_stage_creates_scene() {
         vec![config()],
         0,
         SessionOptions::new(false, SeededRng::new(1)),
-        &mut audio,
     );
     session.load_stage();
     let scene = session.scene.as_ref().expect("scene exists");
@@ -376,13 +350,11 @@ fn test_load_stage_creates_scene() {
 
 #[test]
 fn test_load_stage_replaces_scene() {
-    let mut audio = RecordingAudio::default();
     let mut session = GameSession::new(
         vec![stage("Stage 1"), stage("Stage 2")],
         vec![config()],
         0,
         SessionOptions::new(false, SeededRng::new(1)),
-        &mut audio,
     );
     session.load_stage();
     assert_eq!(session.scene.as_ref().expect("scene").stage_number, 1);
@@ -393,8 +365,7 @@ fn test_load_stage_replaces_scene() {
 
 #[test]
 fn test_load_stage_out_of_range_keeps_empty() {
-    let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
+    let mut session = session();
     session.stage_index = 9;
     session.load_stage();
     assert!(session.scene.is_none());
@@ -403,9 +374,9 @@ fn test_load_stage_out_of_range_keeps_empty() {
 #[test]
 fn test_step_discards_transition_increment() {
     let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
+    let mut session = session();
     session.phase_time = ENTER_END - 1.0;
-    session.step(2.0, &PilotInput::default());
+    session.step(2.0, &PilotInput::default(), &mut audio);
     assert_eq!(session.phase(), SessionPhase::Playing);
     assert_eq!(session.phase_time(), 0.0);
 }
@@ -413,9 +384,9 @@ fn test_step_discards_transition_increment() {
 #[test]
 fn test_ended_phase_does_nothing() {
     let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
+    let mut session = session();
     session.enter_phase(SessionPhase::Ended);
-    session.step(16.0, &PilotInput::default());
+    session.step(16.0, &PilotInput::default(), &mut audio);
     assert_eq!(session.phase(), SessionPhase::Ended);
     assert_eq!(session.phase_time(), 16.0);
 }
@@ -423,9 +394,9 @@ fn test_ended_phase_does_nothing() {
 #[test]
 fn test_playing_won_sets_delay_and_captures_pilot() {
     let mut audio = RecordingAudio::default();
-    let mut session = playing_session(&mut audio);
+    let mut session = playing_session();
     session.scene.as_mut().expect("scene").status = StageStatus::Won;
-    session.step(16.0, &PilotInput::default());
+    session.step(16.0, &PilotInput::default(), &mut audio);
     assert_eq!(session.ending_timer, Some(WON_DELAY));
     assert_eq!(session.stage_end_autopilot, Some(vec![false]));
 }
@@ -433,19 +404,19 @@ fn test_playing_won_sets_delay_and_captures_pilot() {
 #[test]
 fn test_playing_dead_sets_dead_delay() {
     let mut audio = RecordingAudio::default();
-    let mut session = playing_session(&mut audio);
+    let mut session = playing_session();
     session.players[0].lives = 0;
     let scene = session.scene.as_mut().expect("scene");
     scene.player_slots[0].tank = None;
     scene.remaining_bots.push_back(TankLevel::Basic);
-    session.step(16.0, &PilotInput::default());
+    session.step(16.0, &PilotInput::default(), &mut audio);
     assert_eq!(session.ending_timer, Some(DEAD_DELAY));
 }
 
 #[test]
 fn test_playing_eagle_loss_starts_gameover() {
     let mut audio = RecordingAudio::default();
-    let mut session = playing_session(&mut audio);
+    let mut session = playing_session();
     session
         .scene
         .as_mut()
@@ -453,7 +424,7 @@ fn test_playing_eagle_loss_starts_gameover() {
         .world
         .terrain
         .destroy_eagle();
-    session.step(16.0, &PilotInput::default());
+    session.step(16.0, &PilotInput::default(), &mut audio);
     let phase = session.phase();
     drop(session);
     assert_eq!(phase, SessionPhase::Gameover);
@@ -463,11 +434,11 @@ fn test_playing_eagle_loss_starts_gameover() {
 #[test]
 fn test_ending_timer_starts_statistics() {
     let mut audio = RecordingAudio::default();
-    let mut session = playing_session(&mut audio);
+    let mut session = playing_session();
     session.scene.as_mut().expect("scene").status = StageStatus::Won;
     session.stage_end_autopilot = Some(vec![false]);
     session.ending_timer = Some(1.0);
-    session.step(2.0, &PilotInput::default());
+    session.step(2.0, &PilotInput::default(), &mut audio);
     assert_eq!(session.phase(), SessionPhase::Statistics);
     assert!(session.statistics_animation.is_some());
 }
@@ -480,7 +451,6 @@ fn test_statistics_completion_advances_stage() {
         vec![config()],
         0,
         SessionOptions::new(false, SeededRng::new(1)),
-        &mut audio,
     );
     session.scene = Some(BattleScene::new(TerrainMap::new(), Vec::new(), 1, 1));
     session.scene.as_mut().expect("scene").status = StageStatus::Won;
@@ -490,7 +460,7 @@ fn test_statistics_completion_advances_stage() {
         vec![false],
     ));
     session.enter_phase(SessionPhase::Statistics);
-    session.step(100_000.0, &PilotInput::default());
+    session.step(100_000.0, &PilotInput::default(), &mut audio);
     assert_eq!(session.stage_index, 1);
     assert_eq!(session.phase(), SessionPhase::Enter);
 }
@@ -503,7 +473,6 @@ fn test_statistics_on_final_stage_clears() {
         vec![config()],
         0,
         SessionOptions::new(false, SeededRng::new(1)),
-        &mut audio,
     );
     session.scene = Some(BattleScene::new(TerrainMap::new(), Vec::new(), 1, 1));
     session.scene.as_mut().expect("scene").status = StageStatus::Won;
@@ -513,7 +482,7 @@ fn test_statistics_on_final_stage_clears() {
         vec![false],
     ));
     session.enter_phase(SessionPhase::Statistics);
-    session.step(100_000.0, &PilotInput::default());
+    session.step(100_000.0, &PilotInput::default(), &mut audio);
     assert!(session.cleared);
     assert_eq!(session.phase(), SessionPhase::Ended);
 }
@@ -521,7 +490,7 @@ fn test_statistics_on_final_stage_clears() {
 #[test]
 fn test_statistics_loss_starts_gameover() {
     let mut audio = RecordingAudio::default();
-    let mut session = playing_session(&mut audio);
+    let mut session = playing_session();
     session.scene.as_mut().expect("scene").status = StageStatus::Lost;
     session.statistics_animation = Some(StatisticsAnimation::new(
         String::from("Stage 1"),
@@ -529,7 +498,7 @@ fn test_statistics_loss_starts_gameover() {
         vec![false],
     ));
     session.enter_phase(SessionPhase::Statistics);
-    session.step(100_000.0, &PilotInput::default());
+    session.step(100_000.0, &PilotInput::default(), &mut audio);
     let phase = session.phase();
     drop(session);
     assert_eq!(phase, SessionPhase::Gameover);
@@ -539,9 +508,9 @@ fn test_statistics_loss_starts_gameover() {
 #[test]
 fn test_gameover_ends_after_timeout() {
     let mut audio = RecordingAudio::default();
-    let mut session = session(&mut audio);
+    let mut session = session();
     session.enter_phase(SessionPhase::Gameover);
     session.phase_time = GAMEOVER_END - 1.0;
-    session.step(2.0, &PilotInput::default());
+    session.step(2.0, &PilotInput::default(), &mut audio);
     assert_eq!(session.phase(), SessionPhase::Ended);
 }

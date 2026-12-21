@@ -4,9 +4,11 @@
 //! of a browser URL; the route table, defaults and canonical redirects follow
 //! the original.
 
+pub mod battle;
 pub mod choose;
 pub mod gameover;
 pub mod options;
+pub mod pause;
 pub mod route;
 pub mod statistics;
 pub mod title;
@@ -43,8 +45,11 @@ pub struct NavigationPlugin;
 
 impl Plugin for NavigationPlugin {
     fn build(&self, app: &mut App) {
-        app.insert_resource(RouteHistory::default())
-            .init_resource::<CurrentScreen>()
-            .add_systems(Update, sync_current_screen);
+        let deep_link = std::env::var("BC_ROUTE").ok();
+        app.insert_resource(RouteHistory::new(route::initial_route(
+            deep_link.as_deref(),
+        )))
+        .init_resource::<CurrentScreen>()
+        .add_systems(Update, sync_current_screen);
     }
 }

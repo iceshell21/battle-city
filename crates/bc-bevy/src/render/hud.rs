@@ -5,7 +5,10 @@
 //! the stage-enter curtain, the press-any-key prompt and the borrow-life hints.
 //! Everything is baked onto one 256x240 transparent canvas with the pixel font.
 
+use std::collections::BTreeMap;
+
 use bc_core::constants::{BLOCK_SIZE, PLAYER1_SPAWN, PLAYER2_SPAWN};
+use bc_core::session::{GameSession, Pilot, SessionPhase};
 use bevy::prelude::*;
 
 use super::atlas::image_from_canvas;
@@ -28,16 +31,102 @@ const GRAY: Color = Color::srgb_u8(0x75, 0x75, 0x75);
 pub const BLINK_PERIOD: f64 = 500.0;
 
 /// Z of the HUD overlay, above every battlefield layer.
-const HUD_Z: f32 = 10.0;
+pub const HUD_Z: f32 = 10.0;
 
 /// Marker of the screen-space HUD overlay sprite.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct HudLayer;
 
+/// Marker of the statistics overlay sprite, below the HUD.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct StatisticsLayer;
+
+/// Marker of the pause overlay sprite, above the HUD.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct PauseLayer;
+
+/// Z of the statistics overlay: above every battlefield layer, below the HUD.
+pub const STATISTICS_Z: f32 = 9.5;
+/// Z of the pause menu: above the HUD.
+pub const PAUSE_Z: f32 = 11.0;
+
+/// Visibility of the blinking overlay widgets at one instant.
+///
+/// Every widget has its own 500 ms clock that starts when the widget
+/// appears, so widgets that appear at different times blink independently.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct BlinkState {
+    /// Visibility of each player's borrow-life hint.
+    pub borrow_life: [bool; 2],
+    /// Visibility of the press-any-key prompt.
+    pub press_any_key: bool,
+}
+
+impl BlinkState {
+    /// Every widget visible, the first half-period of each cycle.
+    pub const ALL_VISIBLE: Self = Self {
+        borrow_life: [true, true],
+        press_any_key: true,
+    };
+}
+
+/// Whether a widget that appeared at `start` is visible at `now`.
+pub fn blink_visible(start: f64, now: f64) -> bool {
+    (((now - start) / BLINK_PERIOD).floor() as i64).rem_euclid(2) == 0
+}
+
+/// One blinking widget of the overlay.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum BlinkKey {
+    /// Borrow-life hint of a player.
+    BorrowLife(usize),
+    /// Press-any-key prompt.
+    PressAnyKey,
+}
+
+/// Appearance times of the blinking widgets.
+#[derive(Debug, Default)]
+pub struct BlinkClocks {
+    starts: BTreeMap<BlinkKey, f64>,
+}
+
+impl BlinkClocks {
+    /// Visibility of every widget of a view at a time.
+    ///
+    /// A widget that just appeared starts its cycle now; a widget that
+    /// disappeared is forgotten so it restarts when it comes back.
+    pub fn state(&mut self, view: &HudView, now: f64) -> BlinkState {
+        let mut wanted = Vec::new();
+        if view.hud_visible {
+            for (index, can) in view.can_borrow_life.iter().enumerate() {
+                if *can {
+                    wanted.push(BlinkKey::BorrowLife(index));
+                }
+            }
+        }
+        if view.awaiting_key {
+            wanted.push(BlinkKey::PressAnyKey);
+        }
+        self.starts.retain(|key, _| wanted.contains(key));
+        for key in &wanted {
+            self.starts.entry(*key).or_insert(now);
+        }
+        let visible = |start: Option<&f64>| start.is_none_or(|start| blink_visible(*start, now));
+        BlinkState {
+            borrow_life: [
+                visible(self.starts.get(&BlinkKey::BorrowLife(0))),
+                visible(self.starts.get(&BlinkKey::BorrowLife(1))),
+            ],
+            press_any_key: visible(self.starts.get(&BlinkKey::PressAnyKey)),
+        }
+    }
+}
+
 /// Baked HUD state: what was last rendered and its texture.
 #[derive(Resource, Default)]
 pub struct HudRender {
-    last: Option<(HudView, bool)>,
+    last: Option<(HudView, BlinkState)>,
+    clocks: BlinkClocks,
     image: Option<Handle<Image>>,
 }
 
@@ -80,17 +169,44 @@ impl Default for HudView {
     }
 }
 
-/// Blink state of hint text: visible on even 500 ms periods.
-pub fn blink(time: f64) -> bool {
-    ((time / BLINK_PERIOD).floor() as i64).rem_euclid(2) == 0
+impl HudView {
+    /// Battle view snapshot of a running session.
+    ///
+    /// HUD visibility comes from the session, the counts from the current
+    /// scene (empty before it loads), and the GAME OVER progress only exists
+    /// in the game-over phase. Native audio needs no unlock gesture, so the
+    /// press-any-key prompt is never requested.
+    pub fn from_session(session: &GameSession) -> Self {
+        let scene = session.scene.as_ref();
+        Self {
+            hud_visible: session.hud_visible(),
+            remaining_bots: scene.map_or(0, |scene| scene.remaining_bot_count() as u32),
+            lives: scene.map_or_else(Vec::new, |scene| scene.lives(&session.players)),
+            autopilot: session
+                .players
+                .iter()
+                .map(|player| player.pilot == Pilot::Autopilot)
+                .collect(),
+            can_borrow_life: scene
+                .map_or_else(Vec::new, |scene| scene.can_borrow_life(&session.players)),
+            curtain: session.curtain(),
+            stage_name: session
+                .stage()
+                .map(|stage| stage.name.clone())
+                .unwrap_or_default(),
+            gameover_progress: (session.phase() == SessionPhase::Gameover)
+                .then(|| session.gameover_progress()),
+            awaiting_key: false,
+        }
+    }
 }
 
-/// Renders the whole overlay for a view at a simulation time.
-pub fn render_hud(view: &HudView, time: f64) -> PixelCanvas {
+/// Renders the whole overlay for a view with the current blink state.
+pub fn render_hud(view: &HudView, blink: BlinkState) -> PixelCanvas {
     let mut canvas = PixelCanvas::new(SCREEN.0, SCREEN.1);
     if view.hud_visible {
         draw_hud_content(&mut canvas, view);
-        draw_borrow_hints(&mut canvas, view, time);
+        draw_borrow_hints(&mut canvas, view, blink);
     }
     if let Some(progress) = view.gameover_progress {
         draw_gameover(&mut canvas, progress);
@@ -98,7 +214,7 @@ pub fn render_hud(view: &HudView, time: f64) -> PixelCanvas {
     if view.curtain > 0.0 {
         draw_curtain(&mut canvas, view.curtain, &view.stage_name);
     }
-    if view.awaiting_key && blink(time) {
+    if view.awaiting_key && blink.press_any_key {
         draw_text(
             &mut canvas,
             "press any key",
@@ -185,12 +301,9 @@ fn draw_player_thumbnail(canvas: &mut PixelCanvas, x: i32, y: i32) {
 }
 
 /// Draws the blinking borrow-life hints centered on the spawn cells.
-fn draw_borrow_hints(canvas: &mut PixelCanvas, view: &HudView, time: f64) {
-    if !blink(time) {
-        return;
-    }
+fn draw_borrow_hints(canvas: &mut PixelCanvas, view: &HudView, blink: BlinkState) {
     for (index, can) in view.can_borrow_life.iter().enumerate() {
-        if !can {
+        if !can || !blink.borrow_life.get(index).copied().unwrap_or(false) {
             continue;
         }
         let spawn = if index == 0 {
@@ -245,16 +358,26 @@ fn draw_curtain(canvas: &mut PixelCanvas, progress: f64, stage_name: &str) {
     );
 }
 
-/// Spawns the HUD overlay sprite as a child of the scaled root.
+/// Spawns the HUD, statistics and pause overlay sprites as children of the
+/// scaled root, in bottom-to-top order.
 pub(crate) fn spawn_hud(root: &mut ChildSpawnerCommands) {
+    let at = |z: f32| Transform::from_xyz(SCREEN.0 as f32 / 2.0, SCREEN.1 as f32 / 2.0, z);
     root.spawn((
-        HudLayer,
+        StatisticsLayer,
         Sprite::default(),
-        Transform::from_xyz(SCREEN.0 as f32 / 2.0, SCREEN.1 as f32 / 2.0, HUD_Z),
+        at(STATISTICS_Z),
+        Visibility::Hidden,
+    ));
+    root.spawn((HudLayer, Sprite::default(), at(HUD_Z)));
+    root.spawn((
+        PauseLayer,
+        Sprite::default(),
+        at(PAUSE_Z),
+        Visibility::Hidden,
     ));
 }
 
-/// Re-bakes the HUD canvas when the view or the blink phase changes.
+/// Re-bakes the HUD canvas when the view or a blink state changes.
 pub(crate) fn sync_hud(
     mut commands: Commands,
     view: Res<HudView>,
@@ -267,11 +390,12 @@ pub(crate) fn sync_hud(
         return;
     };
     let now = time.elapsed_secs_f64() * 1000.0;
-    let key = (view.clone(), blink(now));
+    let blink = render.clocks.state(&view, now);
+    let key = (view.clone(), blink);
     if render.last.as_ref() == Some(&key) {
         return;
     }
-    let canvas = render_hud(&view, now);
+    let canvas = render_hud(&view, blink);
     let handle = images.add(image_from_canvas(&canvas));
     if let Some(old) = render.image.replace(handle.clone()) {
         images.remove(&old);

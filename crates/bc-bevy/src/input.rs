@@ -9,14 +9,11 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use bc_core::systems::input::{InputManager, InputState, KeyCode as LogicalKey, PlayerControls};
-use bc_core::types::SoundName;
 use bevy::input::keyboard::{KeyCode as PhysicalKey, KeyboardInput};
 use bevy::input::ButtonState;
 use bevy::prelude::*;
 use bevy::window::WindowFocused;
 use serde::{Deserialize, Serialize};
-
-use crate::audio::AudioManager;
 
 /// Logical code of `W`.
 const KEY_W: LogicalKey = LogicalKey::new(1);
@@ -242,29 +239,6 @@ fn running(paused: Res<Paused>) -> bool {
     !paused.0
 }
 
-/// Toggles pause on Escape, plays the pause sound and releases every held key
-/// on resume so keys pressed in the pause menu do not act on the tank.
-fn toggle_pause(
-    mut keys: MessageReader<KeyboardInput>,
-    mut paused: ResMut<Paused>,
-    mut input: ResMut<PlayerInput>,
-    mut audio: Option<ResMut<AudioManager>>,
-) {
-    for key in keys.read() {
-        if key.key_code != PhysicalKey::Escape || key.state != ButtonState::Pressed || key.repeat {
-            continue;
-        }
-        paused.0 = !paused.0;
-        if let Some(audio) = audio.as_mut() {
-            audio.request(SoundName::Pause);
-        }
-        if !paused.0 {
-            input.release_all();
-        }
-        bevy::log::debug!(paused = paused.0, "pause toggled");
-    }
-}
-
 /// Keyboard state and bindings of both players.
 #[derive(Resource, Debug)]
 pub struct PlayerInput {
@@ -342,8 +316,8 @@ fn clear_on_focus_loss(mut input: ResMut<PlayerInput>, mut focus: MessageReader<
 
 /// Ends the input tick after every fixed logic step.
 ///
-/// The future core step of the battle loop must be ordered before this system.
-fn end_input_tick(mut input: ResMut<PlayerInput>) {
+/// The battle loop orders its session step before this system.
+pub fn end_input_tick(mut input: ResMut<PlayerInput>) {
     input.end_tick();
 }
 
@@ -357,10 +331,7 @@ impl Plugin for InputPlugin {
             .add_message::<WindowFocused>()
             .init_resource::<PlayerInput>()
             .init_resource::<Paused>()
-            .add_systems(
-                PreUpdate,
-                (read_keyboard, clear_on_focus_loss, toggle_pause).chain(),
-            )
+            .add_systems(PreUpdate, (read_keyboard, clear_on_focus_loss).chain())
             .add_systems(FixedUpdate, end_input_tick.run_if(running));
     }
 }

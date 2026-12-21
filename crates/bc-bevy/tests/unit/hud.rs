@@ -69,16 +69,41 @@ fn view() -> HudView {
 }
 
 #[test]
-fn test_blinks_every_half_second() {
-    assert!(blink(0.0));
-    assert!(blink(499.0));
-    assert!(!blink(500.0));
-    assert!(blink(1000.0));
+fn test_blink_starts_visible_and_toggles_every_half_second() {
+    assert!(blink_visible(0.0, 0.0));
+    assert!(blink_visible(0.0, 499.0));
+    assert!(!blink_visible(0.0, 500.0));
+    assert!(blink_visible(0.0, 1000.0));
+}
+
+fn blink_view() -> HudView {
+    HudView {
+        hud_visible: true,
+        can_borrow_life: vec![true],
+        ..HudView::default()
+    }
+}
+
+#[test]
+fn test_blink_starts_per_widget() {
+    let mut clocks = BlinkClocks::default();
+    let mut view = blink_view();
+    assert!(clocks.state(&view, 0.0).borrow_life[0]);
+    assert!(!clocks.state(&view, 500.0).borrow_life[0]);
+    view.can_borrow_life = vec![true, true];
+    let state = clocks.state(&view, 600.0);
+    assert!(
+        !state.borrow_life[0],
+        "the first widget keeps its own clock"
+    );
+    assert!(state.borrow_life[1], "the second widget starts at 600 ms");
+    view.can_borrow_life = vec![false, true];
+    assert!(clocks.state(&view, 1000.0).borrow_life[0]);
 }
 
 #[test]
 fn test_hidden_hud_is_blank() {
-    let canvas = render_hud(&HudView::default(), 0.0);
+    let canvas = render_hud(&HudView::default(), BlinkState::ALL_VISIBLE);
     assert_eq!(canvas.width(), 256);
     assert_eq!(canvas.height(), 240);
     assert_eq!(painted(&canvas), 0);
@@ -160,8 +185,8 @@ fn test_press_any_key_blinks() {
         awaiting_key: true,
         ..HudView::default()
     };
-    let on = render_hud(&view, 0.0);
-    let off = render_hud(&view, 500.0);
+    let on = render_hud(&view, BlinkState::ALL_VISIBLE);
+    let off = render_hud(&view, BlinkState::default());
     assert!(painted(&on) > 0);
     assert_eq!(painted(&off), 0);
     let top = (0..240u32).find(|y| (0..256u32).any(|x| pixel_at(&on, x, *y)[3] != 0));
@@ -175,8 +200,8 @@ fn test_borrow_hint_blinks_at_spawn() {
         can_borrow_life: vec![true, false],
         ..HudView::default()
     };
-    let on = render_hud(&view, 0.0);
-    let off = render_hud(&view, 500.0);
+    let on = render_hud(&view, BlinkState::ALL_VISIBLE);
+    let off = render_hud(&view, BlinkState::default());
     assert!(painted(&on) > 0);
     assert_eq!(painted(&off), 0);
     for y in 0..240u32 {

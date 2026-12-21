@@ -464,7 +464,7 @@ Implementation status by task and milestone.
 | TASK-E-51 | M3 UI shell | Game-over score lines and CPU markers | done |
 | TASK-E-52 | M3 UI shell | New hi-score blink | done |
 | TASK-E-53 | M3 UI shell | Game-over centering | done |
-| TASK-E-54 | M3 UI shell | Statistics overlay mounting | todo |
+| TASK-E-54 | M3 UI shell | Statistics overlay mounting | done |
 | TASK-E-55 | M3 UI shell | Statistics header | done |
 | TASK-E-56 | M3 UI shell | Player I column | done |
 | TASK-E-57 | M3 UI shell | Player II column | done |
@@ -472,34 +472,32 @@ Implementation status by task and milestone.
 | TASK-E-59 | M3 UI shell | Player/CPU labels | done |
 | TASK-E-60 | M3 UI shell | Totals and reveal timing | done |
 | TASK-E-61 | M3 UI shell | Unrevealed rows | done |
-| TASK-E-62 | M3 UI shell | Reveal animation cadence | todo |
-| TASK-E-63 | M3 UI shell | Battle view snapshot | todo |
-| TASK-E-64 | M3 UI shell | Battle mount bootstrap | todo |
-| TASK-E-65 | M3 UI shell | Audio-locked waiting state | todo |
-| TASK-E-66 | M3 UI shell | Player setup (single/multi) | todo |
-| TASK-E-67 | M3 UI shell | Session construction parameters | todo |
-| TASK-E-68 | M3 UI shell | Frame callback: rendering and overlay diffing | todo |
-| TASK-E-69 | M3 UI shell | Stage progression and screen state sync | todo |
-| TASK-E-70 | M3 UI shell | End-of-game commit and screen transition | todo |
-| TASK-E-71 | M3 UI shell | Pause toggle | todo |
-| TASK-E-72 | M3 UI shell | Pause menu contents | todo |
-| TASK-E-73 | M3 UI shell | Leave actions | todo |
-| TASK-E-74 | M3 UI shell | Restart on screen state change | todo |
-| TASK-E-75 | M3 UI shell | Unmount cleanup | todo |
-| TASK-E-76 | M3 UI shell | Window size and pixel sampling | todo |
-| TASK-E-77 | M3 UI shell | Overlay layer order and input pass-through | todo |
-| TASK-E-78 | M3 UI shell | HUD visibility and placement | todo |
-| TASK-E-79 | M3 UI shell | HUD contents | todo |
-| TASK-E-80 | M3 UI shell | Player label and autopilot marker | todo |
-| TASK-E-81 | M3 UI shell | Borrow-life hint | todo |
-| TASK-E-82 | M3 UI shell | GAME OVER text rise | todo |
-| TASK-E-83 | M3 UI shell | Stage-enter curtain | todo |
-| TASK-E-84 | M3 UI shell | Press-any-key prompt | todo |
-| TASK-E-85 | M3 UI shell | Blink cadence | todo |
-| TASK-E-86 | M3 UI shell | Pause menu navigation | todo |
-| TASK-E-87 | M3 UI shell | Pause menu box layout | todo |
-| TASK-E-88 | M3 UI shell | Pause menu control legend | todo |
-| TASK-E-89 | M3 UI shell | Pause notice | todo |
+| TASK-E-62 | M3 UI shell | Reveal animation cadence | done |
+| TASK-E-63 | M3 UI shell | Battle view snapshot | done |
+| TASK-E-64 | M3 UI shell | Battle mount bootstrap | done |
+| TASK-E-66 | M3 UI shell | Player setup (single/multi) | done |
+| TASK-E-67 | M3 UI shell | Session construction parameters | done |
+| TASK-E-68 | M3 UI shell | Frame callback: rendering and overlay diffing | done |
+| TASK-E-69 | M3 UI shell | Stage progression and screen state sync | done |
+| TASK-E-70 | M3 UI shell | End-of-game commit and screen transition | done |
+| TASK-E-71 | M3 UI shell | Pause toggle | done |
+| TASK-E-72 | M3 UI shell | Pause menu contents | done |
+| TASK-E-73 | M3 UI shell | Leave actions | done |
+| TASK-E-74 | M3 UI shell | Restart on screen state change | done |
+| TASK-E-75 | M3 UI shell | Unmount cleanup | done |
+| TASK-E-76 | M3 UI shell | Window size and pixel sampling | done |
+| TASK-E-77 | M3 UI shell | Overlay layer order and input pass-through | done |
+| TASK-E-78 | M3 UI shell | HUD visibility and placement | done |
+| TASK-E-79 | M3 UI shell | HUD contents | done |
+| TASK-E-80 | M3 UI shell | Player label and autopilot marker | done |
+| TASK-E-81 | M3 UI shell | Borrow-life hint | done |
+| TASK-E-82 | M3 UI shell | GAME OVER text rise | done |
+| TASK-E-83 | M3 UI shell | Stage-enter curtain | done |
+| TASK-E-85 | M3 UI shell | Blink cadence | done |
+| TASK-E-86 | M3 UI shell | Pause menu navigation | done |
+| TASK-E-87 | M3 UI shell | Pause menu box layout | done |
+| TASK-E-88 | M3 UI shell | Pause menu control legend | done |
+| TASK-E-89 | M3 UI shell | Pause notice | done |
 | TASK-F-01 | M3 UI shell | Monospaced 8x8 character cell with 8 px advance | todo |
 | TASK-F-02 | M3 UI shell | Glyph set and blank fallback | todo |
 | TASK-F-03 | M3 UI shell | Glyph construction model | todo |
