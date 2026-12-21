@@ -292,6 +292,121 @@ fn test_gear_hit_area() {
 }
 
 #[test]
+fn test_version_label_hit_area() {
+    let expected_width = format!("v{}", about_version()).chars().count() as i32 * 4 + 4;
+    assert_eq!(version_label_hit_area(), (6, 231, expected_width, 6));
+    assert!(version_label_contains(6, 231));
+    assert!(version_label_contains(6 + expected_width - 1, 236));
+    assert!(!version_label_contains(5, 231));
+    assert!(!version_label_contains(6, 237));
+}
+
+#[test]
+fn test_about_content_is_neutral() {
+    let content = format!("{ABOUT_FIRST} {ABOUT_BYLINE} {ABOUT_GITHUB} {ABOUT_WELCOME}");
+    assert!(!content.to_lowercase().contains("feichao"));
+    assert!(!content.contains("battle-city.js.org"));
+    assert_eq!(PROJECT_URL, "https://github.com/iceshell21/battle-city");
+}
+
+#[test]
+fn test_about_version_and_build() {
+    assert_eq!(about_version(), env!("CARGO_PKG_VERSION"));
+    assert_eq!(
+        about_build(),
+        option_env!("BC_BUILD_TIME").unwrap_or("unknown")
+    );
+}
+
+#[test]
+fn test_about_box_is_centered() {
+    assert_eq!(overlay_box(ABOUT_WIDTH, ABOUT_HEIGHT), (4, 54, 248, 132));
+    assert_eq!(about_origin(), (16, 82));
+    let (x, y, width, height) = github_hit_area();
+    assert_eq!(
+        (x, y, width, height),
+        (
+            16 + text_width(ABOUT_BYLINE) - 4,
+            82 + 12 - 2,
+            text_width(ABOUT_GITHUB) + 8,
+            12
+        )
+    );
+}
+
+#[test]
+fn test_draws_about_overlay() {
+    let mut canvas = PixelCanvas::new(256, 240);
+    draw_about_overlay(&mut canvas);
+    let (box_x, box_y, _, box_height) = overlay_box(ABOUT_WIDTH, ABOUT_HEIGHT);
+    assert_eq!(
+        pixel_at(&canvas, box_x as u32, box_y as u32),
+        [255, 255, 255, 255]
+    );
+    assert_eq!(
+        pixel_at(&canvas, box_x as u32 + 1, box_y as u32 + 1),
+        [0, 0, 0, 255]
+    );
+    let red = (box_y + 8..box_y + 16)
+        .flat_map(|y| (0..256).map(move |x| (x, y)))
+        .any(|(x, y)| pixel_at(&canvas, x as u32, y as u32) == [0xdb, 0x2b, 0x00, 0xff]);
+    assert!(red, "the about title is red");
+    let footer_y = box_y + box_height - 16;
+    let gray = (footer_y..footer_y + 8)
+        .flat_map(|y| (0..256).map(move |x| (x, y)))
+        .any(|(x, y)| pixel_at(&canvas, x as u32, y as u32) == [0x99, 0x99, 0x99, 0xff]);
+    assert!(gray, "the footer is gray");
+    let (gx, gy, width, height) = github_hit_area();
+    let green = (gy..gy + height)
+        .flat_map(|y| (gx..gx + width).map(move |x| (x, y)))
+        .any(|(x, y)| pixel_at(&canvas, x as u32, y as u32) == [0x9e, 0xd0, 0x46, 0xff]);
+    assert!(green, "the github button is green");
+}
+
+#[test]
+fn test_about_key_consumption() {
+    let controls = [
+        crate::input::PLAYER_1_CONTROLS,
+        crate::input::PLAYER_2_CONTROLS,
+    ];
+    let mut about = AboutState::default();
+    assert!(!about.handle_key(PhysicalKey::Slash, &controls));
+    assert!(about.open());
+    assert!(!about.open(), "opening twice is a no-op");
+    assert!(about.handle_key(PhysicalKey::ArrowUp, &controls));
+    assert!(about.is_open(), "other keys are swallowed, not closing");
+    assert!(about.handle_key(PhysicalKey::KeyW, &controls));
+    assert!(about.is_open());
+    assert!(about.handle_key(PhysicalKey::Slash, &controls));
+    assert!(!about.is_open(), "? closes");
+    about.open();
+    assert!(about.handle_key(PhysicalKey::Escape, &controls));
+    assert!(!about.is_open(), "escape closes");
+    about.open();
+    assert!(about.handle_key(PhysicalKey::Enter, &controls));
+    assert!(!about.is_open(), "enter closes");
+    about.open();
+    assert!(about.handle_key(PhysicalKey::KeyJ, &controls));
+    assert!(!about.is_open(), "the fire key closes");
+}
+
+#[test]
+fn test_about_click_closes() {
+    let mut about = AboutState::default();
+    assert_eq!(about.handle_click(10, 10), None);
+    about.open();
+    assert_eq!(about.handle_click(10, 10), Some(AboutClick::Close));
+    assert!(!about.is_open());
+    about.open();
+    let (gx, gy, width, height) = github_hit_area();
+    assert_eq!(
+        about.handle_click(gx + width / 2, gy + height / 2),
+        Some(AboutClick::OpenGithub)
+    );
+    assert!(!about.is_open());
+}
+
+#[test]
 fn test_options_shortcut_allowed() {
     let o = KeyCode::new(77);
     let bindings = Bindings::default();
