@@ -11,6 +11,7 @@ use bevy::prelude::*;
 use super::atlas::{MissingTexture, SpriteAtlas};
 use super::bake::{bake_forest, bake_terrain, BAKE_SIZE};
 use super::draw::PixelCanvas;
+use super::ui::CanvasCache;
 
 /// Ground and forest layers of a stage preview, transparent where empty.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,6 +73,57 @@ pub fn render_stage_preview(
     let preview = render_terrain_layers(terrain, atlas)?.compose();
     bevy::log::debug!("stage preview rendered");
     Ok(preview)
+}
+
+/// Black 208x208 thumbnail used when a stage is missing or fails to paint.
+fn black_preview() -> PixelCanvas {
+    let mut canvas = PixelCanvas::new(BAKE_SIZE, BAKE_SIZE);
+    canvas.rect(0, 0, BAKE_SIZE, BAKE_SIZE, Color::BLACK);
+    canvas
+}
+
+/// A stage thumbnail to draw: its cache identity, the stage and the sprite
+/// source.
+#[derive(Debug, Clone, Copy)]
+pub struct StageThumbnail<'a> {
+    /// Cache identity of the stage.
+    pub id: &'a str,
+    /// Stage terrain, or `None` for the black placeholder.
+    pub stage: Option<&'a TerrainMap>,
+    /// Sprite source of the preview.
+    pub atlas: &'a SpriteAtlas,
+}
+
+impl StageThumbnail<'_> {
+    /// Draws the thumbnail at `(x, y)` scaled by `scale`.
+    ///
+    /// A missing stage paints a black square. A painted preview is cached by
+    /// `id`, so the same stage is never repainted; a paint failure is logged
+    /// and cached as black so a broken stage does not retry every frame.
+    pub fn draw(
+        &self,
+        canvas: &mut PixelCanvas,
+        cache: &mut CanvasCache,
+        x: i32,
+        y: i32,
+        scale: f64,
+    ) {
+        let Some(terrain) = self.stage else {
+            canvas.blit_resampled(&black_preview(), x, y, scale);
+            return;
+        };
+        let thumbnail = cache.get_or_paint(self.id, || {
+            match render_stage_preview(terrain, self.atlas) {
+                Ok(preview) => preview,
+                Err(error) => {
+                    bevy::log::error!(%error, "stage preview failed");
+                    black_preview()
+                }
+            }
+        });
+        canvas.blit_resampled(thumbnail, x, y, scale);
+        bevy::log::debug!(id = self.id, scale, "stage thumbnail drawn");
+    }
 }
 
 #[cfg(test)]

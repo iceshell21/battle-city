@@ -278,6 +278,93 @@ fn test_popup_message_wraps() {
     assert!(painted(84, 92), "second line");
 }
 
+fn test_atlas() -> SpriteAtlas {
+    let mut canvases = std::collections::BTreeMap::new();
+    let solid = |canvases: &mut std::collections::BTreeMap<String, PixelCanvas>,
+                 key: &str,
+                 size: u32,
+                 color: Color| {
+        let mut canvas = PixelCanvas::new(size, size);
+        canvas.rect(0, 0, size, size, color);
+        canvases.insert(String::from(key), canvas);
+    };
+    solid(&mut canvases, "brick/true", 4, Color::WHITE);
+    solid(&mut canvases, "brick/false", 4, Color::srgb(1.0, 0.0, 0.0));
+    solid(&mut canvases, "steel", 8, Color::WHITE);
+    solid(&mut canvases, "river/0", 8, Color::WHITE);
+    solid(&mut canvases, "snow", 8, Color::WHITE);
+    solid(&mut canvases, "forest", 8, Color::WHITE);
+    solid(&mut canvases, "eagle/initial", 16, Color::WHITE);
+    SpriteAtlas::from_canvases(canvases)
+}
+
+#[test]
+fn test_canvas_cache_reuses_by_id() {
+    let mut cache = CanvasCache::default();
+    assert!(cache.is_empty());
+    let first = cache
+        .get_or_paint("a", || {
+            let mut canvas = PixelCanvas::new(1, 1);
+            canvas.rect(0, 0, 1, 1, Color::WHITE);
+            canvas
+        })
+        .clone();
+    let second = cache.get_or_paint("a", || PixelCanvas::new(2, 2)).clone();
+    assert_eq!(first, second, "the id wins over a different paint function");
+    assert_eq!(cache.len(), 1);
+    assert!(cache.contains("a"));
+    cache.insert("b", PixelCanvas::new(3, 3));
+    assert_eq!(cache.get("b").expect("b").width(), 3);
+    cache.clear();
+    assert!(cache.is_empty());
+}
+
+#[test]
+fn test_editor_grid_fades_and_highlights() {
+    let mut plain = PixelCanvas::new(256, 240);
+    draw_editor_grid(&mut plain, None);
+    assert_eq!(pixel_at(&plain, 16, 0), [0x46, 0x82, 0xb4, 77]);
+    assert_eq!(pixel_at(&plain, 15, 0), [0, 0, 0, 0]);
+    assert_eq!(pixel_at(&plain, 16, 1), [0x46, 0x82, 0xb4, 77]);
+    assert_eq!(pixel_at(&plain, 16, 2), [0, 0, 0, 0], "dash gap");
+
+    let mut hovered = PixelCanvas::new(256, 240);
+    draw_editor_grid(&mut hovered, Some(0));
+    assert_eq!(pixel_at(&hovered, 16, 0), [0x46, 0x82, 0xb4, 255]);
+    assert_eq!(pixel_at(&hovered, 32, 0), [0x46, 0x82, 0xb4, 77]);
+    assert_eq!(pixel_at(&hovered, 0, 16), [0x46, 0x82, 0xb4, 255]);
+}
+
+#[test]
+fn test_terrain_icons() {
+    let atlas = test_atlas();
+    let brick = terrain_icon("brick", &atlas).expect("brick");
+    assert_eq!((brick.width(), brick.height()), (8, 8));
+    assert_eq!(brick.pixel_at(0, 0), [255, 255, 255, 255]);
+    assert_eq!(brick.pixel_at(4, 0), [255, 0, 0, 255]);
+    let steel = terrain_icon("steel", &atlas).expect("steel");
+    assert_eq!((steel.width(), steel.height()), (8, 8));
+    let eagle = terrain_icon("eagle", &atlas).expect("eagle");
+    assert_eq!((eagle.width(), eagle.height()), (16, 16));
+    for name in TERRAIN_ICONS {
+        assert!(terrain_icon(name, &atlas).is_ok(), "{name}");
+    }
+    assert!(terrain_icon("unknown", &atlas).is_err());
+}
+
+#[test]
+fn test_terrain_icon_cache_and_opacity() {
+    let atlas = test_atlas();
+    let mut cache = CanvasCache::default();
+    let mut canvas = PixelCanvas::new(32, 32);
+    draw_terrain_icon(&mut canvas, &mut cache, &atlas, "brick", 0, 0, 1.0).expect("icon");
+    assert_eq!(pixel_at(&canvas, 0, 0), [255, 255, 255, 255]);
+    assert!(cache.contains("terrain/brick"));
+    let mut faded = PixelCanvas::new(32, 32);
+    draw_terrain_icon(&mut faded, &mut cache, &atlas, "brick", 4, 4, 0.3).expect("icon");
+    assert_eq!(pixel_at(&faded, 4, 4), [255, 255, 255, 77]);
+}
+
 fn pointer_app() -> App {
     let mut app = App::new();
     app.add_plugins(MinimalPlugins);
