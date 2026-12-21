@@ -541,17 +541,17 @@ Implementation status by task and milestone.
 | TASK-F-41 | M3 UI shell | Player tank thumbnail | done |
 | TASK-F-42 | M3 UI shell | Remaining-bot indicator | done |
 | TASK-F-43 | M3 UI shell | 4x4 brick tile | done |
-| TASK-F-44 | M3 UI shell | Brick pattern fill reference | todo |
-| TASK-F-45 | M3 UI shell | Brick pattern definition | todo |
-| TASK-F-46 | M3 UI shell | Cached stage thumbnail image | todo |
-| TASK-F-47 | M3 UI shell | Stage thumbnail | todo |
-| TASK-F-48 | M3 UI shell | Tank variant selection | todo |
-| TASK-F-49 | M3 UI shell | Tank palette model | todo |
-| TASK-F-50 | M3 UI shell | Tank sprite composition | todo |
-| TASK-F-51 | M3 UI shell | Direction transform | todo |
-| TASK-F-52 | M3 UI shell | Static rendering and props | todo |
-| TASK-F-53 | M3 UI shell | Editor dashed grid with hover highlight | todo |
-| TASK-F-54 | M3 UI shell | Terrain palette icons | todo |
+| TASK-F-44 | M3 UI shell | Brick pattern fill reference | done |
+| TASK-F-45 | M3 UI shell | Brick pattern definition | done |
+| TASK-F-46 | M3 UI shell | Cached stage thumbnail image | done |
+| TASK-F-47 | M3 UI shell | Stage thumbnail | done |
+| TASK-F-48 | M3 UI shell | Tank variant selection | done |
+| TASK-F-49 | M3 UI shell | Tank palette model | done |
+| TASK-F-50 | M3 UI shell | Tank sprite composition | done |
+| TASK-F-51 | M3 UI shell | Direction transform | done |
+| TASK-F-52 | M3 UI shell | Static rendering and props | done |
+| TASK-F-53 | M3 UI shell | Editor dashed grid with hover highlight | done |
+| TASK-F-54 | M3 UI shell | Terrain palette icons | done |
 | TASK-F-55 | M3 UI shell | Editor stage and item model | todo |
 | TASK-F-56 | M3 UI shell | Editor defaults | todo |
 | TASK-F-57 | M3 UI shell | Empty editor stage | todo |
