@@ -17,6 +17,7 @@ pub mod stage;
 pub mod tank;
 pub mod terrain;
 pub mod text;
+pub mod ui;
 
 /// Width of the logical screen in pixels.
 pub const SCREEN_WIDTH: f32 = 256.0;

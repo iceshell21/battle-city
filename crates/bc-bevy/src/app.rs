@@ -35,6 +35,7 @@ pub fn run() {
             NavigationPlugin,
             StorePlugin,
             BattlePlugin,
+            crate::render::ui::UiPlugin,
         ))
         .run();
 }

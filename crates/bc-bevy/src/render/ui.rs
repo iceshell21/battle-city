@@ -1,0 +1,617 @@
+//! Pixel UI widgets: pure models, hit areas and canvas rendering.
+//!
+//! The native UI is immediate-mode over the 256x240 logical canvas, so every
+//! widget is plain data with an explicit state plus a draw function. Pointer
+//! and key events are fed in by the owning screen; nothing here is a retained
+//! DOM node.
+
+use bevy::prelude::*;
+
+use super::draw::PixelCanvas;
+use super::text::{draw_text, draw_text_half, supports_char, text_width, GLYPH_SIZE};
+use super::ZOOM_LEVEL;
+
+/// Logical size of a screen.
+pub const SCREEN: (i32, i32) = (256, 240);
+
+/// Default screen background.
+pub const SCREEN_BACKGROUND: Color = Color::srgb_u8(0x75, 0x75, 0x75);
+
+/// Rectangle in logical screen pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HitArea {
+    /// Left edge.
+    pub x: i32,
+    /// Top edge.
+    pub y: i32,
+    /// Width in pixels.
+    pub width: i32,
+    /// Height in pixels.
+    pub height: i32,
+}
+
+impl HitArea {
+    /// Creates an area.
+    pub const fn new(x: i32, y: i32, width: i32, height: i32) -> Self {
+        Self {
+            x,
+            y,
+            width,
+            height,
+        }
+    }
+
+    /// Whether a logical point is inside the area, edges inclusive.
+    pub fn contains(&self, point: (i32, i32)) -> bool {
+        (self.x..self.x + self.width).contains(&point.0)
+            && (self.y..self.y + self.height).contains(&point.1)
+    }
+
+    /// The area grown by the spreads on every side.
+    pub fn expanded(&self, spread_x: i32, spread_y: i32) -> Self {
+        Self::new(
+            self.x - spread_x,
+            self.y - spread_y,
+            self.width + 2 * spread_x,
+            self.height + 2 * spread_y,
+        )
+    }
+}
+
+/// Pointer event delivered to a screen, in window pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum PointerEvent {
+    /// Button pressed.
+    Down(Vec2),
+    /// Pointer moved.
+    Move(Vec2),
+    /// Button released.
+    Up(Vec2),
+    /// Pointer left the window.
+    Leave,
+}
+
+/// Pointer state in logical screen coordinates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Pointer {
+    position: (i32, i32),
+    inside: bool,
+    down: bool,
+    released: bool,
+}
+
+impl Pointer {
+    /// Converts window pixels to logical screen pixels.
+    pub fn logical(window: Vec2) -> (i32, i32) {
+        (
+            (window.x / ZOOM_LEVEL).round() as i32,
+            (window.y / ZOOM_LEVEL).round() as i32,
+        )
+    }
+
+    /// Applies one event to the state.
+    pub fn apply(&mut self, event: PointerEvent) {
+        match event {
+            PointerEvent::Down(window) => {
+                self.position = Self::logical(window);
+                self.inside = true;
+                self.down = true;
+            }
+            PointerEvent::Move(window) => {
+                self.position = Self::logical(window);
+                self.inside = true;
+            }
+            PointerEvent::Up(window) => {
+                self.position = Self::logical(window);
+                self.inside = true;
+                self.down = false;
+                self.released = true;
+            }
+            PointerEvent::Leave => {
+                self.inside = false;
+                self.down = false;
+            }
+        }
+    }
+
+    /// Position in logical pixels.
+    pub fn position(&self) -> (i32, i32) {
+        self.position
+    }
+
+    /// Whether the pointer is over the window.
+    pub fn is_inside(&self) -> bool {
+        self.inside
+    }
+
+    /// Whether the button is held.
+    pub fn is_down(&self) -> bool {
+        self.down
+    }
+
+    /// Whether the button was released since the last frame end.
+    pub fn just_released(&self) -> bool {
+        self.released
+    }
+
+    /// Clears the per-frame release edge.
+    pub fn end_frame(&mut self) {
+        self.released = false;
+    }
+
+    /// Whether the pointer is inside an area.
+    pub fn hovering(&self, area: HitArea) -> bool {
+        self.inside && area.contains(self.position)
+    }
+}
+
+/// Invisible clickable rectangle around a drawn area.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct AreaButton {
+    /// Drawn area; the clickable area is this grown by the spreads.
+    pub area: HitArea,
+    /// Horizontal spread.
+    pub spread_x: i32,
+    /// Vertical spread.
+    pub spread_y: i32,
+}
+
+impl AreaButton {
+    /// Default horizontal spread.
+    pub const DEFAULT_SPREAD_X: i32 = 2;
+    /// Default vertical spread.
+    pub const DEFAULT_SPREAD_Y: i32 = 1;
+
+    /// Creates a button around a drawn area with the default spreads.
+    pub fn new(x: i32, y: i32, width: i32, height: i32) -> Self {
+        Self {
+            area: HitArea::new(x, y, width, height),
+            spread_x: Self::DEFAULT_SPREAD_X,
+            spread_y: Self::DEFAULT_SPREAD_Y,
+        }
+    }
+
+    /// Clickable area.
+    pub fn hit_area(&self) -> HitArea {
+        self.area.expanded(self.spread_x, self.spread_y)
+    }
+
+    /// Whether the pointer is over the button.
+    pub fn hovered(&self, pointer: &Pointer) -> bool {
+        pointer.hovering(self.hit_area())
+    }
+
+    /// Whether a click completed on the button this frame.
+    pub fn clicked(&self, pointer: &Pointer) -> bool {
+        self.hovered(pointer) && pointer.just_released()
+    }
+}
+
+/// Pink of the hover affordance.
+pub const HOVER_PINK: Color = Color::srgb_u8(0xe9, 0x1e, 0x63);
+/// Green of keyboard focus.
+pub const FOCUS_GREEN: Color = Color::srgb_u8(0x9e, 0xd0, 0x46);
+/// Gray of secondary text.
+pub const GRAY_TEXT: Color = Color::srgb_u8(0x99, 0x99, 0x99);
+
+/// Draws one-pixel rectangle outline.
+pub fn outline(canvas: &mut PixelCanvas, area: HitArea, color: Color) {
+    if area.width <= 0 || area.height <= 0 {
+        return;
+    }
+    let width = area.width as u32;
+    canvas.rect(area.x, area.y, width, 1, color);
+    canvas.rect(area.x, area.y + area.height - 1, width, 1, color);
+    let height = area.height as u32;
+    canvas.rect(area.x, area.y, 1, height, color);
+    canvas.rect(area.x + area.width - 1, area.y, 1, height, color);
+}
+
+/// Draws a dashed rectangle outline with a dash length.
+pub fn dashed_outline(canvas: &mut PixelCanvas, area: HitArea, color: Color, dash: i32) {
+    if area.width <= 0 || area.height <= 0 || dash <= 0 {
+        return;
+    }
+    let step = dash * 2;
+    let mut x = 0;
+    while x < area.width {
+        let length = dash.min(area.width - x) as u32;
+        canvas.rect(area.x + x, area.y, length, 1, color);
+        canvas.rect(area.x + x, area.y + area.height - 1, length, 1, color);
+        x += step;
+    }
+    let mut y = 0;
+    while y < area.height {
+        let length = dash.min(area.height - y) as u32;
+        canvas.rect(area.x, area.y + y, 1, length, color);
+        canvas.rect(area.x + area.width - 1, area.y + y, 1, length, color);
+        y += step;
+    }
+}
+
+/// Draws the pink hover outline of an area button, or nothing.
+pub fn draw_area_button(canvas: &mut PixelCanvas, button: &AreaButton, hovered: bool) {
+    if hovered {
+        outline(canvas, button.hit_area(), HOVER_PINK);
+    }
+}
+
+/// Draws the dashed green keyboard-focus frame, inset by one pixel.
+pub fn draw_focus_frame(canvas: &mut PixelCanvas, area: HitArea) {
+    let inset = HitArea::new(area.x + 1, area.y + 1, area.width - 2, area.height - 2);
+    dashed_outline(canvas, inset, FOCUS_GREEN, 2);
+}
+
+/// Half-size bottom hint line.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HintText {
+    /// Left edge.
+    pub x: i32,
+    /// Top edge.
+    pub y: i32,
+    /// Text color.
+    pub fill: Color,
+}
+
+impl Default for HintText {
+    fn default() -> Self {
+        Self {
+            x: 8,
+            y: 232,
+            fill: GRAY_TEXT,
+        }
+    }
+}
+
+impl HintText {
+    /// Draws a hint at half scale.
+    pub fn draw(&self, canvas: &mut PixelCanvas, content: &str) {
+        draw_text_half(canvas, content, self.x, self.y, self.fill);
+    }
+}
+
+/// Fill of a hovered or focused text button.
+pub const TEXT_BUTTON_HOVER_FILL: Color = Color::srgb_u8(0x86, 0x5b, 0x69);
+/// Fill of a selected or pressed text button.
+pub const TEXT_BUTTON_ACTIVE_FILL: Color = HOVER_PINK;
+/// Default text color of a text button.
+pub const TEXT_BUTTON_TEXT: Color = Color::srgb_u8(0xcc, 0xcc, 0xcc);
+/// Text color of a selected text button.
+pub const TEXT_BUTTON_SELECTED_TEXT: Color = Color::srgb_u8(0x33, 0x33, 0x33);
+
+/// Visual state of a text button.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextButtonState {
+    /// Idle.
+    Normal,
+    /// Pointer over it or keyboard focus.
+    Hover,
+    /// Selected or pressed.
+    Active,
+    /// Not interactive.
+    Disabled,
+}
+
+/// Outcome of feeding the pointer to a text button.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextButtonAction {
+    /// The pointer entered the hit rectangle.
+    Hover,
+    /// A click completed on the hit rectangle.
+    Click,
+}
+
+/// Clickable text label with a stateful highlight.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextButton {
+    /// Label text.
+    pub content: String,
+    /// Text origin.
+    pub x: i32,
+    /// Text origin.
+    pub y: i32,
+    /// Horizontal hit spread.
+    pub spread_x: i32,
+    /// Vertical hit spread.
+    pub spread_y: i32,
+    /// Normal text color.
+    pub text_fill: Color,
+    /// Text color when selected.
+    pub selected_text_fill: Color,
+    /// Whether the button is selected.
+    pub selected: bool,
+    /// Whether the button has keyboard focus.
+    pub focused: bool,
+    /// Whether the button is disabled.
+    pub disabled: bool,
+    /// Optional hit-rectangle stroke.
+    pub stroke: Option<Color>,
+    /// Whether the pointer is over it.
+    pub hovered: bool,
+    /// Whether the pointer holds it down.
+    pub pressed: bool,
+}
+
+impl TextButton {
+    /// Default horizontal spread.
+    pub const DEFAULT_SPREAD_X: i32 = 4;
+    /// Default vertical spread.
+    pub const DEFAULT_SPREAD_Y: i32 = 2;
+
+    /// Creates a button at a text origin.
+    pub fn new(content: &str, x: i32, y: i32) -> Self {
+        Self {
+            content: String::from(content),
+            x,
+            y,
+            spread_x: Self::DEFAULT_SPREAD_X,
+            spread_y: Self::DEFAULT_SPREAD_Y,
+            text_fill: TEXT_BUTTON_TEXT,
+            selected_text_fill: TEXT_BUTTON_SELECTED_TEXT,
+            selected: false,
+            focused: false,
+            disabled: false,
+            stroke: None,
+            hovered: false,
+            pressed: false,
+        }
+    }
+
+    /// Hit rectangle: the text expanded by the spreads.
+    pub fn hit_rect(&self) -> HitArea {
+        HitArea::new(
+            self.x - self.spread_x,
+            self.y - self.spread_y,
+            text_width(&self.content) + 2 * self.spread_x,
+            GLYPH_SIZE + 2 * self.spread_y,
+        )
+    }
+
+    /// Current visual state.
+    pub fn state(&self) -> TextButtonState {
+        if self.disabled {
+            TextButtonState::Disabled
+        } else if self.selected || self.pressed {
+            TextButtonState::Active
+        } else if self.hovered || self.focused {
+            TextButtonState::Hover
+        } else {
+            TextButtonState::Normal
+        }
+    }
+
+    /// Text color of the current state.
+    pub fn text_color(&self) -> Color {
+        if self.disabled {
+            return self.text_fill.with_alpha(0.3);
+        }
+        if self.selected {
+            return self.selected_text_fill;
+        }
+        self.text_fill
+    }
+
+    /// Feeds the pointer state; returns the hover or click action.
+    pub fn update(&mut self, pointer: &Pointer) -> Option<TextButtonAction> {
+        let inside = pointer.hovering(self.hit_rect());
+        let was_hovered = self.hovered;
+        self.hovered = inside;
+        self.pressed = inside && pointer.is_down();
+        if inside && !was_hovered {
+            return Some(TextButtonAction::Hover);
+        }
+        if inside && !self.disabled && pointer.just_released() {
+            return Some(TextButtonAction::Click);
+        }
+        None
+    }
+
+    /// Draws the hit rectangle (fill and optional dashed stroke) and the label.
+    pub fn draw(&self, canvas: &mut PixelCanvas) {
+        let area = self.hit_rect();
+        let fill = match self.state() {
+            TextButtonState::Active => Some(TEXT_BUTTON_ACTIVE_FILL),
+            TextButtonState::Hover => Some(TEXT_BUTTON_HOVER_FILL),
+            TextButtonState::Normal | TextButtonState::Disabled => None,
+        };
+        if let Some(fill) = fill {
+            canvas.rect(area.x, area.y, area.width as u32, area.height as u32, fill);
+        }
+        if let Some(stroke) = self.stroke {
+            dashed_outline(canvas, area, stroke, 2);
+        }
+        draw_text(canvas, &self.content, self.x, self.y, self.text_color());
+    }
+}
+
+/// Key delivered to a text input.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextKey {
+    /// Printable character.
+    Char(char),
+    /// Remove the last character.
+    Backspace,
+    /// Finish editing.
+    Enter,
+    /// Cancel editing.
+    Escape,
+}
+
+/// Effect requested by a text input.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TextInputAction {
+    /// The field gained or lost focus.
+    FocusChanged(bool),
+    /// The value changed to the given string.
+    Changed(String),
+}
+
+/// Pink of the input border.
+const INPUT_BORDER: Color = Color::srgba_u8(0xe9, 0x1e, 0x63, 51);
+/// Orange of the focused caret.
+const INPUT_CARET: Color = Color::srgb_u8(0xfe, 0xac, 0x4e);
+/// Gray of the input value.
+const INPUT_TEXT: Color = Color::srgb_u8(0xcc, 0xcc, 0xcc);
+
+/// Controlled single-line text field.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextInput {
+    /// Text origin.
+    pub x: i32,
+    /// Text origin.
+    pub y: i32,
+    /// Maximum character count.
+    pub max_length: usize,
+    /// Current value, owned by the parent.
+    pub value: String,
+    /// Whether the field receives keys.
+    pub focused: bool,
+}
+
+impl TextInput {
+    /// Creates an unfocused field.
+    pub fn new(x: i32, y: i32, max_length: usize) -> Self {
+        Self {
+            x,
+            y,
+            max_length,
+            value: String::new(),
+            focused: false,
+        }
+    }
+
+    /// Whether the field consumes every key.
+    pub fn consumes_keys(&self) -> bool {
+        self.focused
+    }
+
+    /// Focuses the field.
+    pub fn focus(&mut self) -> TextInputAction {
+        self.focused = true;
+        TextInputAction::FocusChanged(true)
+    }
+
+    /// Blurs the field.
+    pub fn blur(&mut self) -> TextInputAction {
+        self.focused = false;
+        TextInputAction::FocusChanged(false)
+    }
+
+    /// Handles one key while focused; `None` when unfocused or when a key is
+    /// consumed without changing anything.
+    pub fn handle_key(&mut self, key: TextKey) -> Option<TextInputAction> {
+        if !self.focused {
+            return None;
+        }
+        match key {
+            TextKey::Enter => Some(self.blur()),
+            TextKey::Escape => Some(self.blur()),
+            TextKey::Backspace => {
+                self.value.pop();
+                Some(TextInputAction::Changed(self.value.clone()))
+            }
+            TextKey::Char(character) => {
+                if !supports_char(character) || self.value.chars().count() >= self.max_length {
+                    return None;
+                }
+                self.value.push(character);
+                Some(TextInputAction::Changed(self.value.clone()))
+            }
+        }
+    }
+
+    /// Draws the border, the value and the caret.
+    pub fn draw(&self, canvas: &mut PixelCanvas) {
+        let area = HitArea::new(
+            self.x - 2,
+            self.y - 2,
+            self.max_length as i32 * GLYPH_SIZE + 4,
+            12,
+        );
+        outline(canvas, area, INPUT_BORDER);
+        draw_text(canvas, &self.value, self.x, self.y, INPUT_TEXT);
+        if self.focused {
+            let caret_x = self.x + self.value.chars().count() as i32 * GLYPH_SIZE;
+            canvas.rect(caret_x, self.y - 2, 1, 11, INPUT_CARET);
+        }
+    }
+}
+
+/// Pointer resource in logical screen coordinates.
+#[derive(Resource, Debug, Default)]
+pub struct ScreenPointer {
+    /// Current pointer state.
+    pub pointer: Pointer,
+    /// Last window-space position.
+    pub window: Vec2,
+}
+
+/// Feeds cursor and mouse-button events into [`ScreenPointer`].
+fn update_screen_pointer(
+    mut screen: ResMut<ScreenPointer>,
+    mut cursor: MessageReader<CursorMoved>,
+    mut left: MessageReader<CursorLeft>,
+    buttons: Res<ButtonInput<MouseButton>>,
+) {
+    screen.pointer.end_frame();
+    for event in cursor.read() {
+        screen.window = event.position;
+        screen.pointer.apply(PointerEvent::Move(event.position));
+    }
+    let window = screen.window;
+    if buttons.just_pressed(MouseButton::Left) {
+        screen.pointer.apply(PointerEvent::Down(window));
+    }
+    if buttons.just_released(MouseButton::Left) {
+        screen.pointer.apply(PointerEvent::Up(window));
+    }
+    if left.read().next().is_some() {
+        screen.pointer.apply(PointerEvent::Leave);
+    }
+}
+
+/// Pointer plugin for the pixel widgets.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct UiPlugin;
+
+impl Plugin for UiPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<ScreenPointer>()
+            .add_systems(PreUpdate, update_screen_pointer);
+    }
+}
+
+/// Period of the blinking prompts in milliseconds.
+pub const BLINK_PERIOD: f64 = 500.0;
+
+/// One 500 ms visibility clock: visible first, then toggling.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct BlinkClock {
+    elapsed: f64,
+}
+
+impl BlinkClock {
+    /// Advances by a delta in milliseconds.
+    pub fn advance(&mut self, delta: f64) {
+        self.elapsed += delta;
+    }
+
+    /// Restarts the cycle, visible.
+    pub fn reset(&mut self) {
+        self.elapsed = 0.0;
+    }
+
+    /// Milliseconds since the start.
+    pub fn elapsed(&self) -> f64 {
+        self.elapsed
+    }
+
+    /// Whether the widget is visible now.
+    pub fn visible(&self) -> bool {
+        ((self.elapsed / BLINK_PERIOD).floor() as i64).rem_euclid(2) == 0
+    }
+}
+
+#[cfg(test)]
+#[path = "../../tests/unit/ui.rs"]
+mod tests;
