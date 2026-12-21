@@ -19,6 +19,11 @@ pub fn draw_text(canvas: &mut PixelCanvas, content: &str, x: i32, y: i32, color:
     }
 }
 
+/// Pixel width of a text line: eight per character.
+pub fn text_width(content: &str) -> i32 {
+    content.chars().count() as i32 * GLYPH_SIZE
+}
+
 /// Draws one line of text at half size, downsampling each cell by two.
 pub fn draw_text_half(canvas: &mut PixelCanvas, content: &str, x: i32, y: i32, color: Color) {
     let width = content.chars().count() as u32 * GLYPH_SIZE as u32;

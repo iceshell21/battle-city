@@ -9,7 +9,7 @@ use crate::input::Bindings;
 use crate::render::atlas::{MissingTexture, SpriteAtlas};
 use crate::render::draw::PixelCanvas;
 use crate::render::terrain::brick_shape;
-use crate::render::text::{draw_text, draw_text_half};
+use crate::render::text::{draw_text, draw_text_half, text_width};
 use crate::screens::route::{LobbyView, Route};
 use crate::store::{format_score, UiStore};
 
@@ -382,6 +382,201 @@ pub fn render_title(
     draw_gear(&mut canvas, 224, 228);
     draw_text(&mut canvas, "?", 240, 228, Color::WHITE);
     Ok(canvas)
+}
+
+/// Padding of an overlay box around its content.
+const OVERLAY_PADDING: i32 = 12;
+
+/// Footer text of every overlay.
+const OVERLAY_FOOTER: &str = "esc close";
+
+/// Line height of help rows.
+const HELP_LINE_HEIGHT: i32 = 12;
+
+/// Gap between help sections.
+const HELP_SECTION_GAP: i32 = 4;
+
+/// Gap between help columns.
+const HELP_COLUMN_GAP: i32 = 16;
+
+/// One help row: keys and their action.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HelpRow {
+    /// Key names.
+    pub keys: &'static str,
+    /// What the keys do.
+    pub action: &'static str,
+}
+
+/// One help section with an optional title.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HelpSection {
+    /// Optional section title.
+    pub title: Option<&'static str>,
+    /// Key rows of the section.
+    pub rows: Vec<HelpRow>,
+}
+
+/// Top-left corner of an overlay's content area.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OverlayOrigin {
+    /// X in screen pixels.
+    pub x: i32,
+    /// Y in screen pixels.
+    pub y: i32,
+}
+
+/// Draws a centered black overlay box with a white border, a red title and
+/// the gray footer, and returns where its content starts.
+pub fn draw_overlay_frame(
+    canvas: &mut PixelCanvas,
+    title: &str,
+    width: i32,
+    height: i32,
+) -> OverlayOrigin {
+    let screen_width = SCREEN.0 as i32;
+    let screen_height = SCREEN.1 as i32;
+    let box_width = width.max(text_width(OVERLAY_FOOTER)) + 2 * OVERLAY_PADDING;
+    let box_height = 8 + 20 + height + 8 + 8 + 8;
+    let box_x = ((screen_width - box_width) as f64 / 2.0).round() as i32;
+    let box_y = ((screen_height - box_height) as f64 / 2.0).round() as i32;
+
+    canvas.rect(
+        box_x,
+        box_y,
+        box_width as u32,
+        box_height as u32,
+        Color::WHITE,
+    );
+    canvas.rect(
+        box_x + 1,
+        box_y + 1,
+        (box_width - 2) as u32,
+        (box_height - 2) as u32,
+        Color::BLACK,
+    );
+    let centered = |text: &str| screen_width / 2 - text_width(text) / 2;
+    draw_text(
+        canvas,
+        title,
+        centered(title),
+        box_y + 8,
+        Color::srgb_u8(0xdb, 0x2b, 0x00),
+    );
+    draw_text(
+        canvas,
+        OVERLAY_FOOTER,
+        centered(OVERLAY_FOOTER),
+        box_y + box_height - 16,
+        GRAY_TEXT,
+    );
+    OverlayOrigin {
+        x: box_x + (box_width - width) / 2,
+        y: box_y + 28,
+    }
+}
+
+/// Width and height of one help column.
+fn help_column_layout(sections: &[HelpSection]) -> (i32, i32) {
+    let key_width = sections
+        .iter()
+        .flat_map(|section| section.rows.iter())
+        .map(|row| text_width(row.keys))
+        .max()
+        .unwrap_or(0);
+    let width = sections
+        .iter()
+        .flat_map(|section| {
+            let mut widths = vec![text_width(section.title.unwrap_or(""))];
+            widths.extend(
+                section
+                    .rows
+                    .iter()
+                    .map(|row| key_width + 8 + text_width(row.action)),
+            );
+            widths
+        })
+        .max()
+        .unwrap_or(0);
+    let height: i32 = sections
+        .iter()
+        .map(|section| {
+            (section.rows.len() as i32 + i32::from(section.title.is_some())) * HELP_LINE_HEIGHT
+        })
+        .sum::<i32>()
+        + (sections.len() as i32 - 1).max(0) * HELP_SECTION_GAP;
+    (width, height)
+}
+
+/// Draws the help overlay: one frame with the sections laid out in columns,
+/// green section titles, white key names and gray actions.
+pub fn draw_help_overlay(canvas: &mut PixelCanvas, columns: &[Vec<HelpSection>]) {
+    let layouts: Vec<(i32, i32)> = columns
+        .iter()
+        .map(|column| help_column_layout(column))
+        .collect();
+    let content_width: i32 = layouts.iter().map(|(width, _)| *width).sum::<i32>()
+        + (layouts.len() as i32 - 1).max(0) * HELP_COLUMN_GAP;
+    let content_height = layouts.iter().map(|(_, height)| *height).max().unwrap_or(0);
+    let origin = draw_overlay_frame(canvas, "help", content_width, content_height);
+
+    let mut column_x = origin.x;
+    for (column, (width, _)) in columns.iter().zip(&layouts) {
+        let key_width = column
+            .iter()
+            .flat_map(|section| section.rows.iter())
+            .map(|row| text_width(row.keys))
+            .max()
+            .unwrap_or(0);
+        let mut y = origin.y;
+        for section in column {
+            let top = y;
+            y += (section.rows.len() as i32 + i32::from(section.title.is_some()))
+                * HELP_LINE_HEIGHT
+                + HELP_SECTION_GAP;
+            if let Some(title) = section.title {
+                draw_text(
+                    canvas,
+                    title,
+                    column_x,
+                    top,
+                    Color::srgb_u8(0x9e, 0xd0, 0x46),
+                );
+            }
+            let rows_y = if section.title.is_some() {
+                top + HELP_LINE_HEIGHT
+            } else {
+                top
+            };
+            for (index, row) in section.rows.iter().enumerate() {
+                let row_y = rows_y + index as i32 * HELP_LINE_HEIGHT;
+                draw_text(canvas, row.keys, column_x, row_y, Color::WHITE);
+                draw_text(
+                    canvas,
+                    row.action,
+                    column_x + key_width + 8,
+                    row_y,
+                    GRAY_TEXT,
+                );
+            }
+        }
+        column_x += width + HELP_COLUMN_GAP;
+    }
+}
+
+/// Click target of the options gear: the 8x8 icon expanded by 0.05 blocks,
+/// rounded to whole pixels.
+pub fn gear_hit_area() -> (i32, i32, i32, i32) {
+    let spread = (0.05 * BLOCK_SIZE).round() as i32;
+    let x = 14 * BLOCK_SIZE as i32 - spread;
+    let y = (14.25 * BLOCK_SIZE).round() as i32 - spread;
+    (x, y, 8 + 2 * spread, 8 + 2 * spread)
+}
+
+/// Whether a point is inside the options gear target.
+pub fn gear_contains(x: i32, y: i32) -> bool {
+    let (gx, gy, width, height) = gear_hit_area();
+    (gx..gx + width).contains(&x) && (gy..gy + height).contains(&y)
 }
 
 #[cfg(test)]
