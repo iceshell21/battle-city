@@ -14,6 +14,7 @@ use bevy::prelude::*;
 use super::atlas::image_from_canvas;
 use super::draw::PixelCanvas;
 use super::text::{draw_text, draw_text_half};
+use super::ui::BlinkClock;
 
 /// Logical screen size of the overlay.
 const SCREEN: (u32, u32) = (256, 240);
@@ -27,9 +28,6 @@ const BLOCK: i32 = BLOCK_SIZE as i32;
 const HUD_ORIGIN: (i32, i32) = (FIELD_SIZE + BLOCK + BLOCK / 2, BLOCK + BLOCK / 2);
 /// Gray NES frame color.
 const GRAY: Color = Color::srgb_u8(0x75, 0x75, 0x75);
-/// Blink period of hint text in milliseconds.
-pub const BLINK_PERIOD: f64 = 500.0;
-
 /// Z of the HUD overlay, above every battlefield layer.
 pub const HUD_Z: f32 = 10.0;
 
@@ -70,11 +68,6 @@ impl BlinkState {
     };
 }
 
-/// Whether a widget that appeared at `start` is visible at `now`.
-pub fn blink_visible(start: f64, now: f64) -> bool {
-    (((now - start) / BLINK_PERIOD).floor() as i64).rem_euclid(2) == 0
-}
-
 /// One blinking widget of the overlay.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum BlinkKey {
@@ -84,10 +77,11 @@ enum BlinkKey {
     PressAnyKey,
 }
 
-/// Appearance times of the blinking widgets.
+/// One blink clock per blinking widget.
 #[derive(Debug, Default)]
 pub struct BlinkClocks {
-    starts: BTreeMap<BlinkKey, f64>,
+    last: Option<f64>,
+    clocks: BTreeMap<BlinkKey, BlinkClock>,
 }
 
 impl BlinkClocks {
@@ -96,6 +90,11 @@ impl BlinkClocks {
     /// A widget that just appeared starts its cycle now; a widget that
     /// disappeared is forgotten so it restarts when it comes back.
     pub fn state(&mut self, view: &HudView, now: f64) -> BlinkState {
+        let delta = self.last.map_or(0.0, |last| (now - last).max(0.0));
+        self.last = Some(now);
+        for clock in self.clocks.values_mut() {
+            clock.advance(delta);
+        }
         let mut wanted = Vec::new();
         if view.hud_visible {
             for (index, can) in view.can_borrow_life.iter().enumerate() {
@@ -107,17 +106,17 @@ impl BlinkClocks {
         if view.awaiting_key {
             wanted.push(BlinkKey::PressAnyKey);
         }
-        self.starts.retain(|key, _| wanted.contains(key));
+        self.clocks.retain(|key, _| wanted.contains(key));
         for key in &wanted {
-            self.starts.entry(*key).or_insert(now);
+            self.clocks.entry(*key).or_default();
         }
-        let visible = |start: Option<&f64>| start.is_none_or(|start| blink_visible(*start, now));
+        let visible = |clock: Option<&BlinkClock>| clock.is_none_or(BlinkClock::visible);
         BlinkState {
             borrow_life: [
-                visible(self.starts.get(&BlinkKey::BorrowLife(0))),
-                visible(self.starts.get(&BlinkKey::BorrowLife(1))),
+                visible(self.clocks.get(&BlinkKey::BorrowLife(0))),
+                visible(self.clocks.get(&BlinkKey::BorrowLife(1))),
             ],
-            press_any_key: visible(self.starts.get(&BlinkKey::PressAnyKey)),
+            press_any_key: visible(self.clocks.get(&BlinkKey::PressAnyKey)),
         }
     }
 }
