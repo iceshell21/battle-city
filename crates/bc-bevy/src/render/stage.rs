@@ -287,10 +287,11 @@ pub(crate) fn sync_stage(
     }
 }
 
-/// Fills the view with the first built-in stage as a preview.
+/// Fills the views with the first built-in stage as a preview.
 ///
-/// This is a bridge until the session owns the view.
-pub fn preview_stage(mut view: ResMut<StageView>, mut hud: ResMut<HudView>) {
+/// This is a bridge until the title screen owns its own view: the battle
+/// replaces it on mount and restores it on unmount.
+pub fn mount_preview(view: &mut StageView, hud: &mut HudView) {
     let Ok(registry) = bc_core::map::StageRegistry::builtin() else {
         return;
     };
@@ -308,9 +309,9 @@ pub fn preview_stage(mut view: ResMut<StageView>, mut hud: ResMut<HudView>) {
     bevy::log::info!("previewing stage 1");
 }
 
-/// Advances the preview clock from the application clock.
-pub fn advance_preview_time(time: Res<Time>, mut view: ResMut<StageView>) {
-    view.advance_time(time.delta_secs_f64() * 1000.0);
+/// Startup bridge that shows the first stage.
+pub fn preview_stage(mut view: ResMut<StageView>, mut hud: ResMut<HudView>) {
+    mount_preview(&mut view, &mut hud);
 }
 
 /// Sprite pools of the entity layers, keyed by entity id.

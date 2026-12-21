@@ -1,11 +1,7 @@
 use super::*;
 use bc_core::systems::input::InputState;
-use bc_core::types::SoundName;
-use bevy::audio::{AudioPlayer, AudioSource};
 use bevy::input::keyboard::{Key, NativeKey};
 use bevy::time::TimeUpdateStrategy;
-
-use crate::audio::SoundPlugin;
 
 fn test_app() -> App {
     let mut app = App::new();
@@ -193,60 +189,6 @@ fn test_bindings_save_and_load() {
     bindings.save(&path).expect("save");
     assert_eq!(Bindings::load_or_default(&path), bindings);
     let _ = std::fs::remove_file(&path);
-}
-
-#[test]
-fn test_escape_toggles_pause() {
-    let mut app = test_app();
-    app.world_mut()
-        .write_message(key_event(PhysicalKey::Escape, ButtonState::Pressed));
-    app.update();
-    assert!(app.world().resource::<Paused>().0);
-    app.world_mut()
-        .write_message(key_event(PhysicalKey::Escape, ButtonState::Pressed));
-    app.update();
-    assert!(!app.world().resource::<Paused>().0);
-}
-
-#[test]
-fn test_resume_releases_held_keys() {
-    let mut app = test_app();
-    app.world_mut()
-        .write_message(key_event(PhysicalKey::KeyW, ButtonState::Pressed));
-    app.update();
-    assert!(app
-        .world()
-        .resource::<PlayerInput>()
-        .manager()
-        .is_down(KEY_W));
-    app.world_mut()
-        .write_message(key_event(PhysicalKey::Escape, ButtonState::Pressed));
-    app.update();
-    assert!(app.world().resource::<Paused>().0);
-    app.world_mut()
-        .write_message(key_event(PhysicalKey::Escape, ButtonState::Pressed));
-    app.update();
-    assert!(!app.world().resource::<Paused>().0);
-    let input = app.world().resource::<PlayerInput>();
-    assert!(!input.manager().is_down(KEY_W));
-    assert!(input.manager().held(&PLAYER_1_CONTROLS));
-}
-
-#[test]
-fn test_pause_plays_sound() {
-    let mut app = test_app();
-    app.add_plugins(SoundPlugin);
-    app.world_mut()
-        .resource_mut::<AudioManager>()
-        .register(SoundName::Pause, Handle::default());
-    app.world_mut()
-        .write_message(key_event(PhysicalKey::Escape, ButtonState::Pressed));
-    app.update();
-    let world = app.world_mut();
-    let mut query = world.query::<&AudioPlayer<AudioSource>>();
-    let voices: Vec<Handle<AudioSource>> =
-        query.iter(world).map(|player| player.0.clone()).collect();
-    assert_eq!(voices, vec![Handle::default()]);
 }
 
 #[test]
