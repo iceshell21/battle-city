@@ -4,6 +4,7 @@
 //! of a browser URL; the route table, defaults and canonical redirects follow
 //! the original.
 
+pub mod choose;
 pub mod route;
 pub mod title;
 
