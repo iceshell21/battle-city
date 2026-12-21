@@ -53,3 +53,48 @@ fn test_score_text() {
     assert_eq!(score_text(42, true), "      42");
     assert_eq!(score_text(42, false), "42");
 }
+
+fn solid(width: u32, height: u32, color: Color) -> PixelCanvas {
+    let mut canvas = PixelCanvas::new(width, height);
+    canvas.rect(0, 0, width, height, color);
+    canvas
+}
+
+fn icon_atlas() -> SpriteAtlas {
+    let mut canvases = std::collections::BTreeMap::new();
+    for level in ["basic", "fast", "power", "armor"] {
+        canvases.insert(
+            format!("tank/bot/{level}/silver/0"),
+            solid(16, 16, Color::WHITE),
+        );
+    }
+    SpriteAtlas::from_canvases(canvases)
+}
+
+fn pixel_at(canvas: &PixelCanvas, x: u32, y: u32) -> [u8; 4] {
+    let index = ((y * canvas.width() + x) * 4) as usize;
+    let mut pixel = [0; 4];
+    pixel.copy_from_slice(&canvas.pixels()[index..index + 4]);
+    pixel
+}
+
+#[test]
+fn test_renders_statistics() {
+    let view = StatisticsView {
+        stage_name: String::from("3"),
+        hi_score: 20000,
+        scores: vec![1234, 56],
+        counts: vec![[1, 0, -1, 0], [0, 2, 0, -1]],
+        autopilot: vec![false, true],
+        show_total: false,
+    };
+    let canvas = render_statistics(&view, &icon_atlas()).expect("render");
+    assert_eq!(canvas.width(), 256);
+    assert_eq!(canvas.height(), 240);
+    assert_eq!(pixel_at(&canvas, 26, 64), [0xe4, 0x44, 0x37, 0xff]);
+    assert_eq!(pixel_at(&canvas, 178, 64), [0xe4, 0x44, 0x37, 0xff]);
+    assert_eq!(pixel_at(&canvas, 60, 80), [0xfe, 0xac, 0x4e, 0xff]);
+    assert_eq!(pixel_at(&canvas, 128, 99), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&canvas, 104, 189), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&canvas, 50, 196), [255, 255, 255, 255]);
+}
