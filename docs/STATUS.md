@@ -448,12 +448,12 @@ Implementation status by task and milestone.
 | TASK-E-35 | M3 UI shell | Selection navigation and screen state semantics | done |
 | TASK-E-36 | M3 UI shell | Screen layout | done |
 | TASK-E-37 | M3 UI shell | Help and on-screen buttons | done |
-| TASK-E-38 | M3 UI shell | Options row model and layout | todo |
-| TASK-E-39 | M3 UI shell | Options navigation | todo |
-| TASK-E-40 | M3 UI shell | Options confirm actions | todo |
-| TASK-E-41 | M3 UI shell | Key capture (rebinding) | todo |
-| TASK-E-42 | M3 UI shell | Conflict highlighting | todo |
-| TASK-E-43 | M3 UI shell | Options hints | todo |
+| TASK-E-38 | M3 UI shell | Options row model and layout | done |
+| TASK-E-39 | M3 UI shell | Options navigation | done |
+| TASK-E-40 | M3 UI shell | Options confirm actions | done |
+| TASK-E-41 | M3 UI shell | Key capture (rebinding) | done |
+| TASK-E-42 | M3 UI shell | Conflict highlighting | done |
+| TASK-E-43 | M3 UI shell | Options hints | done |
 | TASK-E-44 | M3 UI shell | Cursor placement | todo |
 | TASK-E-45 | M3 UI shell | Key label rendering | todo |
 | TASK-E-46 | M3 UI shell | Options mouse interaction | todo |
