@@ -7,7 +7,7 @@
 
 use bc_core::constants::frame;
 use bc_core::entities::Tank;
-use bc_core::types::{TankColor, TankLevel, TankSide};
+use bc_core::types::{Direction, TankColor, TankLevel, TankSide};
 use bevy::prelude::*;
 
 use super::draw::{ColorScheme, PixelCanvas};
@@ -79,6 +79,61 @@ pub fn draw_tank(
         (TankSide::Bot, TankLevel::Fast) => draw_bot_fast(canvas, &scheme, first),
         (TankSide::Bot, TankLevel::Power) => draw_bot_power(canvas, &scheme, first),
         (TankSide::Bot, TankLevel::Armor) => draw_bot_armor(canvas, &scheme, first),
+    }
+}
+
+/// Destination of one source pixel of the tank icon under its direction
+/// transform.
+///
+/// The sprite is authored facing up and the SVG transform rotates it about
+/// the translated origin, which gives the asymmetric 15/16 offsets.
+pub fn direction_point(direction: Direction, x: i32, y: i32, px: i32, py: i32) -> (i32, i32) {
+    match direction {
+        Direction::Up => (x + px, y + py),
+        Direction::Down => (x + 15 - px, y + 16 - py),
+        Direction::Left => (x + py, y + 15 - px),
+        Direction::Right => (x + 16 - py, y + px),
+    }
+}
+
+/// One static 16x16 tank icon to draw.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TankIcon {
+    /// Which side the tank fights for.
+    pub side: TankSide,
+    /// Strength class.
+    pub level: TankLevel,
+    /// Palette.
+    pub color: TankColor,
+    /// Facing.
+    pub direction: Direction,
+    /// Tread frame, 0 or 1.
+    pub shape: u32,
+}
+
+impl TankIcon {
+    /// Draws the icon at a position.
+    ///
+    /// The frame is painted facing up first and then placed pixel by pixel
+    /// with the direction transform.
+    pub fn draw(&self, canvas: &mut PixelCanvas, x: i32, y: i32) {
+        let mut sprite = PixelCanvas::new(16, 16);
+        draw_tank(&mut sprite, self.side, self.level, self.color, self.shape);
+        for py in 0..16 {
+            for px in 0..16 {
+                let pixel = sprite.pixel_at(px, py);
+                if pixel[3] == 0 {
+                    continue;
+                }
+                let (dx, dy) = direction_point(self.direction, x, y, px as i32, py as i32);
+                canvas.pixel(
+                    dx,
+                    dy,
+                    Color::srgba_u8(pixel[0], pixel[1], pixel[2], pixel[3]),
+                );
+            }
+        }
+        bevy::log::debug!(direction = ?self.direction, shape = self.shape, "tank icon drawn");
     }
 }
 

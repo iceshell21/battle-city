@@ -181,6 +181,52 @@ impl PixelCanvas {
         }
     }
 
+    /// Copies another canvas over this one at an offset with a uniform
+    /// opacity multiplier, source-over.
+    pub fn blit_with_opacity(&mut self, source: &PixelCanvas, ox: i32, oy: i32, opacity: f32) {
+        let opacity = opacity.clamp(0.0, 1.0);
+        for y in 0..source.height {
+            for x in 0..source.width {
+                let mut pixel = source.pixel_at(x, y);
+                if pixel[3] == 0 {
+                    continue;
+                }
+                pixel[3] = (f32::from(pixel[3]) * opacity).round() as u8;
+                if pixel[3] == 0 {
+                    continue;
+                }
+                self.blend(ox + x as i32, oy + y as i32, pixel);
+            }
+        }
+    }
+
+    /// Copies another canvas nearest-resampled by an arbitrary positive
+    /// scale, source-over.
+    pub fn blit_resampled(&mut self, source: &PixelCanvas, ox: i32, oy: i32, scale: f64) {
+        if scale <= 0.0 {
+            return;
+        }
+        let width = (f64::from(source.width) * scale).round().max(1.0) as u32;
+        let height = (f64::from(source.height) * scale).round().max(1.0) as u32;
+        for y in 0..height {
+            let sy = (f64::from(y) / scale).floor() as u32;
+            if sy >= source.height {
+                continue;
+            }
+            for x in 0..width {
+                let sx = (f64::from(x) / scale).floor() as u32;
+                if sx >= source.width {
+                    continue;
+                }
+                let pixel = source.pixel_at(sx, sy);
+                if pixel[3] == 0 {
+                    continue;
+                }
+                self.blend(ox + x as i32, oy + y as i32, pixel);
+            }
+        }
+    }
+
     /// Copies another canvas over this one at an offset, source-over.
     pub fn blit(&mut self, source: &PixelCanvas, ox: i32, oy: i32) {
         for y in 0..source.height {

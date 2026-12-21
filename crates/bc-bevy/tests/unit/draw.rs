@@ -70,6 +70,38 @@ fn test_bitmap_skips_missing_chars_case_sensitively() {
 }
 
 #[test]
+fn test_blit_with_opacity_scales_alpha() {
+    let mut source = PixelCanvas::new(1, 1);
+    source.rect(0, 0, 1, 1, Color::WHITE);
+    let mut canvas = PixelCanvas::new(1, 1);
+    canvas.blit_with_opacity(&source, 0, 0, 0.5);
+    assert_eq!(pixel_at(&canvas, 0, 0), [255, 255, 255, 128]);
+    let mut transparent = PixelCanvas::new(1, 1);
+    transparent.blit_with_opacity(&source, 0, 0, 0.0);
+    assert_eq!(pixel_at(&transparent, 0, 0), [0, 0, 0, 0]);
+}
+
+#[test]
+fn test_blit_resampled_nearest() {
+    let mut source = PixelCanvas::new(2, 2);
+    source.rect(0, 0, 1, 1, Color::WHITE);
+    let mut doubled = PixelCanvas::new(4, 4);
+    doubled.blit_resampled(&source, 0, 0, 2.0);
+    assert_eq!(pixel_at(&doubled, 0, 0), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&doubled, 1, 1), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&doubled, 2, 0), [0, 0, 0, 0]);
+
+    let mut halved = PixelCanvas::new(2, 2);
+    halved.blit_resampled(&doubled, 0, 0, 0.5);
+    assert_eq!(pixel_at(&halved, 0, 0), [255, 255, 255, 255]);
+    assert_eq!(pixel_at(&halved, 1, 0), [0, 0, 0, 0]);
+
+    let mut ignored = PixelCanvas::new(2, 2);
+    ignored.blit_resampled(&source, 0, 0, 0.0);
+    assert_eq!(pixel_at(&ignored, 0, 0), [0, 0, 0, 0]);
+}
+
+#[test]
 fn test_path_parses_numbers_and_commands() {
     let commands = path_commands("M1.5 -2 L3,4h5");
     assert_eq!(commands.len(), 3);

@@ -5,9 +5,13 @@
 //! and key events are fed in by the owning screen; nothing here is a retained
 //! DOM node.
 
+use std::collections::BTreeMap;
+
 use bevy::prelude::*;
 
+use super::atlas::{MissingTexture, SpriteAtlas};
 use super::draw::PixelCanvas;
+use super::terrain::brick_shape;
 use super::text::{
     draw_text, draw_text_half, draw_wrapped_text, supports_char, text_width, DEFAULT_LINE_SPACING,
     GLYPH_SIZE,
@@ -790,6 +794,144 @@ impl PopupState {
             popup.draw(canvas);
         }
     }
+}
+
+/// Cache of painted canvases keyed by a stable id.
+///
+/// A canvas is painted once per id; later lookups reuse it even when the paint
+/// function would produce something else, exactly like the original sprite
+/// cache.
+#[derive(Debug, Default, Resource)]
+pub struct CanvasCache {
+    entries: BTreeMap<String, PixelCanvas>,
+}
+
+impl CanvasCache {
+    /// Whether an id is cached.
+    pub fn contains(&self, id: &str) -> bool {
+        self.entries.contains_key(id)
+    }
+
+    /// Cached canvas of an id.
+    pub fn get(&self, id: &str) -> Option<&PixelCanvas> {
+        self.entries.get(id)
+    }
+
+    /// Stores a canvas under an id, replacing an existing one.
+    pub fn insert(&mut self, id: &str, canvas: PixelCanvas) -> &PixelCanvas {
+        self.entries.insert(String::from(id), canvas);
+        self.entries.get(id).expect("just inserted")
+    }
+
+    /// Returns the canvas of an id, painting it on first use.
+    pub fn get_or_paint(&mut self, id: &str, paint: impl FnOnce() -> PixelCanvas) -> &PixelCanvas {
+        self.entries.entry(String::from(id)).or_insert_with(paint)
+    }
+
+    /// Number of cached entries.
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// Whether the cache is empty.
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    /// Drops every entry.
+    pub fn clear(&mut self) {
+        self.entries.clear();
+    }
+}
+
+/// Blue of the editor grid.
+pub const GRID_BLUE: Color = Color::srgb_u8(0x46, 0x82, 0xb4);
+/// Faded grid lines outside the hovered block.
+pub const GRID_BLUE_FADED: Color = Color::srgba_u8(0x46, 0x82, 0xb4, 77);
+
+/// Draws one dashed vertical line over the whole screen height.
+fn dashed_vline(canvas: &mut PixelCanvas, x: i32, color: Color) {
+    let mut y = 0;
+    while y < SCREEN.1 {
+        canvas.rect(x, y, 1, 2, color);
+        y += 4;
+    }
+}
+
+/// Draws one dashed horizontal line over the whole screen width.
+fn dashed_hline(canvas: &mut PixelCanvas, y: i32, color: Color) {
+    let mut x = 0;
+    while x < SCREEN.0 {
+        canvas.rect(x, y, 2, 1, color);
+        x += 4;
+    }
+}
+
+/// Draws the editor grid: dashed lines at every block boundary (16..208) over
+/// the whole screen, with the lines bounding the hovered block at full
+/// opacity and the rest faded.
+///
+/// `hovered` is a block index in row-major order; `None` fades every line.
+pub fn draw_editor_grid(canvas: &mut PixelCanvas, hovered: Option<usize>) {
+    let cell = hovered.map(|index| (index % 13, index / 13));
+    for i in 1..=13 {
+        let vertical = if cell.is_some_and(|(col, _)| i == col || i == col + 1) {
+            GRID_BLUE
+        } else {
+            GRID_BLUE_FADED
+        };
+        dashed_vline(canvas, 16 * i as i32, vertical);
+        let horizontal = if cell.is_some_and(|(_, row)| i == row || i == row + 1) {
+            GRID_BLUE
+        } else {
+            GRID_BLUE_FADED
+        };
+        dashed_hline(canvas, 16 * i as i32, horizontal);
+    }
+}
+
+/// Names of the terrain palette icons.
+pub const TERRAIN_ICONS: [&str; 6] = ["brick", "steel", "river", "snow", "forest", "eagle"];
+
+/// Paints one terrain palette icon, reusing the battlefield sprite painters.
+pub fn terrain_icon(name: &str, atlas: &SpriteAtlas) -> Result<PixelCanvas, MissingTexture> {
+    match name {
+        "brick" => {
+            let mut canvas = PixelCanvas::new(8, 8);
+            for (dx, dy) in [(0, 0), (4, 0), (0, 4), (4, 4)] {
+                let shape = brick_shape((dy / 4) as usize, (dx / 4) as usize);
+                canvas.blit(atlas.canvas(&format!("brick/{shape}"))?, dx, dy);
+            }
+            Ok(canvas)
+        }
+        "steel" => Ok(atlas.canvas("steel")?.clone()),
+        "river" => Ok(atlas.canvas("river/0")?.clone()),
+        "snow" => Ok(atlas.canvas("snow")?.clone()),
+        "forest" => Ok(atlas.canvas("forest")?.clone()),
+        "eagle" => Ok(atlas.canvas("eagle/initial")?.clone()),
+        other => Err(MissingTexture(String::from(other))),
+    }
+}
+
+/// Draws a cached terrain icon at a position with an opacity.
+pub fn draw_terrain_icon(
+    canvas: &mut PixelCanvas,
+    cache: &mut CanvasCache,
+    atlas: &SpriteAtlas,
+    name: &str,
+    x: i32,
+    y: i32,
+    opacity: f32,
+) -> Result<(), MissingTexture> {
+    let id = format!("terrain/{name}");
+    if !cache.contains(&id) {
+        let icon = terrain_icon(name, atlas)?;
+        cache.insert(&id, icon);
+    }
+    if let Some(icon) = cache.get(&id) {
+        canvas.blit_with_opacity(icon, x, y, opacity);
+    }
+    Ok(())
 }
 
 /// Pointer resource in logical screen coordinates.

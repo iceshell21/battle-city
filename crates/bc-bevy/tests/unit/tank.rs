@@ -247,3 +247,44 @@ fn test_negative_elapsed_uses_first_entry() {
     tank.born_at = 500.0;
     assert_eq!(tank_color(&tank, 400.0), TankColor::Red);
 }
+
+#[test]
+fn test_icon_direction_transform() {
+    assert_eq!(direction_point(Direction::Up, 10, 20, 0, 0), (10, 20));
+    assert_eq!(direction_point(Direction::Up, 10, 20, 15, 15), (25, 35));
+    assert_eq!(direction_point(Direction::Down, 10, 20, 0, 0), (25, 36));
+    assert_eq!(direction_point(Direction::Down, 10, 20, 15, 15), (10, 21));
+    assert_eq!(direction_point(Direction::Left, 10, 20, 0, 0), (10, 35));
+    assert_eq!(direction_point(Direction::Left, 10, 20, 15, 15), (25, 20));
+    assert_eq!(direction_point(Direction::Right, 10, 20, 0, 0), (26, 20));
+    assert_eq!(direction_point(Direction::Right, 10, 20, 15, 15), (11, 35));
+}
+
+#[test]
+fn test_tank_icon_rotates_the_same_pixels() {
+    let count = |canvas: &PixelCanvas| {
+        canvas
+            .pixels()
+            .chunks(4)
+            .filter(|pixel| pixel[3] != 0)
+            .count()
+    };
+    let icon = TankIcon {
+        side: TankSide::Player,
+        level: TankLevel::Basic,
+        color: TankColor::Yellow,
+        direction: Direction::Up,
+        shape: 0,
+    };
+    let mut up = PixelCanvas::new(40, 40);
+    icon.draw(&mut up, 8, 8);
+    let mut down = PixelCanvas::new(40, 40);
+    TankIcon {
+        direction: Direction::Down,
+        ..icon
+    }
+    .draw(&mut down, 8, 8);
+    assert!(count(&up) > 0);
+    assert_eq!(count(&up), count(&down));
+    assert_ne!(up, down);
+}

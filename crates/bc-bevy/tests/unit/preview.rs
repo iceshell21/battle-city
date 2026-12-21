@@ -84,6 +84,41 @@ fn test_layers_split_ground_and_forest() {
 }
 
 #[test]
+fn test_stage_thumbnail_missing_stage_is_black() {
+    let atlas = SpriteAtlas::default();
+    let mut cache = CanvasCache::default();
+    let mut canvas = PixelCanvas::new(224, 224);
+    StageThumbnail {
+        id: "none",
+        stage: None,
+        atlas: &atlas,
+    }
+    .draw(&mut canvas, &mut cache, 4, 8, 1.0);
+    assert_eq!(pixel_at(&canvas, 4, 8), [0, 0, 0, 255]);
+    assert_eq!(pixel_at(&canvas, 3, 8), [0, 0, 0, 0]);
+    assert_eq!(pixel_at(&canvas, 4 + 207, 8 + 207), [0, 0, 0, 255]);
+    assert!(cache.is_empty(), "a missing stage is not cached");
+}
+
+#[test]
+fn test_stage_thumbnail_scales_and_caches() {
+    let atlas = SpriteAtlas::default();
+    let mut cache = CanvasCache::default();
+    let terrain = TerrainMap::new();
+    let mut canvas = PixelCanvas::new(128, 128);
+    StageThumbnail {
+        id: "stage/1",
+        stage: Some(&terrain),
+        atlas: &atlas,
+    }
+    .draw(&mut canvas, &mut cache, 0, 0, 0.5);
+    assert!(cache.contains("stage/1"));
+    assert_eq!(pixel_at(&canvas, 0, 0), [0, 0, 0, 255]);
+    assert_eq!(pixel_at(&canvas, 103, 103), [0, 0, 0, 255]);
+    assert_eq!(pixel_at(&canvas, 104, 0), [0, 0, 0, 0]);
+}
+
+#[test]
 fn test_compose_starts_from_black_background() {
     let terrain = terrain_with(&[]);
     let preview = render_stage_preview(&terrain, &atlas()).expect("preview");
