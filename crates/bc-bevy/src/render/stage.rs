@@ -180,7 +180,7 @@ pub(crate) fn mount_stage(
                 parent
                     .spawn((
                         Sprite::from_image(terrain),
-                        Transform::from_xyz(104.0, 104.0, 0.0),
+                        Transform::from_xyz(104.0, -104.0, 0.0),
                     ))
                     .id(),
             );
@@ -189,7 +189,7 @@ pub(crate) fn mount_stage(
                     parent
                         .spawn((
                             Sprite::from_image(handle),
-                            Transform::from_xyz(eagle.x as f32 + 8.0, eagle.y as f32 + 8.0, 1.0),
+                            Transform::from_xyz(eagle.x as f32 + 8.0, -(eagle.y as f32 + 8.0), 1.0),
                         ))
                         .id(),
                 );
@@ -200,7 +200,7 @@ pub(crate) fn mount_stage(
         commands.entity(entity).with_children(|parent| {
             parent.spawn((
                 Sprite::from_image(forest),
-                Transform::from_xyz(104.0, 104.0, 0.0),
+                Transform::from_xyz(104.0, -104.0, 0.0),
             ));
         });
     }
@@ -211,7 +211,7 @@ pub(crate) fn mount_stage(
                 parent
                     .spawn((
                         Sprite::from_image(river_first.clone()),
-                        Transform::from_xyz(104.0, 104.0, 0.0),
+                        Transform::from_xyz(104.0, -104.0, 0.0),
                     ))
                     .id(),
             );
@@ -379,8 +379,11 @@ fn power_up_key(name: PowerUpName) -> &'static str {
 /// The root scales by 2 with nearest sampling, so a whole logical coordinate
 /// lands on whole device pixels and stays crisp; this is the native
 /// equivalent of the original's `roundPixels`.
+///
+/// The battlefield container sits at the field's top-left in a Y-up world, so
+/// the Y-down canvas coordinate is negated.
 fn pixel_xyz(x: f64, y: f64, z: f32) -> Transform {
-    Transform::from_xyz(x.round() as f32, y.round() as f32, z)
+    Transform::from_xyz(x.round() as f32, -y.round() as f32, z)
 }
 
 /// Spawns a default sprite as a child of a layer.

@@ -122,7 +122,7 @@ fn test_places_eagle_initial() {
         .eagle_sprite
         .expect("eagle sprite");
     let transform = app.world().get::<Transform>(entity).expect("transform");
-    assert_eq!(transform.translation, Vec3::new(104.0, 200.0, 1.0));
+    assert_eq!(transform.translation, Vec3::new(104.0, -200.0, 1.0));
     let initial = app
         .world()
         .resource::<SharedAtlas>()
@@ -279,7 +279,7 @@ fn test_syncs_bullet_pool_by_id() {
     assert_eq!(layer_counts(&mut app).get(&Layer::Bullet), Some(&1));
     let remaining = first_child(&mut app, Layer::Bullet).expect("remaining bullet");
     let transform = app.world().get::<Transform>(remaining).expect("transform");
-    assert_eq!(transform.translation, Vec3::new(64.0, 80.0, 0.0));
+    assert_eq!(transform.translation, Vec3::new(64.0, -80.0, 0.0));
     assert_eq!(
         app.world().get::<Anchor>(remaining),
         Some(&Anchor::TOP_LEFT)
@@ -302,7 +302,7 @@ fn test_snaps_sprite_positions_to_pixels() {
     app.update();
     let entity = first_child(&mut app, Layer::Bullet).expect("bullet");
     let transform = app.world().get::<Transform>(entity).expect("transform");
-    assert_eq!(transform.translation, Vec3::new(64.0, 81.0, 0.0));
+    assert_eq!(transform.translation, Vec3::new(64.0, -81.0, 0.0));
 }
 
 #[test]
@@ -394,7 +394,7 @@ fn test_syncs_tank_sprite_and_tread() {
     app.update();
     let entity = first_child(&mut app, Layer::Tank).expect("tank");
     let transform = app.world().get::<Transform>(entity).expect("transform");
-    assert_eq!(transform.translation, Vec3::new(40.0, 56.0, 0.0));
+    assert_eq!(transform.translation, Vec3::new(40.0, -56.0, 0.0));
     let (_, _, rotation) = transform.rotation.to_euler(EulerRot::XYZ);
     assert!((rotation - std::f32::consts::FRAC_PI_2).abs() < 1e-6);
     let sprite = |app: &App| {
@@ -543,7 +543,7 @@ fn test_syncs_explosion_sprite() {
     app.update();
     let entity = first_child(&mut app, Layer::Explosion).expect("explosion");
     let transform = app.world().get::<Transform>(entity).expect("transform");
-    assert_eq!(transform.translation, Vec3::new(64.0, 96.0, 0.0));
+    assert_eq!(transform.translation, Vec3::new(64.0, -96.0, 0.0));
     let anchor = app
         .world()
         .get::<Anchor>(entity)
