@@ -1,5 +1,6 @@
 use super::*;
 use bevy::transform::TransformPlugin;
+use bevy::window::{PrimaryWindow, WindowResolution};
 
 fn test_app() -> App {
     let mut app = App::new();
@@ -52,6 +53,47 @@ fn test_battlefield_sits_at_field_origin() {
         transform.translation,
         Vec3::new(FIELD_ORIGIN.x, SCREEN_HEIGHT - FIELD_ORIGIN.y, 0.0)
     );
+}
+
+#[test]
+fn test_root_transform_fits_window() {
+    let exact = root_transform(512.0, 480.0);
+    assert_eq!(exact.translation, Vec3::new(-256.0, -240.0, 0.0));
+    assert_eq!(exact.scale, Vec3::splat(2.0));
+
+    let wide = root_transform(1024.0, 480.0);
+    assert_eq!(wide.scale, Vec3::splat(2.0));
+    assert_eq!(wide.translation, Vec3::new(-256.0, -240.0, 0.0));
+
+    let large = root_transform(1920.0, 1080.0);
+    assert_eq!(large.scale, Vec3::splat(4.5));
+    assert_eq!(large.translation, Vec3::new(-576.0, -540.0, 0.0));
+
+    let small = root_transform(256.0, 240.0);
+    assert_eq!(small.scale, Vec3::splat(1.0));
+    assert_eq!(small.translation, Vec3::new(-128.0, -120.0, 0.0));
+
+    let degenerate = root_transform(0.0, 0.0);
+    assert_eq!(degenerate.scale, Vec3::splat(ZOOM_LEVEL));
+}
+
+#[test]
+fn test_fits_root_to_window() {
+    let mut app = test_app();
+    app.world_mut().spawn((
+        Window {
+            resolution: WindowResolution::new(1024, 768),
+            ..default()
+        },
+        PrimaryWindow,
+    ));
+    app.update();
+    let world = app.world_mut();
+    let mut query = world.query::<(&RenderRoot, &Transform)>();
+    let (_, transform) = query.iter(world).next().expect("render root");
+    let expected = root_transform(1024.0, 768.0);
+    assert_eq!(transform.translation, expected.translation);
+    assert_eq!(transform.scale, expected.scale);
 }
 
 #[test]
