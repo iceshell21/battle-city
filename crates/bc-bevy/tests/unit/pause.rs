@@ -66,6 +66,14 @@ fn test_menu_key_resolution() {
 }
 
 #[test]
+fn test_menu_key_fire_precedence() {
+    let mut control = PLAYER_1_CONTROLS;
+    control.up = control.fire;
+    let key = crate::input::physical_key(control.fire).expect("bound key");
+    assert_eq!(menu_key(key, &[control]), Some(MenuKey::Confirm));
+}
+
+#[test]
 fn test_direction_label() {
     assert_eq!(direction_label(&PLAYER_1_CONTROLS), "wasd");
     assert_eq!(direction_label(&PLAYER_2_CONTROLS), "↑←↓→");

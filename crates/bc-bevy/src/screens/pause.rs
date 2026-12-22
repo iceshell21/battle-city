@@ -138,11 +138,11 @@ pub fn menu_key(key: PhysicalKey, controls: &[PlayerControls]) -> Option<MenuKey
     }
     for control in controls {
         for (code, menu) in [
+            (control.fire, MenuKey::Confirm),
             (control.up, MenuKey::Up),
             (control.down, MenuKey::Down),
             (control.left, MenuKey::Left),
             (control.right, MenuKey::Right),
-            (control.fire, MenuKey::Confirm),
         ] {
             if physical_key(code) == Some(key) {
                 return Some(menu);

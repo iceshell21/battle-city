@@ -12,6 +12,7 @@ pub mod gameover;
 pub mod options;
 pub mod pause;
 pub mod route;
+pub mod stage_list;
 pub mod statistics;
 pub mod title;
 
