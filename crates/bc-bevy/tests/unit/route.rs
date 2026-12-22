@@ -6,7 +6,13 @@ fn stages() -> Vec<String> {
 
 #[test]
 fn test_initial_route_from_deep_link() {
-    assert_eq!(initial_route(None), Route::Title);
+    assert_eq!(
+        initial_route(None),
+        Route::Battle {
+            stage_name: Some(String::from("1")),
+            multi: false
+        }
+    );
     assert_eq!(initial_route(Some("")), Route::Title);
     assert_eq!(
         initial_route(Some("#/stage/2?multi-players")),

@@ -93,6 +93,7 @@ pub struct StatisticsOverlay {
 struct StatisticsRender {
     last: Option<Option<StatisticsScreenView>>,
     image: Option<Handle<Image>>,
+    pending_removal: Option<Handle<Image>>,
 }
 
 /// Pause overlay currently shown above the HUD.
@@ -109,6 +110,7 @@ pub struct PauseOverlay {
 struct PauseRender {
     last: Option<(Option<PauseMenuView>, Option<String>)>,
     image: Option<Handle<Image>>,
+    pending_removal: Option<Handle<Image>>,
 }
 
 /// Sequences of the battle screen.
@@ -615,6 +617,9 @@ fn sync_statistics_overlay(
     let Ok(entity) = layer.single() else {
         return;
     };
+    if let Some(old) = render.pending_removal.take() {
+        images.remove(&old);
+    }
     if render.last.as_ref() == Some(&overlay.view) {
         return;
     }
@@ -623,9 +628,7 @@ fn sync_statistics_overlay(
         Some(view) => match render_statistics(view, &atlas.0) {
             Ok(canvas) => {
                 let handle = images.add(crate::render::atlas::image_from_canvas(&canvas));
-                if let Some(old) = render.image.replace(handle.clone()) {
-                    images.remove(&old);
-                }
+                render.pending_removal = render.image.replace(handle.clone());
                 commands
                     .entity(entity)
                     .insert((Sprite::from_image(handle), Visibility::Visible));
@@ -637,9 +640,7 @@ fn sync_statistics_overlay(
             }
         },
         None => {
-            if let Some(old) = render.image.take() {
-                images.remove(&old);
-            }
+            render.pending_removal = render.image.take();
             commands.entity(entity).insert(Visibility::Hidden);
             bevy::log::debug!("statistics overlay unmounted");
         }
@@ -657,6 +658,9 @@ fn sync_pause_overlay(
     let Ok(entity) = layer.single() else {
         return;
     };
+    if let Some(old) = render.pending_removal.take() {
+        images.remove(&old);
+    }
     let key = (overlay.menu.clone(), overlay.notice.clone());
     if render.last.as_ref() == Some(&key) {
         return;
@@ -664,9 +668,7 @@ fn sync_pause_overlay(
     render.last = Some(key);
     let canvas = match (&overlay.menu, &overlay.notice) {
         (None, None) => {
-            if let Some(old) = render.image.take() {
-                images.remove(&old);
-            }
+            render.pending_removal = render.image.take();
             commands.entity(entity).insert(Visibility::Hidden);
             return;
         }
@@ -674,9 +676,7 @@ fn sync_pause_overlay(
         (None, Some(notice)) => render_pause_notice(notice),
     };
     let handle = images.add(crate::render::atlas::image_from_canvas(&canvas));
-    if let Some(old) = render.image.replace(handle.clone()) {
-        images.remove(&old);
-    }
+    render.pending_removal = render.image.replace(handle.clone());
     commands
         .entity(entity)
         .insert((Sprite::from_image(handle), Visibility::Visible));

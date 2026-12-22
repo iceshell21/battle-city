@@ -42,6 +42,36 @@ fn test_mounts_hud_overlay_and_rebakes_on_change() {
     assert_ne!(second, first);
 }
 
+#[test]
+fn test_old_hud_texture_is_released_one_frame_later() {
+    let mut app = test_app();
+    app.update();
+    app.world_mut().resource_mut::<HudView>().remaining_bots = 1;
+    app.update();
+    let pending = app
+        .world()
+        .resource::<HudRender>()
+        .pending_removal
+        .clone()
+        .expect("the previous texture is kept");
+    assert!(
+        app.world()
+            .resource::<Assets<Image>>()
+            .get(&pending)
+            .is_some(),
+        "the sprite still references the previous texture"
+    );
+    app.world_mut().resource_mut::<HudView>().remaining_bots = 2;
+    app.update();
+    assert!(
+        app.world()
+            .resource::<Assets<Image>>()
+            .get(&pending)
+            .is_none(),
+        "the previous texture is released after the sprite switch"
+    );
+}
+
 fn pixel_at(canvas: &PixelCanvas, x: u32, y: u32) -> [u8; 4] {
     let index = ((y * canvas.width() + x) * 4) as usize;
     let mut pixel = [0; 4];

@@ -396,7 +396,7 @@ fn test_syncs_tank_sprite_and_tread() {
     let transform = app.world().get::<Transform>(entity).expect("transform");
     assert_eq!(transform.translation, Vec3::new(40.0, -56.0, 0.0));
     let (_, _, rotation) = transform.rotation.to_euler(EulerRot::XYZ);
-    assert!((rotation - std::f32::consts::FRAC_PI_2).abs() < 1e-6);
+    assert!((rotation + std::f32::consts::FRAC_PI_2).abs() < 1e-6);
     let sprite = |app: &App| {
         app.world()
             .get::<Sprite>(entity)

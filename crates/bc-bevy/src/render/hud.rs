@@ -127,6 +127,9 @@ pub struct HudRender {
     last: Option<(HudView, BlinkState)>,
     clocks: BlinkClocks,
     image: Option<Handle<Image>>,
+    /// Texture to release once the sprite switch of the previous frame has
+    /// been applied; removing it earlier makes the HUD disappear for a frame.
+    pending_removal: Option<Handle<Image>>,
 }
 
 /// Snapshot of the battle HUD state.
@@ -388,6 +391,9 @@ pub(crate) fn sync_hud(
     let Ok(entity) = layer.single() else {
         return;
     };
+    if let Some(old) = render.pending_removal.take() {
+        images.remove(&old);
+    }
     let now = time.elapsed_secs_f64() * 1000.0;
     let blink = render.clocks.state(&view, now);
     let key = (view.clone(), blink);
@@ -396,9 +402,7 @@ pub(crate) fn sync_hud(
     }
     let canvas = render_hud(&view, blink);
     let handle = images.add(image_from_canvas(&canvas));
-    if let Some(old) = render.image.replace(handle.clone()) {
-        images.remove(&old);
-    }
+    render.pending_removal = render.image.replace(handle.clone());
     commands.entity(entity).insert(Sprite::from_image(handle));
     render.last = Some(key);
 }

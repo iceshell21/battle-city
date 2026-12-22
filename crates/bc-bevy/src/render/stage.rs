@@ -406,12 +406,15 @@ fn tread_shape(moving: bool, time: f64, last: u32) -> u32 {
 }
 
 /// Sprite rotation of a tank direction: the art faces up.
+///
+/// The world is Y-up, so a positive Z rotation turns counterclockwise on
+/// screen: facing right is a clockwise quarter turn, facing left the opposite.
 fn direction_rotation(direction: Direction) -> f32 {
     match direction {
         Direction::Up => 0.0,
-        Direction::Right => std::f32::consts::FRAC_PI_2,
+        Direction::Right => -std::f32::consts::FRAC_PI_2,
         Direction::Down => std::f32::consts::PI,
-        Direction::Left => -std::f32::consts::FRAC_PI_2,
+        Direction::Left => std::f32::consts::FRAC_PI_2,
     }
 }
 
