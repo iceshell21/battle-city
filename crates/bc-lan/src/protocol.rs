@@ -42,6 +42,35 @@ pub struct RoomInfo {
     pub playing: bool,
 }
 
+/// Lobby status label of a room.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RoomStatus {
+    /// A battle is running.
+    Playing,
+    /// One player is waiting.
+    Waiting,
+    /// Both seats are taken but no battle runs.
+    Full,
+}
+
+impl RoomInfo {
+    /// Whether the room can be joined: a free seat and no running battle.
+    pub fn joinable(&self) -> bool {
+        self.players < 2 && !self.playing
+    }
+
+    /// Status label shown in the lobby.
+    pub fn status(&self) -> RoomStatus {
+        if self.playing {
+            RoomStatus::Playing
+        } else if self.players < 2 {
+            RoomStatus::Waiting
+        } else {
+            RoomStatus::Full
+        }
+    }
+}
+
 /// Result of a whole LAN game.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LanResult {

@@ -11,6 +11,20 @@ fn room_info() -> RoomInfo {
 }
 
 #[test]
+fn test_room_status() {
+    let mut room = room_info();
+    room.players = 1;
+    room.playing = false;
+    assert!(room.joinable());
+    assert_eq!(room.status(), RoomStatus::Waiting);
+    room.players = 2;
+    assert!(!room.joinable());
+    assert_eq!(room.status(), RoomStatus::Full);
+    room.playing = true;
+    assert_eq!(room.status(), RoomStatus::Playing);
+}
+
+#[test]
 fn test_server_message_round_trip() {
     let messages = vec![
         ServerMessage::Hello {
