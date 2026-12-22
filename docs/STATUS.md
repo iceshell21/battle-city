@@ -627,22 +627,22 @@ Implementation status by task and milestone.
 | TASK-F-121 | M3 UI shell | Menu key subscription | done |
 | TASK-F-122 | M3 UI shell | Key code display names | done |
 | TASK-F-123 | M3 UI shell | Direction label | done |
-| TASK-H-01 | M4 LAN multiplayer | Fixed endpoint addresses and transport address derivation | todo |
-| TASK-H-02 | M4 LAN multiplayer | Wire format and transport limits | todo |
-| TASK-H-03 | M4 LAN multiplayer | Connection handshake | todo |
-| TASK-H-04 | M4 LAN multiplayer | Control-versus-relay classification | todo |
-| TASK-H-05 | M4 LAN multiplayer | Relay delivery guarantees and backpressure | todo |
-| TASK-H-06 | M4 LAN multiplayer | Room registry, capacity and ID allocation | todo |
-| TASK-H-07 | M4 LAN multiplayer | Room creation and normalization | todo |
-| TASK-H-08 | M4 LAN multiplayer | Join validation and error responses | todo |
-| TASK-H-09 | M4 LAN multiplayer | Room change notifications | todo |
-| TASK-H-10 | M4 LAN multiplayer | Host leave or disconnect dissolves the room | todo |
-| TASK-H-11 | M4 LAN multiplayer | Guest leave or disconnect keeps the room | todo |
-| TASK-H-12 | M4 LAN multiplayer | Host-only stage and playing controls | todo |
+| TASK-H-01 | M4 LAN multiplayer | Fixed endpoint addresses and transport address derivation | done |
+| TASK-H-02 | M4 LAN multiplayer | Wire format and transport limits | done |
+| TASK-H-03 | M4 LAN multiplayer | Connection handshake | done |
+| TASK-H-04 | M4 LAN multiplayer | Control-versus-relay classification | done |
+| TASK-H-05 | M4 LAN multiplayer | Relay delivery guarantees and backpressure | done |
+| TASK-H-06 | M4 LAN multiplayer | Room registry, capacity and ID allocation | done |
+| TASK-H-07 | M4 LAN multiplayer | Room creation and normalization | done |
+| TASK-H-08 | M4 LAN multiplayer | Join validation and error responses | done |
+| TASK-H-09 | M4 LAN multiplayer | Room change notifications | done |
+| TASK-H-10 | M4 LAN multiplayer | Host leave or disconnect dissolves the room | done |
+| TASK-H-11 | M4 LAN multiplayer | Guest leave or disconnect keeps the room | done |
+| TASK-H-12 | M4 LAN multiplayer | Host-only stage and playing controls | done |
 | TASK-H-13 | M4 LAN multiplayer | Room list model | todo |
-| TASK-H-14 | M4 LAN multiplayer | LAN address discovery and share addresses | todo |
-| TASK-H-15 | M4 LAN multiplayer | LAN info probe and client probe | todo |
-| TASK-H-16 | M4 LAN multiplayer | Relay integration surface and shutdown | todo |
+| TASK-H-14 | M4 LAN multiplayer | LAN address discovery and share addresses | done |
+| TASK-H-15 | M4 LAN multiplayer | LAN info probe and client probe | done |
+| TASK-H-16 | M4 LAN multiplayer | Relay integration surface and shutdown | done |
 | TASK-H-17 | M4 LAN multiplayer | Client state model | todo |
 | TASK-H-18 | M4 LAN multiplayer | Connect/disconnect lifecycle | todo |
 | TASK-H-19 | M4 LAN multiplayer | Outbound send guard | todo |
