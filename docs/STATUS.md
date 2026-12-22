@@ -597,30 +597,30 @@ Implementation status by task and milestone.
 | TASK-F-97 | M3 UI shell | Info tab | done |
 | TASK-F-98 | M3 UI shell | Fire tab (bullet demo) | todo |
 | TASK-F-99 | M3 UI shell | Tab content remounts on switch | done |
-| TASK-F-100 | M3 UI shell | Stage source and pagination | todo |
-| TASK-F-101 | M3 UI shell | Card grid geometry | todo |
-| TASK-F-102 | M3 UI shell | Card content | todo |
-| TASK-F-103 | M3 UI shell | Card action row | todo |
-| TASK-F-104 | M3 UI shell | Pencil edit icon | todo |
-| TASK-F-105 | M3 UI shell | Bottom menu | todo |
-| TASK-F-106 | M3 UI shell | Pager | todo |
-| TASK-F-107 | M3 UI shell | Tabs and empty-list message | todo |
-| TASK-F-108 | M3 UI shell | Focus model and reconciliation | todo |
-| TASK-F-109 | M3 UI shell | Tabs key handling | todo |
-| TASK-F-110 | M3 UI shell | Card grid key handling | todo |
-| TASK-F-111 | M3 UI shell | Action row key handling | todo |
-| TASK-F-112 | M3 UI shell | Menu key handling | todo |
-| TASK-F-113 | M3 UI shell | Play actions | todo |
-| TASK-F-114 | M3 UI shell | Edit action | todo |
-| TASK-F-115 | M3 UI shell | Delete action (custom only) | todo |
-| TASK-F-116 | M3 UI shell | Download action | todo |
-| TASK-F-117 | M3 UI shell | Upload action and import validation | todo |
-| TASK-F-118 | M3 UI shell | Help integration | todo |
-| TASK-F-119 | M3 UI shell | Menu key vocabulary | todo |
-| TASK-F-120 | M3 UI shell | Key code resolution | todo |
-| TASK-F-121 | M3 UI shell | Menu key subscription | todo |
-| TASK-F-122 | M3 UI shell | Key code display names | todo |
-| TASK-F-123 | M3 UI shell | Direction label | todo |
+| TASK-F-100 | M3 UI shell | Stage source and pagination | done |
+| TASK-F-101 | M3 UI shell | Card grid geometry | done |
+| TASK-F-102 | M3 UI shell | Card content | done |
+| TASK-F-103 | M3 UI shell | Card action row | done |
+| TASK-F-104 | M3 UI shell | Pencil edit icon | done |
+| TASK-F-105 | M3 UI shell | Bottom menu | done |
+| TASK-F-106 | M3 UI shell | Pager | done |
+| TASK-F-107 | M3 UI shell | Tabs and empty-list message | done |
+| TASK-F-108 | M3 UI shell | Focus model and reconciliation | done |
+| TASK-F-109 | M3 UI shell | Tabs key handling | done |
+| TASK-F-110 | M3 UI shell | Card grid key handling | done |
+| TASK-F-111 | M3 UI shell | Action row key handling | done |
+| TASK-F-112 | M3 UI shell | Menu key handling | done |
+| TASK-F-113 | M3 UI shell | Play actions | done |
+| TASK-F-114 | M3 UI shell | Edit action | done |
+| TASK-F-115 | M3 UI shell | Delete action (custom only) | done |
+| TASK-F-116 | M3 UI shell | Download action | done |
+| TASK-F-117 | M3 UI shell | Upload action and import validation | done |
+| TASK-F-118 | M3 UI shell | Help integration | done |
+| TASK-F-119 | M3 UI shell | Menu key vocabulary | done |
+| TASK-F-120 | M3 UI shell | Key code resolution | done |
+| TASK-F-121 | M3 UI shell | Menu key subscription | done |
+| TASK-F-122 | M3 UI shell | Key code display names | done |
+| TASK-F-123 | M3 UI shell | Direction label | done |
 | TASK-H-01 | M4 LAN multiplayer | Fixed endpoint addresses and transport address derivation | todo |
 | TASK-H-02 | M4 LAN multiplayer | Wire format and transport limits | todo |
 | TASK-H-03 | M4 LAN multiplayer | Connection handshake | todo |
