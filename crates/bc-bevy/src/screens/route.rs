@@ -61,9 +61,10 @@ impl GalleryTab {
 }
 
 /// Stage-list tab.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum StageListTab {
     /// Built-in stages.
+    #[default]
     Default,
     /// User stages.
     Custom,
