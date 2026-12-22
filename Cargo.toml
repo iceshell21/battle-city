@@ -4,6 +4,7 @@ members = [
     "crates/bc-core",
     "crates/bc-bevy",
     "crates/bc-arena",
+    "crates/bc-lan",
     "xtask",
 ]
 

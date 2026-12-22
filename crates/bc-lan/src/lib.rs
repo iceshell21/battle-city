@@ -1,0 +1,20 @@
+//! LAN multiplayer support: the wire protocol, the message framing and the
+//! relay that pairs two clients into a room and forwards their traffic.
+//!
+//! The native transport is TCP carrying length-prefixed RON text. The relay
+//! owns no game state: it only keeps rooms and forwards peer messages, exactly
+//! like the reference relay.
+
+pub mod protocol;
+pub mod relay;
+pub mod wire;
+
+pub use protocol::{
+    LanResult, MessageTag, Role, RoomInfo, ServerMessage, WireMessage, CONTROL_TYPES, INFO_TYPE,
+    LAN_INFO_PATH, LAN_PATH, MAX_MESSAGE_BYTES,
+};
+pub use relay::{
+    lan_addresses, rank_address, share_address, ClientId, LanRelay, Outgoing, Relay, RelayConfig,
+    MAX_NAME_LENGTH, MAX_ROOMS,
+};
+pub use wire::{read_frame, write_frame, FrameError, LENGTH_BYTES};
