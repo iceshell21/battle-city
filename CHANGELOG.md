@@ -3,6 +3,25 @@
 All notable changes to this project are documented in this file.
 The format follows Keep a Changelog, and the project uses semantic versioning.
 
+## [0.3.0] - 2026-12-22
+
+### Added
+
+- UI shell: in-process route model with history and canonical redirects, the versioned UI store envelope, and the current-screen dispatch state.
+- Screen models and renderers: title, choose stage, options, game over, statistics, battle, editor, gallery and stage list; about and help overlays; the shared overlay frame.
+- Battle view: the session driver in a non-send Bevy resource, the battle view snapshot, stage mirroring, stage progression, the end-of-game handoff, statistics mounting, the pause menu with keyboard and mouse, and `BC_ROUTE` deep links.
+- Pixel UI kit: monospaced text with wrapping, the logical pointer, area and text buttons, focus frame, half-size hint, controlled text input, blink clock, popup modal, canvas cache and terrain palette icons.
+- Editor: stage model with lossy raw conversion, focus state machine, painting gestures, save validation, map and config views, hex adjuster and help.
+- Gallery with animated statistics, tanks, texts, misc, title-scene, gameover and info tabs, plus the deterministic fire demo and its two-lane view.
+- Stage list: paginated card grid, focus handling, play/edit/delete actions, RON import/export validation and help.
+- Menu-key vocabulary shared by every menu screen.
+
+### Fixed
+
+- The render root now sits inside the camera view, so the window shows the game instead of a black screen.
+- The logical screen scales with the window instead of staying at a fixed 2x.
+- Tanks face their movement direction, overlay textures live until the sprite switch, and the statistics scene paints its opaque black backdrop.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

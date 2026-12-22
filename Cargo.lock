@@ -436,7 +436,7 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "bc-arena"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "bc-core",
  "thiserror 2.0.21",
@@ -445,7 +445,7 @@ dependencies = [
 
 [[package]]
 name = "bc-bevy"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "bc-core",
  "bevy",
@@ -456,7 +456,7 @@ dependencies = [
 
 [[package]]
 name = "bc-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ron",
  "serde",
@@ -6453,7 +6453,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "yazi"
