@@ -39,7 +39,7 @@ fn test_root_scales_logical_space() {
     let mut query = app.world_mut().query::<(&RenderRoot, &Transform)>();
     let (_, transform) = query.iter(app.world()).next().expect("render root");
     assert_eq!(transform.scale, Vec3::splat(ZOOM_LEVEL));
-    assert_eq!(transform.translation, Vec3::new(-256.0, 240.0, 0.0));
+    assert_eq!(transform.translation, Vec3::new(-256.0, -240.0, 0.0));
 }
 
 #[test]
@@ -50,8 +50,31 @@ fn test_battlefield_sits_at_field_origin() {
     let (_, transform) = query.iter(app.world()).next().expect("battlefield");
     assert_eq!(
         transform.translation,
-        Vec3::new(FIELD_ORIGIN.x, FIELD_ORIGIN.y, 0.0)
+        Vec3::new(FIELD_ORIGIN.x, SCREEN_HEIGHT - FIELD_ORIGIN.y, 0.0)
     );
+}
+
+#[test]
+fn test_screen_background_is_centered_in_the_window() {
+    let mut app = test_app();
+    app.update();
+    let world = app.world_mut();
+    let mut query = world.query::<(&GlobalTransform, &ScreenBackground)>();
+    let (global, _) = query.iter(world).next().expect("screen background");
+    assert_eq!(
+        global.translation(),
+        Vec3::new(0.0, 0.0, SCREEN_Z * ZOOM_LEVEL)
+    );
+}
+
+#[test]
+fn test_battlefield_top_left_is_on_screen() {
+    let mut app = test_app();
+    app.update();
+    let world = app.world_mut();
+    let mut query = world.query::<(&GlobalTransform, &Battlefield)>();
+    let (global, _) = query.iter(world).next().expect("battlefield");
+    assert_eq!(global.translation(), Vec3::new(-224.0, 208.0, 0.0));
 }
 
 #[test]
@@ -83,7 +106,7 @@ fn test_battlefield_background_covers_field() {
         .expect("battlefield background");
     assert_eq!(sprite.custom_size, Some(Vec2::splat(FIELD_SIZE)));
     assert_eq!(sprite.color, FIELD_COLOR);
-    assert_eq!(transform.translation, Vec3::new(104.0, 104.0, FIELD_Z));
+    assert_eq!(transform.translation, Vec3::new(104.0, -104.0, FIELD_Z));
 }
 
 #[test]

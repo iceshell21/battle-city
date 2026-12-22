@@ -4,6 +4,13 @@
 //! 2x, exactly like a root container with `scale = 2`: every logical pixel
 //! covers a 2x2 device-pixel square. The battlefield sits at logical (16,16)
 //! inside that space.
+//!
+//! Bevy's world is Y-up while the logical canvas is Y-down. The scaled root is
+//! placed at `(-256, -240)`, so a logical point `(x, y)` lands at
+//! `(-256 + 2x, -240 + 2y)` and the whole logical screen `[0,256]x[0,240]` is
+//! exactly the window. Screen-level content keeps logical coordinates; content
+//! inside the battlefield container is Y-negated because that container sits
+//! at the field's top-left corner.
 
 use bevy::prelude::*;
 
@@ -168,7 +175,7 @@ fn spawn_render_root(mut commands: Commands) {
             RenderRoot,
             Transform::from_xyz(
                 -(WINDOW_WIDTH as f32) / 2.0,
-                WINDOW_HEIGHT as f32 / 2.0,
+                -(WINDOW_HEIGHT as f32) / 2.0,
                 0.0,
             )
             .with_scale(Vec3::splat(ZOOM_LEVEL)),
@@ -182,14 +189,14 @@ fn spawn_render_root(mut commands: Commands) {
             ));
             root.spawn((
                 Battlefield,
-                Transform::from_xyz(FIELD_ORIGIN.x, FIELD_ORIGIN.y, 0.0),
+                Transform::from_xyz(FIELD_ORIGIN.x, SCREEN_HEIGHT - FIELD_ORIGIN.y, 0.0),
                 Visibility::default(),
             ))
             .with_children(|battlefield| {
                 battlefield.spawn((
                     BattlefieldBackground,
                     Sprite::from_color(FIELD_COLOR, Vec2::splat(FIELD_SIZE)),
-                    Transform::from_xyz(FIELD_SIZE / 2.0, FIELD_SIZE / 2.0, FIELD_Z),
+                    Transform::from_xyz(FIELD_SIZE / 2.0, -FIELD_SIZE / 2.0, FIELD_Z),
                 ));
                 for layer in Layer::ALL {
                     battlefield.spawn((
