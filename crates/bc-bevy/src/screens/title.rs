@@ -239,7 +239,7 @@ const SCREEN: (u32, u32) = (256, 240);
 const LOGO_SCALE: i32 = 4;
 
 /// Gray used for secondary labels.
-const GRAY_TEXT: Color = Color::srgb_u8(0x99, 0x99, 0x99);
+pub const GRAY_TEXT: Color = Color::srgb_u8(0x99, 0x99, 0x99);
 
 /// The 8x8 options gear, `#` being a filled pixel.
 const GEAR: [&str; 8] = [
@@ -297,11 +297,27 @@ pub fn draw_brick_text(
     x: i32,
     y: i32,
 ) -> Result<(), MissingTexture> {
+    draw_brick_text_scaled(canvas, atlas, content, x, y, LOGO_SCALE)
+}
+
+/// Draws text at an arbitrary scale filled with the checkerboard brick
+/// pattern.
+pub fn draw_brick_text_scaled(
+    canvas: &mut PixelCanvas,
+    atlas: &SpriteAtlas,
+    content: &str,
+    x: i32,
+    y: i32,
+    scale: i32,
+) -> Result<(), MissingTexture> {
+    if scale <= 0 {
+        return Ok(());
+    }
     let width = content.chars().count() as u32 * 8;
     let mut mask = PixelCanvas::new(width, 8);
     draw_text(&mut mask, content, 0, 0, Color::WHITE);
-    let mut scaled = PixelCanvas::new(width * LOGO_SCALE as u32, 8 * LOGO_SCALE as u32);
-    scaled.blit_upscaled(&mask, 0, 0, LOGO_SCALE as u32);
+    let mut scaled = PixelCanvas::new(width * scale as u32, 8 * scale as u32);
+    scaled.blit_upscaled(&mask, 0, 0, scale as u32);
     for py in 0..scaled.height() {
         for px in 0..scaled.width() {
             if scaled.pixel_at(px, py)[3] == 0 {

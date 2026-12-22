@@ -116,6 +116,28 @@ pub struct StatisticsView {
     pub show_total: bool,
 }
 
+impl StatisticsView {
+    /// Converts the engine view with the live scores and hi-score.
+    pub fn from_core(
+        view: &bc_core::statistics::StatisticsView,
+        scores: Vec<u32>,
+        hi_score: u32,
+    ) -> Self {
+        Self {
+            stage_name: view.stage_name.clone(),
+            hi_score,
+            scores,
+            counts: view
+                .counts
+                .iter()
+                .map(|counts| [counts.basic, counts.fast, counts.power, counts.armor])
+                .collect(),
+            autopilot: view.autopilot.clone(),
+            show_total: view.show_total,
+        }
+    }
+}
+
 /// Screen offset of the statistics content group.
 const CONTENT: (i32, i32) = (-8, -24);
 
