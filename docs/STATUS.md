@@ -92,6 +92,12 @@ Implementation status by task and milestone.
 | TASK-A-90 | M1 Core engine | Tank cleanup | done |
 | TASK-A-91 | M1 Core engine | Stage outcome judgement | done |
 | TASK-A-92 | M1 Core engine | Numeric rounding | done |
+| TASK-A-100 | M1 Core engine | Demo stage map | done |
+| TASK-A-101 | M1 Core engine | Demo timing constants | done |
+| TASK-A-102 | M1 Core engine | Demo world construction | done |
+| TASK-A-103 | M1 Core engine | Demo step pipeline | done |
+| TASK-A-104 | M1 Core engine | Demo shooter rhythm | done |
+| TASK-A-105 | M1 Core engine | Demo bot respawn and spawn | done |
 | TASK-A-106 | M1 Core engine | Statistics view and empty counts | done |
 | TASK-A-107 | M1 Core engine | Statistics frame schedule | done |
 | TASK-A-108 | M1 Core engine | Statistics advance and completion | done |
@@ -595,7 +601,7 @@ Implementation status by task and milestone.
 | TASK-F-95 | M3 UI shell | Statistics tab | done |
 | TASK-F-96 | M3 UI shell | Gameover tab | done |
 | TASK-F-97 | M3 UI shell | Info tab | done |
-| TASK-F-98 | M3 UI shell | Fire tab (bullet demo) | todo |
+| TASK-F-98 | M3 UI shell | Fire tab (bullet demo) | done |
 | TASK-F-99 | M3 UI shell | Tab content remounts on switch | done |
 | TASK-F-100 | M3 UI shell | Stage source and pagination | done |
 | TASK-F-101 | M3 UI shell | Card grid geometry | done |
