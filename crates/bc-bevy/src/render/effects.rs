@@ -1,9 +1,32 @@
 //! Effect sprite art: bullets, explosions, power-ups, spawn stars and score
 //! popups.
 
+use bc_core::entities::flicker::FlickerShape;
+use bc_core::types::ExplosionShape;
 use bevy::prelude::*;
 
 use super::draw::{ColorScheme, PixelCanvas};
+
+/// Atlas key of an explosion shape.
+pub fn explosion_key(shape: ExplosionShape) -> &'static str {
+    match shape {
+        ExplosionShape::Small0 => "explosion/s0",
+        ExplosionShape::Small1 => "explosion/s1",
+        ExplosionShape::Small2 => "explosion/s2",
+        ExplosionShape::Big0 => "explosion/b0",
+        ExplosionShape::Big1 => "explosion/b1",
+    }
+}
+
+/// Atlas key of a spawn-star shape.
+pub fn flicker_key(shape: FlickerShape) -> &'static str {
+    match shape {
+        FlickerShape::Zero => "flicker/0",
+        FlickerShape::One => "flicker/1",
+        FlickerShape::Two => "flicker/2",
+        FlickerShape::Three => "flicker/3",
+    }
+}
 
 /// Bullet color.
 pub const BULLET_COLOR: Color = Color::srgb_u8(0xad, 0xad, 0xad);

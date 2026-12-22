@@ -4,6 +4,7 @@
 //! tabs remounts the tab content, so the statistics animation and any other
 //! per-tab state start over.
 
+use bc_core::demo::FireDemo;
 use bc_core::entities::Tank;
 use bc_core::statistics::{LevelCounts, StatisticsAnimation};
 use bc_core::types::{Direction, TankColor, TankLevel, TankSide};
@@ -11,12 +12,14 @@ use bevy::prelude::*;
 
 use crate::render::atlas::{MissingTexture, SpriteAtlas};
 use crate::render::draw::PixelCanvas;
+use crate::render::effects::{explosion_key, flicker_key};
 use crate::render::hud::{render_hud, BlinkState, HudView};
+use crate::render::preview::render_terrain_layers;
 use crate::render::tank::{tank_color, TankIcon};
 use crate::render::text::{draw_text, draw_text_half, draw_wrapped_text, DEFAULT_LINE_SPACING};
 use crate::render::ui::{draw_editor_grid, TextButton};
 use crate::screens::gameover::render_gameover;
-use crate::screens::pause::MenuKey;
+use crate::screens::pause::{bound_key_label, MenuKey};
 use crate::screens::route::GalleryTab;
 use crate::screens::statistics::{render_statistics, StatisticsView};
 use crate::screens::title::{
@@ -126,6 +129,7 @@ pub enum GalleryAction {
 pub struct Gallery {
     tab: GalleryTab,
     statistics: Option<StatisticsAnimation>,
+    fire: Option<FireDemo>,
 }
 
 impl Gallery {
@@ -134,6 +138,7 @@ impl Gallery {
         let mut gallery = Self {
             tab,
             statistics: None,
+            fire: None,
         };
         gallery.remount();
         gallery
@@ -174,6 +179,7 @@ impl Gallery {
     /// Rebuilds the per-tab state, resetting demos and animations.
     fn remount(&mut self) {
         self.statistics = (self.tab == GalleryTab::Statistics).then(statistics_animation);
+        self.fire = (self.tab == GalleryTab::Fire).then(FireDemo::new);
     }
 
     /// Statistics animation of the statistics tab.
@@ -181,15 +187,30 @@ impl Gallery {
         self.statistics.as_ref()
     }
 
+    /// Fire demo of the fire tab.
+    pub fn fire(&self) -> Option<&FireDemo> {
+        self.fire.as_ref()
+    }
+
     /// Advances the per-tab animations.
     pub fn advance(&mut self, delta: f64) {
         if let Some(animation) = &mut self.statistics {
             animation.advance(delta, || {});
         }
+        if let Some(demo) = &mut self.fire {
+            demo.step(delta);
+        }
     }
 
-    /// Key handling: left/right switch tabs, back leaves.
-    pub fn handle_key(&self, key: MenuKey) -> GalleryAction {
+    /// Key handling: the fire tab toggles its demo on confirm, then left/right
+    /// switch tabs and back leaves.
+    pub fn handle_key(&mut self, key: MenuKey) -> GalleryAction {
+        if key == MenuKey::Confirm {
+            if let Some(demo) = &mut self.fire {
+                demo.toggle_pause();
+            }
+            return GalleryAction::None;
+        }
         match key {
             MenuKey::Left => self
                 .previous()
@@ -310,6 +331,83 @@ fn draw_tanks(canvas: &mut PixelCanvas, time: f64) {
         1,
         true,
     );
+}
+
+/// Gray of the demo bullets.
+const BULLET_GRAY: Color = Color::srgb_u8(0xad, 0xad, 0xad);
+/// Red of the paused label.
+const PAUSED_RED: Color = Color::srgb_u8(0xdb, 0x2b, 0x00);
+
+/// Fire tab: the demo world shown through two clipped lanes at double size.
+fn draw_fire(
+    canvas: &mut PixelCanvas,
+    gallery: &Gallery,
+    atlas: &SpriteAtlas,
+    store: &UiStore,
+) -> Result<(), MissingTexture> {
+    let Some(demo) = gallery.fire() else {
+        return Ok(());
+    };
+    let mut field = PixelCanvas::new(208, 208);
+    field.rect(0, 0, 208, 208, Color::BLACK);
+    let layers = render_terrain_layers(&demo.world.terrain, atlas)?;
+    field.blit(&layers.ground, 0, 0);
+    for bullet in demo.world.bullets.iter().filter(|bullet| !bullet.dead) {
+        field.rect(
+            bullet.x.round() as i32,
+            bullet.y.round() as i32,
+            3,
+            3,
+            BULLET_GRAY,
+        );
+    }
+    for tank in &demo.world.tanks {
+        TankIcon {
+            side: tank.side,
+            level: tank.level,
+            color: tank_color(tank, demo.time),
+            direction: tank.direction,
+            shape: 0,
+        }
+        .draw(&mut field, tank.x.round() as i32, tank.y.round() as i32);
+    }
+    field.blit(&layers.forest, 0, 0);
+    for explosion in &demo.world.explosions {
+        if explosion.done {
+            continue;
+        }
+        let sprite = atlas.canvas(explosion_key(explosion.shape()))?;
+        let size = sprite.width() as i32;
+        field.blit(
+            sprite,
+            explosion.cx.round() as i32 - size / 2,
+            explosion.cy.round() as i32 - size / 2,
+        );
+    }
+    for flicker in &demo.world.flickers {
+        let sprite = atlas.canvas(flicker_key(flicker.shape()))?;
+        field.blit(
+            sprite,
+            flicker.x().round() as i32,
+            flicker.y().round() as i32,
+        );
+    }
+    for (source_y, screen_y) in [(0, 40), (48, 136)] {
+        let mut lane = PixelCanvas::new(112, 32);
+        lane.blit_region(&field, 0, 0, (0, source_y, 112, 32));
+        canvas.blit_upscaled(&lane, 16, screen_y, 2);
+    }
+    if demo.paused {
+        draw_text(canvas, "paused", 16, 40, PAUSED_RED);
+        draw_text(canvas, "paused", 16, 136, PAUSED_RED);
+    }
+    let hint = format!(
+        "Hint: Press {} to pause",
+        bound_key_label(store.bindings.players[0].fire)
+    );
+    draw_text_half(canvas, &hint, 8, 216, GRAY_TEXT);
+    bevy::log::debug!(paused = demo.paused, "fire demo drawn");
+    Ok(())
 }
 
 /// Texts tab: the font specimen at double size.
@@ -483,7 +581,7 @@ pub fn render_gallery(
     match gallery.tab() {
         GalleryTab::Tanks => draw_tanks(&mut canvas, time),
         GalleryTab::Texts => draw_texts(&mut canvas),
-        GalleryTab::Fire => {}
+        GalleryTab::Fire => draw_fire(&mut canvas, gallery, atlas, store)?,
         GalleryTab::Misc => draw_misc(&mut canvas, atlas)?,
         GalleryTab::TitleScene => draw_title_scene(&mut canvas, atlas, store)?,
         GalleryTab::Statistics => draw_statistics_tab(&mut canvas, gallery, atlas)?,

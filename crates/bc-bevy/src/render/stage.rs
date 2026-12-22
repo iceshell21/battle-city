@@ -9,15 +9,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use bc_core::constants::{frame, INITIAL_LIVES};
-use bc_core::entities::flicker::FlickerShape;
 use bc_core::entities::{Bullet, Explosion, Flicker, PowerUp, ScorePopup, Tank};
 use bc_core::map::TerrainMap;
-use bc_core::types::{Direction, ExplosionShape, PowerUpName};
+use bc_core::types::{Direction, PowerUpName};
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
 
 use super::atlas::{image_from_canvas, SharedAtlas};
 use super::bake::{bake_forest, bake_river, bake_terrain};
+use super::effects::{explosion_key, flicker_key};
 use super::hud::HudView;
 use super::tank;
 use super::{Layer, LayerEntity};
@@ -374,16 +374,6 @@ fn power_up_key(name: PowerUpName) -> &'static str {
     }
 }
 
-/// Atlas key of a spawn-star shape.
-fn flicker_key(shape: FlickerShape) -> &'static str {
-    match shape {
-        FlickerShape::Zero => "flicker/0",
-        FlickerShape::One => "flicker/1",
-        FlickerShape::Two => "flicker/2",
-        FlickerShape::Three => "flicker/3",
-    }
-}
-
 /// Snaps a logical position to whole pixels.
 ///
 /// The root scales by 2 with nearest sampling, so a whole logical coordinate
@@ -419,17 +409,6 @@ fn direction_rotation(direction: Direction) -> f32 {
         Direction::Right => std::f32::consts::FRAC_PI_2,
         Direction::Down => std::f32::consts::PI,
         Direction::Left => -std::f32::consts::FRAC_PI_2,
-    }
-}
-
-/// Atlas key of an explosion shape.
-fn explosion_key(shape: ExplosionShape) -> &'static str {
-    match shape {
-        ExplosionShape::Small0 => "explosion/s0",
-        ExplosionShape::Small1 => "explosion/s1",
-        ExplosionShape::Small2 => "explosion/s2",
-        ExplosionShape::Big0 => "explosion/b0",
-        ExplosionShape::Big1 => "explosion/b1",
     }
 }
 
