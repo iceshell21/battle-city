@@ -1,7 +1,23 @@
-//! Game-over screen model: destinations, texts, score lines and blink rules.
+//! Game-over screen model and rendering: destinations, texts, score lines and
+//! blink rules.
 
+use bevy::prelude::*;
+
+use crate::render::atlas::{MissingTexture, SpriteAtlas};
+use crate::render::draw::PixelCanvas;
+use crate::render::text::{draw_text, draw_text_half};
 use crate::screens::route::Route;
+use crate::screens::title::draw_brick_text_scaled;
 use crate::store::{format_score, LastGame};
+
+/// Gray of the subtitle.
+const GRAY: Color = Color::srgb_u8(0x99, 0x99, 0x99);
+/// Red of the CPU marker and the new hi-score label.
+const RED: Color = Color::srgb_u8(0xdb, 0x2b, 0x00);
+/// Green of the bottom hint.
+const GREEN: Color = Color::srgb_u8(0x9e, 0xd0, 0x46);
+/// Line pitch of the score column.
+const LINE_HEIGHT: i32 = 12;
 
 /// Labels of the player score lines.
 const PLAYER_LABELS: [&str; 2] = ["Ⅰp-", "Ⅱp-"];
@@ -108,6 +124,55 @@ pub fn new_hi_score_visible(new_hi_score: bool, time: f64) -> bool {
 /// Y position of the new-hi-score label: below the score column.
 pub fn new_hi_score_y(line_count: usize) -> i32 {
     136 + line_count as i32 * 12 + 4
+}
+
+/// Renders the game-over screen at a time, including the blinking new
+/// hi-score label.
+pub fn render_gameover(
+    result: &LastGame,
+    hi_score: u32,
+    time: f64,
+    atlas: &SpriteAtlas,
+) -> Result<PixelCanvas, MissingTexture> {
+    let mut canvas = PixelCanvas::new(256, 240);
+    canvas.rect(0, 0, 256, 240, Color::BLACK);
+    if result.result.cleared {
+        let text = "congratulations";
+        draw_brick_text_scaled(&mut canvas, atlas, text, center_x(text, 2.0), 64, 2)?;
+    } else {
+        draw_brick_text_scaled(&mut canvas, atlas, "game", 64, 24, 4)?;
+        draw_brick_text_scaled(&mut canvas, atlas, "over", 64, 64, 4)?;
+    }
+    let subtitle = subtitle(result.result.cleared, &result.result.stage_name);
+    draw_text(&mut canvas, &subtitle, center_x(&subtitle, 1.0), 112, GRAY);
+
+    let lines = score_lines(&result.result.scores, &result.result.autopilot, hi_score);
+    let x = lines.first().map_or(0, |line| center_x(&line.text, 1.0));
+    for (index, line) in lines.iter().enumerate() {
+        let y = 136 + index as i32 * LINE_HEIGHT;
+        draw_text(&mut canvas, &line.text, x, y, Color::WHITE);
+        if line.cpu {
+            draw_text(&mut canvas, "cpu", cpu_x(x, &line.text), y, RED);
+        }
+    }
+    if new_hi_score_visible(result.new_hi_score, time) {
+        let text = "new hi-score";
+        draw_text(
+            &mut canvas,
+            text,
+            center_x(text, 1.0),
+            new_hi_score_y(lines.len()),
+            RED,
+        );
+    }
+    let hint_text = hint(result.result.cleared);
+    draw_text_half(&mut canvas, hint_text, center_x(hint_text, 0.5), 208, GREEN);
+    bevy::log::debug!(
+        cleared = result.result.cleared,
+        scores = lines.len(),
+        "game-over screen rendered"
+    );
+    Ok(canvas)
 }
 
 #[cfg(test)]

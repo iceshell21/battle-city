@@ -584,19 +584,19 @@ Implementation status by task and milestone.
 | TASK-F-84 | M3 UI shell | Config view rendering | done |
 | TASK-F-85 | M3 UI shell | Hex adjuster UI | done |
 | TASK-F-86 | M3 UI shell | Help and hint integration | done |
-| TASK-F-87 | M3 UI shell | Tab model and order | todo |
-| TASK-F-88 | M3 UI shell | Gallery keyboard navigation | todo |
-| TASK-F-89 | M3 UI shell | Header buttons | todo |
-| TASK-F-90 | M3 UI shell | Bottom tab navigation | todo |
-| TASK-F-91 | M3 UI shell | Tanks tab | todo |
-| TASK-F-92 | M3 UI shell | Texts tab | todo |
-| TASK-F-93 | M3 UI shell | Misc tab | todo |
-| TASK-F-94 | M3 UI shell | Title-scene tab | todo |
-| TASK-F-95 | M3 UI shell | Statistics tab | todo |
-| TASK-F-96 | M3 UI shell | Gameover tab | todo |
-| TASK-F-97 | M3 UI shell | Info tab | todo |
+| TASK-F-87 | M3 UI shell | Tab model and order | done |
+| TASK-F-88 | M3 UI shell | Gallery keyboard navigation | done |
+| TASK-F-89 | M3 UI shell | Header buttons | done |
+| TASK-F-90 | M3 UI shell | Bottom tab navigation | done |
+| TASK-F-91 | M3 UI shell | Tanks tab | done |
+| TASK-F-92 | M3 UI shell | Texts tab | done |
+| TASK-F-93 | M3 UI shell | Misc tab | done |
+| TASK-F-94 | M3 UI shell | Title-scene tab | done |
+| TASK-F-95 | M3 UI shell | Statistics tab | done |
+| TASK-F-96 | M3 UI shell | Gameover tab | done |
+| TASK-F-97 | M3 UI shell | Info tab | done |
 | TASK-F-98 | M3 UI shell | Fire tab (bullet demo) | todo |
-| TASK-F-99 | M3 UI shell | Tab content remounts on switch | todo |
+| TASK-F-99 | M3 UI shell | Tab content remounts on switch | done |
 | TASK-F-100 | M3 UI shell | Stage source and pagination | todo |
 | TASK-F-101 | M3 UI shell | Card grid geometry | todo |
 | TASK-F-102 | M3 UI shell | Card content | todo |

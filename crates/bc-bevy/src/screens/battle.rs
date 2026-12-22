@@ -173,18 +173,11 @@ pub fn start_stage_index(stages: &[ParsedStage], name: Option<&str>) -> usize {
 /// Session view of the statistics animation, with live scores and hi-score.
 pub fn statistics_view(session: &GameSession, hi_score: u32) -> Option<StatisticsScreenView> {
     let view = session.statistics()?;
-    Some(StatisticsScreenView {
-        stage_name: view.stage_name.clone(),
+    Some(StatisticsScreenView::from_core(
+        view,
+        session.scores(),
         hi_score,
-        scores: session.scores(),
-        counts: view
-            .counts
-            .iter()
-            .map(|counts| [counts.basic, counts.fast, counts.power, counts.armor])
-            .collect(),
-        autopilot: view.autopilot.clone(),
-        show_total: view.show_total,
-    })
+    ))
 }
 
 /// Builds a battle for a stage name.
