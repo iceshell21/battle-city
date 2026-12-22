@@ -91,6 +91,8 @@ fn test_renders_statistics() {
     let canvas = render_statistics(&view, &icon_atlas()).expect("render");
     assert_eq!(canvas.width(), 256);
     assert_eq!(canvas.height(), 240);
+    assert_eq!(pixel_at(&canvas, 0, 0), [0, 0, 0, 255], "opaque background");
+    assert_eq!(pixel_at(&canvas, 255, 239), [0, 0, 0, 255]);
     assert_eq!(pixel_at(&canvas, 26, 64), [0xe4, 0x44, 0x37, 0xff]);
     assert_eq!(pixel_at(&canvas, 178, 64), [0xe4, 0x44, 0x37, 0xff]);
     assert_eq!(pixel_at(&canvas, 60, 80), [0xfe, 0xac, 0x4e, 0xff]);

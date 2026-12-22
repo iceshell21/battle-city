@@ -158,6 +158,7 @@ pub fn render_statistics(
     atlas: &SpriteAtlas,
 ) -> Result<PixelCanvas, MissingTexture> {
     let mut canvas = PixelCanvas::new(256, 240);
+    canvas.rect(0, 0, 256, 240, Color::BLACK);
     let red = Color::srgb_u8(0xe4, 0x44, 0x37);
     let orange = Color::srgb_u8(0xfe, 0xac, 0x4e);
     let white = Color::WHITE;
