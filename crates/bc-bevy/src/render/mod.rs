@@ -6,13 +6,16 @@
 //! inside that space.
 //!
 //! Bevy's world is Y-up while the logical canvas is Y-down. The scaled root is
-//! placed at `(-256, -240)`, so a logical point `(x, y)` lands at
-//! `(-256 + 2x, -240 + 2y)` and the whole logical screen `[0,256]x[0,240]` is
-//! exactly the window. Screen-level content keeps logical coordinates; content
-//! inside the battlefield container is Y-negated because that container sits
-//! at the field's top-left corner.
+//! placed at `(-128z, -120z)` for a zoom `z`, so the whole logical screen
+//! `[0,256]x[0,240]` is centered in the window. The root's local space is Y-up
+//! like the world: screen-level sprites are full-screen canvases centered at
+//! `(128, 120)`, and the battlefield container sits at the field's top-left
+//! corner `(16, 224)` with every Y inside it negated, which turns the core's
+//! Y-down coordinates back into screen positions. The root follows the window
+//! size, so the picture scales with the window.
 
 use bevy::prelude::*;
+use bevy::window::PrimaryWindow;
 
 pub mod atlas;
 pub mod bake;
@@ -151,7 +154,10 @@ impl Plugin for RenderPlugin {
             .init_resource::<hud::HudRender>()
             .configure_sets(Update, (RenderSet::Mount, RenderSet::Sync).chain())
             .add_systems(Startup, (spawn_render_root, atlas::build_shared_atlas))
-            .add_systems(Update, stage::mount_stage.in_set(RenderSet::Mount))
+            .add_systems(
+                Update,
+                (fit_render_root, stage::mount_stage.in_set(RenderSet::Mount)),
+            )
             .add_systems(
                 Update,
                 (
@@ -167,18 +173,51 @@ impl Plugin for RenderPlugin {
     }
 }
 
+/// Transform of the scaled root for a window size.
+///
+/// The 256x240 logical screen is scaled uniformly to fit the window and
+/// centered. The local space is Y-up like the world, so the translation is
+/// negative on both axes.
+pub fn root_transform(width: f32, height: f32) -> Transform {
+    let zoom = if width > 0.0 && height > 0.0 {
+        (width / SCREEN_WIDTH).min(height / SCREEN_HEIGHT)
+    } else {
+        ZOOM_LEVEL
+    };
+    Transform::from_xyz(-SCREEN_WIDTH * zoom / 2.0, -SCREEN_HEIGHT * zoom / 2.0, 0.0)
+        .with_scale(Vec3::splat(zoom))
+}
+
+/// Fits the logical screen into the window whenever its size changes.
+fn fit_render_root(
+    windows: Query<&Window, With<PrimaryWindow>>,
+    mut roots: Query<&mut Transform, With<RenderRoot>>,
+) {
+    let Ok(window) = windows.single() else {
+        return;
+    };
+    let Ok(mut transform) = roots.single_mut() else {
+        return;
+    };
+    let next = root_transform(window.width(), window.height());
+    if *transform != next {
+        *transform = next;
+        bevy::log::debug!(
+            width = window.width(),
+            height = window.height(),
+            zoom = next.scale.x,
+            "render root fitted to the window"
+        );
+    }
+}
+
 /// Spawns the camera and the logical screen hierarchy.
 fn spawn_render_root(mut commands: Commands) {
     commands.spawn(Camera2d);
     commands
         .spawn((
             RenderRoot,
-            Transform::from_xyz(
-                -(WINDOW_WIDTH as f32) / 2.0,
-                -(WINDOW_HEIGHT as f32) / 2.0,
-                0.0,
-            )
-            .with_scale(Vec3::splat(ZOOM_LEVEL)),
+            root_transform(WINDOW_WIDTH as f32, WINDOW_HEIGHT as f32),
             Visibility::default(),
         ))
         .with_children(|root| {
