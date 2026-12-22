@@ -6,6 +6,7 @@
 
 pub mod ai;
 pub mod constants;
+pub mod demo;
 pub mod entities;
 pub mod game_loop;
 pub mod map;
