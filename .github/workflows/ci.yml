@@ -57,3 +57,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Arena smoke
         run: cargo run -p bc-arena -- --scenario smoke --runs 1
+
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the Bevy presentation
+        run: cargo build --release -p bc-bevy
+      - name: Upload the executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: battle-city-windows
+          path: target/release/battle-city.exe

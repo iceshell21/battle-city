@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the Bevy presentation
+        run: cargo build --release -p bc-bevy
+      - name: Extract the changelog section
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $lines = Get-Content CHANGELOG.md
+          $start = ($lines | Select-String -Pattern "^## \[$([regex]::Escape($version))\]" | Select-Object -First 1).LineNumber
+          if ($null -eq $start) { throw "No changelog section for $version" }
+          $section = @()
+          for ($i = $start; $i -lt $lines.Count; $i++) {
+            if ($i -gt $start -and $lines[$i] -match '^## \[') { break }
+            $section += $lines[$i]
+          }
+          $section | Set-Content release-notes.md
+      - name: Publish the release with the executable
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view $env:GITHUB_REF_NAME 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:GITHUB_REF_NAME target/release/battle-city.exe --clobber
+          } else {
+            gh release create $env:GITHUB_REF_NAME target/release/battle-city.exe --title $env:GITHUB_REF_NAME --notes-file release-notes.md
+          }
