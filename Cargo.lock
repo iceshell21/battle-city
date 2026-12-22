@@ -465,6 +465,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bc-lan"
+version = "0.3.0"
+dependencies = [
+ "ron",
+ "serde",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
 name = "bevy"
 version = "0.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
