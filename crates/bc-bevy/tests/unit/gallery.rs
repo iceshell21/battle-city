@@ -17,6 +17,23 @@ fn atlas() -> SpriteAtlas {
     let mut canvases = std::collections::BTreeMap::new();
     canvases.insert(String::from("brick/true"), solid(4, Color::WHITE));
     canvases.insert(String::from("brick/false"), solid(4, Color::WHITE));
+    canvases.insert(String::from("steel"), solid(8, Color::WHITE));
+    canvases.insert(String::from("river/0"), solid(16, Color::WHITE));
+    canvases.insert(String::from("snow"), solid(16, Color::WHITE));
+    canvases.insert(String::from("forest"), solid(16, Color::WHITE));
+    canvases.insert(String::from("eagle/initial"), solid(16, Color::WHITE));
+    for index in 0..4 {
+        canvases.insert(format!("flicker/{index}"), solid(16, Color::WHITE));
+    }
+    for key in [
+        "explosion/s0",
+        "explosion/s1",
+        "explosion/s2",
+        "explosion/b0",
+        "explosion/b1",
+    ] {
+        canvases.insert(String::from(key), solid(16, Color::WHITE));
+    }
     canvases.insert(
         String::from("tank/player/basic/yellow/0"),
         solid(16, Color::WHITE),
@@ -70,7 +87,7 @@ fn test_header_buttons() {
 
 #[test]
 fn test_key_navigation() {
-    let gallery = Gallery::new(GalleryTab::Tanks);
+    let mut gallery = Gallery::new(GalleryTab::Tanks);
     assert_eq!(gallery.handle_key(MenuKey::Left), GalleryAction::None);
     assert_eq!(
         gallery.handle_key(MenuKey::Right),
@@ -78,8 +95,25 @@ fn test_key_navigation() {
     );
     assert_eq!(gallery.handle_key(MenuKey::Back), GalleryAction::Back);
     assert_eq!(gallery.handle_key(MenuKey::Up), GalleryAction::None);
-    let last = Gallery::new(GalleryTab::Info);
+    let mut last = Gallery::new(GalleryTab::Info);
     assert_eq!(last.handle_key(MenuKey::Right), GalleryAction::None);
+}
+
+#[test]
+fn test_fire_tab_pauses_and_remounts() {
+    let mut gallery = Gallery::new(GalleryTab::Fire);
+    let demo = gallery.fire().expect("fire demo");
+    assert!(!demo.paused);
+    gallery.handle_key(MenuKey::Confirm);
+    assert!(gallery.fire().expect("fire demo").paused);
+    gallery.handle_key(MenuKey::Confirm);
+    assert!(!gallery.fire().expect("fire demo").paused);
+    gallery.advance(1000.0);
+    assert!(gallery.fire().expect("fire demo").time > 0.0);
+    gallery.switch(GalleryTab::Info);
+    assert!(gallery.fire().is_none());
+    gallery.switch(GalleryTab::Fire);
+    assert_eq!(gallery.fire().expect("fire demo").time, 0.0);
 }
 
 #[test]
