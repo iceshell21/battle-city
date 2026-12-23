@@ -639,20 +639,20 @@ Implementation status by task and milestone.
 | TASK-H-10 | M4 LAN multiplayer | Host leave or disconnect dissolves the room | done |
 | TASK-H-11 | M4 LAN multiplayer | Guest leave or disconnect keeps the room | done |
 | TASK-H-12 | M4 LAN multiplayer | Host-only stage and playing controls | done |
-| TASK-H-13 | M4 LAN multiplayer | Room list model | todo |
+| TASK-H-13 | M4 LAN multiplayer | Room list model | done |
 | TASK-H-14 | M4 LAN multiplayer | LAN address discovery and share addresses | done |
 | TASK-H-15 | M4 LAN multiplayer | LAN info probe and client probe | done |
 | TASK-H-16 | M4 LAN multiplayer | Relay integration surface and shutdown | done |
-| TASK-H-17 | M4 LAN multiplayer | Client state model | todo |
-| TASK-H-18 | M4 LAN multiplayer | Connect/disconnect lifecycle | todo |
-| TASK-H-19 | M4 LAN multiplayer | Outbound send guard | todo |
-| TASK-H-20 | M4 LAN multiplayer | Inbound routing and peer listener dispatch | todo |
-| TASK-H-21 | M4 LAN multiplayer | Room update handling and partner notices | todo |
-| TASK-H-22 | M4 LAN multiplayer | Room-closed handling | todo |
-| TASK-H-23 | M4 LAN multiplayer | Start, frame and end handling with mirror lifecycle | todo |
-| TASK-H-24 | M4 LAN multiplayer | Lobby actions | todo |
-| TASK-H-25 | M4 LAN multiplayer | Start-game guard and host transition | todo |
-| TASK-H-26 | M4 LAN multiplayer | Finish-game reporting | todo |
+| TASK-H-17 | M4 LAN multiplayer | Client state model | done |
+| TASK-H-18 | M4 LAN multiplayer | Connect/disconnect lifecycle | done |
+| TASK-H-19 | M4 LAN multiplayer | Outbound send guard | done |
+| TASK-H-20 | M4 LAN multiplayer | Inbound routing and peer listener dispatch | done |
+| TASK-H-21 | M4 LAN multiplayer | Room update handling and partner notices | done |
+| TASK-H-22 | M4 LAN multiplayer | Room-closed handling | done |
+| TASK-H-23 | M4 LAN multiplayer | Start, frame and end handling with mirror lifecycle | done |
+| TASK-H-24 | M4 LAN multiplayer | Lobby actions | done |
+| TASK-H-25 | M4 LAN multiplayer | Start-game guard and host transition | done |
+| TASK-H-26 | M4 LAN multiplayer | Finish-game reporting | done |
 | TASK-H-27 | M4 LAN multiplayer | Frame message envelope | todo |
 | TASK-H-28 | M4 LAN multiplayer | Scene frame layout | todo |
 | TASK-H-29 | M4 LAN multiplayer | Tank tuple and flag bits | todo |

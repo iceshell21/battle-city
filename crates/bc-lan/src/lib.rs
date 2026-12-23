@@ -5,13 +5,15 @@
 //! owns no game state: it only keeps rooms and forwards peer messages, exactly
 //! like the reference relay.
 
+pub mod client;
 pub mod protocol;
 pub mod relay;
 pub mod wire;
 
+pub use client::{GuestMirror, LanClient, LanState, LanStatus, PeerWire};
 pub use protocol::{
-    LanResult, MessageTag, Role, RoomInfo, ServerMessage, WireMessage, CONTROL_TYPES, INFO_TYPE,
-    LAN_INFO_PATH, LAN_PATH, MAX_MESSAGE_BYTES,
+    LanResult, MessageTag, Role, RoomInfo, RoomStatus, ServerMessage, WireMessage, CONTROL_TYPES,
+    INFO_TYPE, LAN_INFO_PATH, LAN_PATH, MAX_MESSAGE_BYTES,
 };
 pub use relay::{
     lan_addresses, rank_address, share_address, ClientId, LanRelay, Outgoing, Relay, RelayConfig,
