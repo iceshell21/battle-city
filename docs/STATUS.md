@@ -670,10 +670,10 @@ Implementation status by task and milestone.
 | TASK-H-41 | M4 LAN multiplayer | Virtual remote control keys | done |
 | TASK-H-42 | M4 LAN multiplayer | Host input tick counter | done |
 | TASK-H-43 | M4 LAN multiplayer | Remote input reconciliation | done |
-| TASK-H-44 | M4 LAN multiplayer | Pause ownership rule | todo |
-| TASK-H-45 | M4 LAN multiplayer | Host pause pipeline | todo |
-| TASK-H-46 | M4 LAN multiplayer | Guest pause request and notification | todo |
-| TASK-H-47 | M4 LAN multiplayer | Auto-pause on background and release semantics | todo |
+| TASK-H-44 | M4 LAN multiplayer | Pause ownership rule | done |
+| TASK-H-45 | M4 LAN multiplayer | Host pause pipeline | done |
+| TASK-H-46 | M4 LAN multiplayer | Guest pause request and notification | done |
+| TASK-H-47 | M4 LAN multiplayer | Auto-pause on background and release semantics | done |
 | TASK-H-48 | M4 LAN multiplayer | Lobby shell lifecycle and navigation synchronization | todo |
 | TASK-H-49 | M4 LAN multiplayer | Lobby render priority | todo |
 | TASK-H-50 | M4 LAN multiplayer | Connection screen | todo |
