@@ -5,7 +5,7 @@ use crate::entities::Tank;
 use crate::physics::rect::Rect;
 
 /// Shape of the spawn star.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum FlickerShape {
     /// Smallest star.
     Zero,

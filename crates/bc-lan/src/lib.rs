@@ -6,11 +6,16 @@
 //! like the reference relay.
 
 pub mod client;
+pub mod frame;
 pub mod protocol;
 pub mod relay;
 pub mod wire;
 
 pub use client::{GuestMirror, LanClient, LanState, LanStatus, PeerWire};
+pub use frame::{
+    pack_bits, unpack_bits, FrameMessage, FrameMirror, MapFrame, SceneEncoder, SceneFrame,
+    SceneMirror, TerrainDelta,
+};
 pub use protocol::{
     LanResult, MessageTag, Role, RoomInfo, RoomStatus, ServerMessage, WireMessage, CONTROL_TYPES,
     INFO_TYPE, LAN_INFO_PATH, LAN_PATH, MAX_MESSAGE_BYTES,

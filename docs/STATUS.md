@@ -653,17 +653,17 @@ Implementation status by task and milestone.
 | TASK-H-24 | M4 LAN multiplayer | Lobby actions | done |
 | TASK-H-25 | M4 LAN multiplayer | Start-game guard and host transition | done |
 | TASK-H-26 | M4 LAN multiplayer | Finish-game reporting | done |
-| TASK-H-27 | M4 LAN multiplayer | Frame message envelope | todo |
-| TASK-H-28 | M4 LAN multiplayer | Scene frame layout | todo |
-| TASK-H-29 | M4 LAN multiplayer | Tank tuple and flag bits | todo |
-| TASK-H-30 | M4 LAN multiplayer | Other entity tuples | todo |
-| TASK-H-31 | M4 LAN multiplayer | Numeric rounding | todo |
-| TASK-H-32 | M4 LAN multiplayer | Terrain bit packing and unpacking | todo |
-| TASK-H-33 | M4 LAN multiplayer | Scene identity and full-map emission | todo |
-| TASK-H-34 | M4 LAN multiplayer | Terrain delta emission | todo |
-| TASK-H-35 | M4 LAN multiplayer | Mirror map reconstruction and frame gating | todo |
-| TASK-H-36 | M4 LAN multiplayer | Mirror entity reconstruction | todo |
-| TASK-H-37 | M4 LAN multiplayer | Frame mirror accumulation and sound cap | todo |
+| TASK-H-27 | M4 LAN multiplayer | Frame message envelope | done |
+| TASK-H-28 | M4 LAN multiplayer | Scene frame layout | done |
+| TASK-H-29 | M4 LAN multiplayer | Tank tuple and flag bits | done |
+| TASK-H-30 | M4 LAN multiplayer | Other entity tuples | done |
+| TASK-H-31 | M4 LAN multiplayer | Numeric rounding | done |
+| TASK-H-32 | M4 LAN multiplayer | Terrain bit packing and unpacking | done |
+| TASK-H-33 | M4 LAN multiplayer | Scene identity and full-map emission | done |
+| TASK-H-34 | M4 LAN multiplayer | Terrain delta emission | done |
+| TASK-H-35 | M4 LAN multiplayer | Mirror map reconstruction and frame gating | done |
+| TASK-H-36 | M4 LAN multiplayer | Mirror entity reconstruction | done |
+| TASK-H-37 | M4 LAN multiplayer | Frame mirror accumulation and sound cap | done |
 | TASK-H-38 | M4 LAN multiplayer | Input sample model | todo |
 | TASK-H-39 | M4 LAN multiplayer | Input byte codec | todo |
 | TASK-H-40 | M4 LAN multiplayer | Guest input sampling | todo |

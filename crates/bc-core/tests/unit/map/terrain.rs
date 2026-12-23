@@ -1,6 +1,43 @@
 use super::*;
 
 #[test]
+fn test_terrain_from_layers() {
+    let mut bricks = vec![false; N_BRICK * N_BRICK];
+    bricks[0] = true;
+    let terrain = TerrainMap::from_layers(
+        bricks,
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+        Some(Point { x: 16.0, y: 32.0 }),
+    );
+    assert_eq!(terrain.version(), 0);
+    assert!(terrain.brick_cells()[0]);
+    assert_eq!(terrain.steel_cells().len(), N_STEEL * N_STEEL);
+    assert!(terrain.river_cells().iter().all(|cell| !cell));
+    assert_eq!(terrain.eagle(), Some(Point { x: 16.0, y: 32.0 }));
+}
+
+#[test]
+fn test_apply_dynamic_terrain() {
+    let mut terrain = TerrainMap::new();
+    let version = terrain.version();
+    let mut bricks = vec![false; N_BRICK * N_BRICK];
+    bricks[3] = true;
+    terrain.apply_dynamic_terrain(&bricks, &[]);
+    assert_eq!(terrain.version(), version + 1);
+    assert!(terrain.brick_cells()[3]);
+    terrain.set_eagle_broken(true);
+    assert!(terrain.eagle_broken());
+    assert_eq!(
+        terrain.version(),
+        version + 1,
+        "the eagle flag does not bump the version"
+    );
+}
+
+#[test]
 fn test_collides_with_brick_subcell() {
     let mut map = TerrainMap::new();
     map.set_brick(0, 0, true);

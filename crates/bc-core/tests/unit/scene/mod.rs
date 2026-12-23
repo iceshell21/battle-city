@@ -10,6 +10,17 @@ use crate::systems::input::{InputState, KeyCode, PlayerControls};
 use crate::systems::shovel::ShovelPhase;
 use crate::types::{Input, Point, TankColor};
 
+#[test]
+fn test_scene_flickers_player_then_bots() {
+    let mut scene = BattleScene::new(TerrainMap::new(), Vec::new(), 1, 1);
+    assert!(scene.flickers().is_empty());
+    let player = Flicker::with_speed(1, Tank::new(1, TankSide::Player, 0.0, 0.0), 1.0);
+    let bot = Flicker::with_speed(2, Tank::new(2, TankSide::Bot, 0.0, 0.0), 1.0);
+    scene.player_slots[0].flicker = Some(player.clone());
+    scene.bot_flickers.push(bot.clone());
+    assert_eq!(scene.flickers(), vec![player, bot]);
+}
+
 fn controls() -> PlayerControls {
     PlayerControls::new(
         KeyCode::new(1),

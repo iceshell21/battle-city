@@ -283,6 +283,18 @@ impl BattleScene {
         areas
     }
 
+    /// Spawn-star flickers on the field: player slots first, then bots.
+    pub fn flickers(&self) -> Vec<Flicker> {
+        let mut flickers = Vec::new();
+        for slot in &self.player_slots {
+            if let Some(flicker) = &slot.flicker {
+                flickers.push(flicker.clone());
+            }
+        }
+        flickers.extend(self.bot_flickers.iter().cloned());
+        flickers
+    }
+
     /// Collision view over the current terrain, tanks and spawn areas.
     pub fn world(&self) -> SceneWorld<'_> {
         SceneWorld {
