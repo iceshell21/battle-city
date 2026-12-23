@@ -7,6 +7,7 @@
 
 pub mod client;
 pub mod frame;
+pub mod input;
 pub mod protocol;
 pub mod relay;
 pub mod wire;
@@ -16,6 +17,7 @@ pub use frame::{
     pack_bits, unpack_bits, FrameMessage, FrameMirror, MapFrame, SceneEncoder, SceneFrame,
     SceneMirror, TerrainDelta,
 };
+pub use input::{decode_input, encode_input, sample_input, HostInput, InputSample, REMOTE_CONTROL};
 pub use protocol::{
     LanResult, MessageTag, Role, RoomInfo, RoomStatus, ServerMessage, WireMessage, CONTROL_TYPES,
     INFO_TYPE, LAN_INFO_PATH, LAN_PATH, MAX_MESSAGE_BYTES,

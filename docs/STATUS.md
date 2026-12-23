@@ -664,12 +664,12 @@ Implementation status by task and milestone.
 | TASK-H-35 | M4 LAN multiplayer | Mirror map reconstruction and frame gating | done |
 | TASK-H-36 | M4 LAN multiplayer | Mirror entity reconstruction | done |
 | TASK-H-37 | M4 LAN multiplayer | Frame mirror accumulation and sound cap | done |
-| TASK-H-38 | M4 LAN multiplayer | Input sample model | todo |
-| TASK-H-39 | M4 LAN multiplayer | Input byte codec | todo |
-| TASK-H-40 | M4 LAN multiplayer | Guest input sampling | todo |
-| TASK-H-41 | M4 LAN multiplayer | Virtual remote control keys | todo |
-| TASK-H-42 | M4 LAN multiplayer | Host input tick counter | todo |
-| TASK-H-43 | M4 LAN multiplayer | Remote input reconciliation | todo |
+| TASK-H-38 | M4 LAN multiplayer | Input sample model | done |
+| TASK-H-39 | M4 LAN multiplayer | Input byte codec | done |
+| TASK-H-40 | M4 LAN multiplayer | Guest input sampling | done |
+| TASK-H-41 | M4 LAN multiplayer | Virtual remote control keys | done |
+| TASK-H-42 | M4 LAN multiplayer | Host input tick counter | done |
+| TASK-H-43 | M4 LAN multiplayer | Remote input reconciliation | done |
 | TASK-H-44 | M4 LAN multiplayer | Pause ownership rule | todo |
 | TASK-H-45 | M4 LAN multiplayer | Host pause pipeline | todo |
 | TASK-H-46 | M4 LAN multiplayer | Guest pause request and notification | todo |
