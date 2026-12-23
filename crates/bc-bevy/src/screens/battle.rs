@@ -530,25 +530,13 @@ fn sync_battle_scene(
             snapshot.explosions = scene.world.explosions.clone();
             snapshot.power_ups = scene.world.power_ups.clone();
             snapshot.score_popups = scene.world.score_popups.clone();
-            snapshot.flickers = scene_flickers(scene);
+            snapshot.flickers = scene.flickers();
         }
     }
     let next = HudView::from_session(&battle.session);
     if *hud != next {
         *hud = next;
     }
-}
-
-/// Spawn flickers of a scene: player spawns first, then bot spawns.
-fn scene_flickers(scene: &bc_core::scene::BattleScene) -> Vec<bc_core::entities::Flicker> {
-    let mut flickers = Vec::new();
-    for slot in &scene.player_slots {
-        if let Some(flicker) = &slot.flicker {
-            flickers.push(flicker.clone());
-        }
-    }
-    flickers.extend(scene.bot_flickers.iter().cloned());
-    flickers
 }
 
 /// Synchronizes stage progression, the statistics view and the final handoff.

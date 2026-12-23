@@ -104,7 +104,7 @@ pub enum Input {
 }
 
 /// Shape of an explosion animation frame.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ExplosionShape {
     /// First small explosion frame.
     Small0,
@@ -142,7 +142,7 @@ pub trait AudioPort {
 }
 
 /// Sound effect names of the game.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum SoundName {
     /// Stage entry jingle.
     StageStart,

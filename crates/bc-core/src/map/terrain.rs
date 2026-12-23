@@ -57,6 +57,78 @@ impl TerrainMap {
         }
     }
 
+    /// Builds a terrain from boolean layer grids.
+    ///
+    /// Each grid is resized to its layer size (brick 52x52, steel 26x26,
+    /// river, snow and forest 13x13); a shorter grid is padded with false and
+    /// a longer one is truncated. The version starts at zero.
+    pub fn from_layers(
+        bricks: Vec<bool>,
+        steels: Vec<bool>,
+        rivers: Vec<bool>,
+        snows: Vec<bool>,
+        forests: Vec<bool>,
+        eagle: Option<Point>,
+    ) -> Self {
+        let fit = |mut cells: Vec<bool>, size: usize| {
+            cells.resize(size, false);
+            cells
+        };
+        Self {
+            bricks: fit(bricks, N_BRICK * N_BRICK),
+            steels: fit(steels, N_STEEL * N_STEEL),
+            rivers: fit(rivers, N_RIVER * N_RIVER),
+            snows: fit(snows, N_SNOW * N_SNOW),
+            forests: fit(forests, N_FOREST * N_FOREST),
+            eagle,
+            eagle_broken: false,
+            version: 0,
+        }
+    }
+
+    /// Replaces the brick and steel grids of a LAN delta, bumping the version
+    /// once.
+    pub fn apply_dynamic_terrain(&mut self, bricks: &[bool], steels: &[bool]) {
+        if bricks.len() == self.bricks.len() {
+            self.bricks.copy_from_slice(bricks);
+        }
+        if steels.len() == self.steels.len() {
+            self.steels.copy_from_slice(steels);
+        }
+        self.version += 1;
+        tracing::trace!(version = self.version, "dynamic terrain applied");
+    }
+
+    /// Sets the eagle-broken flag without touching the terrain version.
+    pub fn set_eagle_broken(&mut self, broken: bool) {
+        self.eagle_broken = broken;
+    }
+
+    /// Brick grid as a flat array.
+    pub fn brick_cells(&self) -> &[bool] {
+        &self.bricks
+    }
+
+    /// Steel grid as a flat array.
+    pub fn steel_cells(&self) -> &[bool] {
+        &self.steels
+    }
+
+    /// River grid as a flat array.
+    pub fn river_cells(&self) -> &[bool] {
+        &self.rivers
+    }
+
+    /// Snow grid as a flat array.
+    pub fn snow_cells(&self) -> &[bool] {
+        &self.snows
+    }
+
+    /// Forest grid as a flat array.
+    pub fn forest_cells(&self) -> &[bool] {
+        &self.forests
+    }
+
     /// Eagle position, if the stage has one.
     pub fn eagle(&self) -> Option<Point> {
         self.eagle
