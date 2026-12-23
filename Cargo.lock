@@ -468,6 +468,7 @@ dependencies = [
 name = "bc-lan"
 version = "0.3.0"
 dependencies = [
+ "bc-core",
  "ron",
  "serde",
  "thiserror 2.0.21",

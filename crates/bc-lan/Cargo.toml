@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+bc-core = { path = "../bc-core" }
 ron = "0.12.3"
 serde = { version = "1.0.230", features = ["derive"] }
 thiserror = "2.0.21"
