@@ -8,6 +8,7 @@
 pub mod client;
 pub mod frame;
 pub mod input;
+pub mod lobby;
 pub mod pause;
 pub mod protocol;
 pub mod relay;
@@ -19,6 +20,9 @@ pub use frame::{
     SceneMirror, TerrainDelta,
 };
 pub use input::{decode_input, encode_input, sample_input, HostInput, InputSample, REMOTE_CONTROL};
+pub use lobby::{
+    result_line, ConnectionFocus, ListFocus, Lobby, LobbyAction, LobbyKey, LobbyPage, LobbyScreen,
+};
 pub use pause::{next_paused_by, GuestPause, HostPause, PauseRequest};
 pub use protocol::{
     LanResult, MessageTag, Role, RoomInfo, RoomStatus, ServerMessage, WireMessage, CONTROL_TYPES,
