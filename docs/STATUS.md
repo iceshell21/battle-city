@@ -678,9 +678,9 @@ Implementation status by task and milestone.
 | TASK-H-49 | M4 LAN multiplayer | Lobby render priority | done |
 | TASK-H-50 | M4 LAN multiplayer | Connection screen | done |
 | TASK-H-51 | M4 LAN multiplayer | Room list screen | done |
-| TASK-H-52 | M4 LAN multiplayer | Create screen | todo |
-| TASK-H-53 | M4 LAN multiplayer | Room screen: host | todo |
-| TASK-H-54 | M4 LAN multiplayer | Room screen: guest | todo |
+| TASK-H-52 | M4 LAN multiplayer | Create screen | done |
+| TASK-H-53 | M4 LAN multiplayer | Room screen: host | done |
+| TASK-H-54 | M4 LAN multiplayer | Room screen: guest | done |
 | TASK-H-55 | M4 LAN multiplayer | Result line | done |
 | TASK-H-56 | M4 LAN multiplayer | Host session setup | todo |
 | TASK-H-57 | M4 LAN multiplayer | Host broadcast cadence | todo |
