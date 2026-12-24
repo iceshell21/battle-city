@@ -5,6 +5,7 @@
 //! owns no game state: it only keeps rooms and forwards peer messages, exactly
 //! like the reference relay.
 
+pub mod battle;
 pub mod client;
 pub mod frame;
 pub mod input;
@@ -14,6 +15,10 @@ pub mod protocol;
 pub mod relay;
 pub mod wire;
 
+pub use battle::{
+    host_players, host_start_stage, pause_ui, GuestInputLoop, GuestRenderLoop, GuestRenderUpdate,
+    HostBattle, LanPauseItem, PauseMenuUi, PauseUi, STEP_MS,
+};
 pub use client::{GuestMirror, LanClient, LanState, LanStatus, PeerWire};
 pub use frame::{
     pack_bits, unpack_bits, FrameMessage, FrameMirror, MapFrame, SceneEncoder, SceneFrame,
