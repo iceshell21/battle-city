@@ -249,6 +249,9 @@ impl LanClient {
     }
 
     /// Opens the connection; idempotent while a socket exists.
+    ///
+    /// A retry after a lost connection starts a completely new connection from
+    /// the initial state, clearing the previous notice and last game result.
     pub fn connect(&mut self) {
         if self.socket_open {
             return;
@@ -262,6 +265,11 @@ impl LanClient {
     }
 
     /// Handles an unexpected socket close: the last result survives.
+    ///
+    /// There is no reconnection logic, session token or room resume: the
+    /// state resets to the initial values with status `closed`, the battle
+    /// mirror dropped and the notice `connection lost`. It is ignored when no
+    /// socket is open.
     pub fn connection_lost(&mut self) {
         if !self.socket_open {
             return;
@@ -289,7 +297,10 @@ impl LanClient {
     /// Routes one received text.
     ///
     /// Relay messages update the shared state; peer messages also update it
-    /// and are returned for dispatch to the battle components.
+    /// and are returned for dispatch to the battle components. Peer texts are
+    /// classified purely by their `t` field: the sender is not authenticated
+    /// and the direction is not checked, preserving the reference relay's
+    /// blind-trust policy.
     pub fn handle_message(&mut self, text: &str) -> Option<PeerWire> {
         if let Some(peer) = PeerWire::parse(text) {
             tracing::trace!(kind = %peer.t, "peer message routed");

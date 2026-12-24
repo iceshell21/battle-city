@@ -79,6 +79,98 @@ fn test_connect_lifecycle() {
 }
 
 #[test]
+fn test_connection_lost_resets_without_resume() {
+    let mut client = opened();
+    let rooms = ServerMessage::Rooms {
+        rooms: vec![room(1, false)],
+    };
+    client.handle_message(&text(&rooms));
+    room_message(&mut client, 2, true);
+    client.state.playing = true;
+    client.state.notice = Some(String::from("previous"));
+    let saved = LanResult {
+        stage_name: String::from("1"),
+        scores: vec![500],
+        cleared: false,
+    };
+    client.state.last_result = Some(saved.clone());
+    client.mirror = Some(GuestMirror::default());
+
+    client.connection_lost();
+    let state = client.state();
+    assert!(!client.socket_open());
+    assert!(client.mirror().is_none());
+    assert_eq!(state.status, LanStatus::Closed);
+    assert!(state.lan_urls.is_empty());
+    assert!(state.rooms.is_empty());
+    assert!(state.room.is_none());
+    assert!(state.role.is_none());
+    assert!(!state.playing);
+    assert_eq!(state.last_result, Some(saved), "the result survives");
+    assert_eq!(state.notice.as_deref(), Some("connection lost"));
+
+    client.connection_lost();
+    assert_eq!(
+        client.state().notice.as_deref(),
+        Some("connection lost"),
+        "a close without an open socket is ignored"
+    );
+    assert!(
+        client.create_room("a", "1").is_none(),
+        "no sends after loss"
+    );
+
+    client.connect();
+    assert!(client.socket_open());
+    assert_eq!(client.state().status, LanStatus::Connecting);
+    assert_eq!(client.state().last_result, None, "retry forgets the result");
+    assert_eq!(client.state().notice, None);
+    assert!(client.state().rooms.is_empty());
+    assert!(client.state().lan_urls.is_empty());
+    assert!(client.state().room.is_none());
+}
+
+#[test]
+fn test_accepts_forged_peer_end() {
+    let mut client = opened();
+    room_message(&mut client, 2, false);
+    assert_eq!(client.state().role, Some(Role::Host));
+    client.handle_message(&text(&PeerWire::start("1")));
+    assert!(
+        client.mirror().is_some(),
+        "a forged start from the guest is applied"
+    );
+
+    let forged = LanResult {
+        stage_name: String::from("1"),
+        scores: vec![999],
+        cleared: false,
+    };
+    let end = PeerWire::end(forged.clone());
+    let encoded = end.encode().expect("encode");
+    assert_eq!(client.handle_message(&encoded), Some(end));
+    assert!(!client.state().playing);
+    assert!(client.mirror().is_none());
+    assert_eq!(client.state().last_result, Some(forged));
+    assert_eq!(client.state().role, Some(Role::Host), "role is not checked");
+
+    let paused = PeerWire::paused(Some(Role::Guest));
+    assert_eq!(
+        client.handle_message(&paused.encode().expect("encode")),
+        Some(paused)
+    );
+    let room_like = "(t: \"room\", room: (id: 7, name: \"x\", stage: \"1\", players: 2, playing: true), role: Guest)";
+    let returned = client.handle_message(room_like).expect("peer returned");
+    assert_eq!(returned.t, "room");
+    assert_eq!(
+        client.state().room.as_ref().map(|room| room.id),
+        Some(1),
+        "a room-shaped peer map does not reach server handling"
+    );
+    assert_eq!(client.state().role, Some(Role::Host));
+}
+
+#[test]
 fn test_send_guard() {
     let mut client = LanClient::new();
     assert_eq!(client.create_room("a", "1"), None);

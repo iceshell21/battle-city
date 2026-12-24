@@ -689,10 +689,10 @@ Implementation status by task and milestone.
 | TASK-H-60 | M4 LAN multiplayer | Guest render loop | done |
 | TASK-H-61 | M4 LAN multiplayer | No prediction and no lockstep | done |
 | TASK-H-62 | M4 LAN multiplayer | Per-role pause UI | done |
-| TASK-H-63 | M4 LAN multiplayer | No reconnection or room resume | todo |
-| TASK-H-64 | M4 LAN multiplayer | Peer trust surface | todo |
-| TASK-H-65 | M4 LAN multiplayer | Relay shutdown | todo |
-| TASK-H-66 | M4 LAN multiplayer | LAN relay service | todo |
+| TASK-H-63 | M4 LAN multiplayer | No reconnection or room resume | done |
+| TASK-H-64 | M4 LAN multiplayer | Peer trust surface | done |
+| TASK-H-65 | M4 LAN multiplayer | Relay shutdown | done |
+| TASK-H-66 | M4 LAN multiplayer | LAN relay service | done |
 | TASK-I-09 | M5 Platform and data | Build-time version and build timestamp constants | todo |
 | TASK-I-15 | M5 Platform and data | Application entry wiring | todo |
 | TASK-J-01 | M6 Behavioral contracts | Eight-pixel alignment helpers | todo |

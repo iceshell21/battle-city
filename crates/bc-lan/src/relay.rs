@@ -139,6 +139,11 @@ impl Relay {
     }
 
     /// Handles a closed connection.
+    ///
+    /// It applies the same leave semantics as an explicit leave (a host
+    /// dissolves the room and notifies the guest, a guest frees the seat),
+    /// removes the connection and keeps no resume state: reconnecting creates
+    /// a brand-new identity with no memory of the previous room.
     pub fn disconnect(&mut self, client: ClientId) -> Vec<Outgoing> {
         let mut out = Vec::new();
         self.leave(client, &mut out);
@@ -149,8 +154,11 @@ impl Relay {
 
     /// Handles one text message of a client.
     ///
-    /// Malformed messages are dropped silently. Control types are handled by
-    /// the registry; anything else is forwarded verbatim to the room peer.
+    /// Malformed messages are dropped silently. The `info` probe answers the
+    /// room count to the requester only, and control types are handled by the
+    /// registry. Anything else is forwarded verbatim to the room peer with no
+    /// sender authentication or direction check, preserving the reference
+    /// relay's blind-trust policy.
     pub fn handle(&mut self, client: ClientId, text: &str) -> Vec<Outgoing> {
         let Some(tag) = MessageTag::parse(text) else {
             tracing::debug!(?client, "malformed message dropped");
@@ -457,6 +465,10 @@ enum RelayEvent {
 }
 
 /// Running TCP relay.
+///
+/// This is a standalone library service: it can run from the host mode or
+/// from any development or test adapter independent of the desktop app, and
+/// one port serves both the `info` probe and room traffic.
 pub struct LanRelay {
     local_addr: SocketAddr,
     shutdown: Arc<AtomicBool>,
@@ -486,7 +498,10 @@ impl LanRelay {
         self.local_addr
     }
 
-    /// Stops the relay, dropping every client connection.
+    /// Stops the relay, dropping every client connection abruptly.
+    ///
+    /// The listener and every connected socket are closed with no goodbye
+    /// message, and no state survives; calling it again is a no-op.
     pub fn shutdown(&mut self) {
         self.shutdown.store(true, Ordering::SeqCst);
         if let Some(handle) = self.thread.take() {
