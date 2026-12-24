@@ -682,13 +682,13 @@ Implementation status by task and milestone.
 | TASK-H-53 | M4 LAN multiplayer | Room screen: host | done |
 | TASK-H-54 | M4 LAN multiplayer | Room screen: guest | done |
 | TASK-H-55 | M4 LAN multiplayer | Result line | done |
-| TASK-H-56 | M4 LAN multiplayer | Host session setup | todo |
-| TASK-H-57 | M4 LAN multiplayer | Host broadcast cadence | todo |
-| TASK-H-58 | M4 LAN multiplayer | Host end-of-game | todo |
-| TASK-H-59 | M4 LAN multiplayer | Guest fixed-step input loop | todo |
-| TASK-H-60 | M4 LAN multiplayer | Guest render loop | todo |
-| TASK-H-61 | M4 LAN multiplayer | No prediction and no lockstep | todo |
-| TASK-H-62 | M4 LAN multiplayer | Per-role pause UI | todo |
+| TASK-H-56 | M4 LAN multiplayer | Host session setup | done |
+| TASK-H-57 | M4 LAN multiplayer | Host broadcast cadence | done |
+| TASK-H-58 | M4 LAN multiplayer | Host end-of-game | done |
+| TASK-H-59 | M4 LAN multiplayer | Guest fixed-step input loop | done |
+| TASK-H-60 | M4 LAN multiplayer | Guest render loop | done |
+| TASK-H-61 | M4 LAN multiplayer | No prediction and no lockstep | done |
+| TASK-H-62 | M4 LAN multiplayer | Per-role pause UI | done |
 | TASK-H-63 | M4 LAN multiplayer | No reconnection or room resume | todo |
 | TASK-H-64 | M4 LAN multiplayer | Peer trust surface | todo |
 | TASK-H-65 | M4 LAN multiplayer | Relay shutdown | todo |
