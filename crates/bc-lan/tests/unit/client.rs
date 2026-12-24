@@ -1,4 +1,6 @@
 use super::*;
+use crate::frame::MapFrame;
+use bc_core::map::TerrainMap;
 
 fn text<T: serde::Serialize>(value: &T) -> String {
     ron::ser::to_string(value).expect("encode")
@@ -156,12 +158,97 @@ fn test_start_creates_mirror() {
     assert!(client.state().last_result.is_none());
     assert_eq!(client.mirror().map(GuestMirror::frames), Some(0));
 
-    let frame = PeerWire {
-        t: String::from("f"),
-        ..PeerWire::default()
-    };
+    let frame = PeerWire::frame(FrameMessage::default());
     client.handle_message(&text(&frame));
     assert_eq!(client.mirror().map(GuestMirror::frames), Some(1));
+}
+
+#[test]
+fn test_frame_payload_reaches_mirror() {
+    let mut client = opened();
+    client.handle_message(&text(&PeerWire::start("1")));
+    let scene = SceneFrame {
+        id: 1,
+        time: 10.0,
+        eagle_broken: false,
+        map: Some(MapFrame::from_terrain(&TerrainMap::new())),
+        terrain: None,
+        tanks: Vec::new(),
+        bullets: Vec::new(),
+        explosions: Vec::new(),
+        power_ups: Vec::new(),
+        flickers: Vec::new(),
+        score_popups: Vec::new(),
+    };
+    let message = FrameMessage {
+        scene: Some(scene),
+        view: Some(String::from("battle")),
+        statistics: Some(Some(String::from("page"))),
+        sounds: vec![SoundName::Pause, SoundName::BulletShot],
+    };
+    let wire = PeerWire::frame(message.clone());
+    let encoded = wire.encode().expect("encode");
+    assert!(encoded.contains("scene"));
+    assert_eq!(
+        PeerWire::parse(&encoded).and_then(|peer| peer.frame_message()),
+        Some(message.clone())
+    );
+    client.handle_message(&encoded);
+    let mirror = client.mirror().expect("mirror");
+    assert_eq!(mirror.frames(), 1);
+    let frame_mirror = mirror.frame_mirror();
+    assert_eq!(frame_mirror.scene.id, 1);
+    assert_eq!(frame_mirror.scene.time, 10.0);
+    assert!(frame_mirror.scene.map.is_some());
+    assert_eq!(frame_mirror.view.as_deref(), Some("battle"));
+    assert_eq!(frame_mirror.statistics.as_deref(), Some("page"));
+    assert_eq!(
+        frame_mirror.sounds,
+        vec![SoundName::Pause, SoundName::BulletShot]
+    );
+
+    let cleared = FrameMessage {
+        statistics: Some(None),
+        ..FrameMessage::default()
+    };
+    let clear_wire = PeerWire::frame(cleared.clone());
+    let clear_text = clear_wire.encode().expect("encode");
+    assert!(clear_text.contains("scene"), "a null scene keeps its key");
+    assert!(clear_text.contains("statistics"));
+    assert_eq!(
+        PeerWire::parse(&clear_text).and_then(|peer| peer.frame_message()),
+        Some(cleared)
+    );
+    client.handle_message(&clear_text);
+    let mirror = client.mirror().expect("mirror");
+    assert_eq!(mirror.frames(), 2);
+    assert_eq!(mirror.frame_mirror().statistics, None);
+
+    let mut idle = opened();
+    idle.handle_message(&text(&PeerWire::frame(FrameMessage::default())));
+    assert!(idle.mirror().is_none(), "frames before start are ignored");
+}
+
+#[test]
+fn test_paused_wire_presence() {
+    let request = PeerWire::pause(true);
+    let encoded = request.encode().expect("encode");
+    assert!(encoded.contains("paused"));
+    assert!(!encoded.contains("by"));
+    assert_eq!(PeerWire::parse(&encoded), Some(request));
+
+    let resumed = PeerWire::paused(None);
+    let encoded = resumed.encode().expect("encode");
+    assert!(encoded.contains("by"), "a cleared pause still carries by");
+    let parsed = PeerWire::parse(&encoded).expect("parse");
+    assert_eq!(parsed.by, Some(None));
+    assert_eq!(parsed.paused_by(), None);
+
+    let paused = PeerWire::paused(Some(Role::Guest));
+    let encoded = paused.encode().expect("encode");
+    let parsed = PeerWire::parse(&encoded).expect("parse");
+    assert_eq!(parsed.by, Some(Some(Role::Guest)));
+    assert_eq!(parsed.paused_by(), Some(Role::Guest));
 }
 
 #[test]

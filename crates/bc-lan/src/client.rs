@@ -5,8 +5,10 @@
 //! lobby actions. Peer messages are returned to the caller for dispatch to the
 //! battle components.
 
+use bc_core::types::SoundName;
 use serde::{Deserialize, Serialize};
 
+use crate::frame::{FrameMessage, FrameMirror, SceneFrame};
 use crate::protocol::{LanResult, Role, RoomInfo, ServerMessage, WireMessage};
 
 /// Connection status of the lobby.
@@ -44,9 +46,10 @@ pub struct LanState {
 
 /// One peer message as a tagged RON map.
 ///
-/// The frame payload of `f` is added by the frame protocol slice; unknown
-/// fields are ignored here.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// The fields of all peer message kinds are flattened into one struct; unknown
+/// fields are ignored. Presence-aware outer options distinguish an absent key
+/// (not this message kind, or unchanged) from a present nullable value.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct PeerWire {
     /// Message type.
     pub t: String,
@@ -62,9 +65,24 @@ pub struct PeerWire {
     /// Requested pause state of `pause`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paused: Option<bool>,
-    /// Authoritative pause owner of `paused`.
+    /// Pause owner of `paused`: outer absent on other messages, inner `None`
+    /// means the pause was cleared.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub by: Option<Role>,
+    pub by: Option<Option<Role>>,
+    /// Scene snapshot of `f`: outer absent on other messages, inner `None`
+    /// is a null scene.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scene: Option<Option<SceneFrame>>,
+    /// Overlay view of `f`, only when it changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view: Option<String>,
+    /// Statistics snapshot of `f`: outer absent when unchanged, inner `None`
+    /// clears the result page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub statistics: Option<Option<String>>,
+    /// Sounds played since the previous frame.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sounds: Vec<SoundName>,
 }
 
 impl PeerWire {
@@ -86,6 +104,63 @@ impl PeerWire {
         }
     }
 
+    /// An `i` message with one encoded input sample.
+    pub fn input(bits: u8) -> Self {
+        Self {
+            t: String::from("i"),
+            b: Some(bits),
+            ..Self::default()
+        }
+    }
+
+    /// A `pause` request of the guest.
+    pub fn pause(paused: bool) -> Self {
+        Self {
+            t: String::from("pause"),
+            paused: Some(paused),
+            ..Self::default()
+        }
+    }
+
+    /// A `paused` notification of the host; `by` is `None` when resumed.
+    pub fn paused(by: Option<Role>) -> Self {
+        Self {
+            t: String::from("paused"),
+            by: Some(by),
+            ..Self::default()
+        }
+    }
+
+    /// An `f` broadcast frame.
+    pub fn frame(message: FrameMessage) -> Self {
+        Self {
+            t: String::from("f"),
+            scene: Some(message.scene),
+            view: message.view,
+            statistics: message.statistics,
+            sounds: message.sounds,
+            ..Self::default()
+        }
+    }
+
+    /// Pause owner carried by a `paused` message, `None` when absent or cleared.
+    pub fn paused_by(&self) -> Option<Role> {
+        self.by.flatten()
+    }
+
+    /// Frame payload of an `f` message, `None` for other message types.
+    pub fn frame_message(&self) -> Option<FrameMessage> {
+        if self.t != "f" {
+            return None;
+        }
+        Some(FrameMessage {
+            scene: self.scene.clone().flatten(),
+            view: self.view.clone(),
+            statistics: self.statistics.clone(),
+            sounds: self.sounds.clone(),
+        })
+    }
+
     /// Parses a RON peer message, `None` when it is not one.
     pub fn parse(text: &str) -> Option<Self> {
         ron::from_str(text).ok()
@@ -99,23 +174,33 @@ impl PeerWire {
 
 /// Guest-side frame mirror.
 ///
-/// The frame protocol (scene encoding, terrain deltas, entity reconstruction)
-/// is a later slice; for now the mirror only proves its lifecycle: created on
-/// `start` before any view exists, fed by every `f`, cleared on `end`.
-#[derive(Debug, Default, PartialEq, Eq)]
+/// It owns a [`FrameMirror`] created on `start` before any view exists, fed by
+/// every `f` payload, and cleared on `end`; frames that arrive before the guest
+/// renderer is initialized stay in the mirror.
+#[derive(Debug, Default)]
 pub struct GuestMirror {
-    frames: u64,
+    frame: FrameMirror,
 }
 
 impl GuestMirror {
     /// Number of frames applied so far.
     pub fn frames(&self) -> u64 {
-        self.frames
+        self.frame.frames
     }
 
-    /// Applies one frame; the frame payload is a later slice.
-    fn apply_frame(&mut self) {
-        self.frames += 1;
+    /// Read access to the frame mirror.
+    pub fn frame_mirror(&self) -> &FrameMirror {
+        &self.frame
+    }
+
+    /// Mutable access for the render loop to drain sounds.
+    pub fn frame_mirror_mut(&mut self) -> &mut FrameMirror {
+        &mut self.frame
+    }
+
+    /// Applies one frame message.
+    fn apply_frame(&mut self, message: &FrameMessage) {
+        self.frame.apply(message);
     }
 }
 
@@ -151,6 +236,11 @@ impl LanClient {
     /// Guest mirror of the current game, if a game started.
     pub fn mirror(&self) -> Option<&GuestMirror> {
         self.mirror.as_ref()
+    }
+
+    /// Mutable guest mirror for the render loop.
+    pub fn mirror_mut(&mut self) -> Option<&mut GuestMirror> {
+        self.mirror.as_mut()
     }
 
     /// Whether a socket exists.
@@ -279,7 +369,9 @@ impl LanClient {
             }
             "f" => {
                 if let Some(mirror) = &mut self.mirror {
-                    mirror.apply_frame();
+                    if let Some(message) = peer.frame_message() {
+                        mirror.apply_frame(&message);
+                    }
                 }
             }
             "end" => {
