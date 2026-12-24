@@ -155,6 +155,146 @@ fn test_room_list_keys() {
 }
 
 #[test]
+fn test_create_keys() {
+    let stages: Vec<String> = vec![String::from("1"), String::from("2"), String::from("3")];
+    let mut lobby = Lobby::new();
+    assert_eq!(lobby.create.focus, CreateFocus::Create);
+    lobby.handle_create_key(LobbyKey::Down, &stages);
+    assert_eq!(lobby.create.focus, CreateFocus::Name);
+    lobby.handle_create_key(LobbyKey::Up, &stages);
+    assert_eq!(lobby.create.focus, CreateFocus::Create, "rows wrap");
+
+    lobby.create.focus = CreateFocus::Stage;
+    lobby.handle_create_key(LobbyKey::Left, &stages);
+    assert_eq!(lobby.create.stage_index, 0, "clamped at the first stage");
+    lobby.handle_create_key(LobbyKey::Right, &stages);
+    assert_eq!(lobby.create.stage_index, 1);
+    lobby.handle_create_key(LobbyKey::Right, &stages);
+    lobby.handle_create_key(LobbyKey::Right, &stages);
+    assert_eq!(lobby.create.stage_index, 2, "clamped at the last stage");
+    lobby.handle_create_key(LobbyKey::Confirm, &stages);
+    assert_eq!(lobby.create.focus, CreateFocus::Create);
+
+    lobby.handle_create_key(LobbyKey::Left, &stages);
+    assert_eq!(lobby.create.focus, CreateFocus::Cancel);
+    lobby.handle_create_key(LobbyKey::Right, &stages);
+    assert_eq!(lobby.create.focus, CreateFocus::Create);
+
+    lobby.create.focus = CreateFocus::Name;
+    lobby.handle_create_key(LobbyKey::Confirm, &stages);
+    assert!(lobby.create.editing);
+    lobby.handle_create_key(LobbyKey::Down, &stages);
+    assert_eq!(
+        lobby.create.focus,
+        CreateFocus::Name,
+        "menu keys are disabled while editing"
+    );
+    for character in "abcdefghijklmnop".chars() {
+        lobby.create.name_key(NameKey::Char(character));
+    }
+    assert_eq!(lobby.create.name.chars().count(), 12);
+    lobby.create.name_key(NameKey::Backspace);
+    assert_eq!(lobby.create.name.chars().count(), 11);
+    lobby.create.name_key(NameKey::Enter);
+    assert!(!lobby.create.editing);
+
+    lobby.create.name = String::from("  my room  ");
+    lobby.create.focus = CreateFocus::Create;
+    assert_eq!(
+        lobby.handle_create_key(LobbyKey::Confirm, &stages),
+        LobbyAction::Create {
+            name: String::from("my room"),
+            stage: String::from("3")
+        }
+    );
+    lobby.create.focus = CreateFocus::Cancel;
+    assert_eq!(
+        lobby.handle_create_key(LobbyKey::Confirm, &stages),
+        LobbyAction::Navigate(LobbyPage::List)
+    );
+}
+
+#[test]
+fn test_room_host_keys() {
+    let stages: Vec<String> = vec![String::from("1"), String::from("2")];
+    let mut lobby = Lobby::new();
+    let mut state = state();
+    state.role = Some(Role::Host);
+    state.room = Some(room(1, 1, false));
+    assert_eq!(lobby.room_focus, RoomFocus::Start);
+    assert_eq!(
+        lobby.handle_room_key(LobbyKey::Confirm, &state, &stages),
+        LobbyAction::None,
+        "one player cannot start"
+    );
+    state.room.as_mut().expect("room").players = 2;
+    assert_eq!(
+        lobby.handle_room_key(LobbyKey::Confirm, &state, &stages),
+        LobbyAction::Start
+    );
+    lobby.handle_room_key(LobbyKey::Down, &state, &stages);
+    assert_eq!(lobby.room_focus, RoomFocus::Leave);
+    lobby.handle_room_key(LobbyKey::Down, &state, &stages);
+    assert_eq!(lobby.room_focus, RoomFocus::Stage);
+    assert_eq!(
+        lobby.handle_room_key(LobbyKey::Right, &state, &stages),
+        LobbyAction::SetStage(String::from("2"))
+    );
+    assert_eq!(
+        lobby.handle_room_key(LobbyKey::Left, &state, &stages),
+        LobbyAction::SetStage(String::from("1"))
+    );
+    assert_eq!(
+        lobby.handle_room_key(LobbyKey::Back, &state, &stages),
+        LobbyAction::Leave
+    );
+    state.room = None;
+    assert_eq!(
+        lobby.handle_room_key(LobbyKey::Confirm, &state, &stages),
+        LobbyAction::Navigate(LobbyPage::List)
+    );
+}
+
+#[test]
+fn test_room_guest_keys() {
+    let stages = vec![String::from("1")];
+    let mut lobby = Lobby::new();
+    let mut state = state();
+    state.role = Some(Role::Guest);
+    state.room = Some(room(1, 2, false));
+    assert_eq!(
+        lobby.handle_room_key(LobbyKey::Confirm, &state, &stages),
+        LobbyAction::Leave
+    );
+    assert_eq!(
+        lobby.handle_room_key(LobbyKey::Up, &state, &stages),
+        LobbyAction::None
+    );
+    assert_eq!(
+        lobby.handle_room_key(LobbyKey::Back, &state, &stages),
+        LobbyAction::Leave
+    );
+}
+
+#[test]
+fn test_seats_and_status() {
+    let mut state = state();
+    state.role = Some(Role::Host);
+    state.room = Some(room(1, 1, false));
+    let rows = seats(&state);
+    assert_eq!(rows[0].label, "Ⅰp");
+    assert!(rows[0].own);
+    assert!(!rows[1].ready);
+    assert_eq!(room_status(&state), "waiting for Ⅱp to join");
+    state.room.as_mut().expect("room").players = 2;
+    assert!(seats(&state)[1].ready);
+    assert_eq!(room_status(&state), "press fire to start");
+    state.role = Some(Role::Guest);
+    assert!(seats(&state)[1].own);
+    assert_eq!(room_status(&state), "waiting for Ⅰp to start");
+}
+
+#[test]
 fn test_result_line() {
     let result = LanResult {
         stage_name: String::from("3"),

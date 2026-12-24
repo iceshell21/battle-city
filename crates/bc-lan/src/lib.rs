@@ -21,7 +21,8 @@ pub use frame::{
 };
 pub use input::{decode_input, encode_input, sample_input, HostInput, InputSample, REMOTE_CONTROL};
 pub use lobby::{
-    result_line, ConnectionFocus, ListFocus, Lobby, LobbyAction, LobbyKey, LobbyPage, LobbyScreen,
+    result_line, room_status, seats, ConnectionFocus, CreateFocus, CreateForm, ListFocus, Lobby,
+    LobbyAction, LobbyKey, LobbyPage, LobbyScreen, NameKey, RoomFocus, Seat,
 };
 pub use pause::{next_paused_by, GuestPause, HostPause, PauseRequest};
 pub use protocol::{
