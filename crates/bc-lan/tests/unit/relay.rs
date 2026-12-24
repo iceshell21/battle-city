@@ -1,6 +1,9 @@
 use std::net::Ipv4Addr;
+use std::time::Duration;
 
 use super::*;
+use crate::client::PeerWire;
+use crate::protocol::LanResult;
 use crate::wire::{read_frame, write_frame};
 
 const HOST: ClientId = ClientId(1);
@@ -374,6 +377,34 @@ fn test_share_address() {
     );
 }
 
+fn bind_test_relay() -> LanRelay {
+    LanRelay::bind(&RelayConfig {
+        host: String::from("127.0.0.1"),
+        port: 0,
+        lan_urls: Vec::new(),
+    })
+    .expect("bind")
+}
+
+fn connect_stream(relay: &LanRelay) -> TcpStream {
+    let stream = TcpStream::connect(relay.local_addr()).expect("connect");
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .expect("read timeout");
+    stream
+}
+
+fn read_server(stream: &mut TcpStream) -> ServerMessage {
+    let text = read_frame(stream)
+        .expect("read frame")
+        .expect("frame before end");
+    ron::from_str(&text).expect("server message")
+}
+
+fn send_text(stream: &mut TcpStream, text: &str) {
+    write_frame(stream, text).expect("write frame");
+}
+
 #[test]
 fn test_relay_service_round_trip() {
     let mut relay = LanRelay::bind(&RelayConfig {
@@ -401,4 +432,333 @@ fn test_relay_service_round_trip() {
             Err(_) => break,
         }
     }
+}
+
+#[test]
+fn test_reconnect_starts_fresh() {
+    let mut relay = two_players();
+    let playing = WireMessage::playing(true).encode().expect("encode");
+    relay.handle(HOST, &playing);
+
+    let out = relay.disconnect(GUEST);
+    assert!(messages(&out, GUEST).is_empty());
+    assert!(matches!(
+        messages(&out, HOST).as_slice(),
+        [ServerMessage::Room { room, role: Role::Host }] if room.players == 1 && !room.playing
+    ));
+    assert!(
+        relay.handle(GUEST, "(t: \"i\", b: 1)").is_empty(),
+        "a closed identity is forgotten"
+    );
+
+    let fresh = ClientId(4);
+    let out = relay.connect(fresh);
+    assert_eq!(
+        server(&out[0].text),
+        ServerMessage::Hello {
+            lan_urls: vec![String::from("192.168.0.5:8080")]
+        }
+    );
+    assert!(matches!(
+        &server(&out[1].text),
+        ServerMessage::Rooms { rooms }
+            if rooms.len() == 1 && rooms[0].players == 1 && !rooms[0].playing
+    ));
+    let out = join(&mut relay, fresh, 1);
+    assert!(matches!(
+        messages(&out, fresh).as_slice(),
+        [ServerMessage::Room { room, role: Role::Guest }] if room.players == 2
+    ));
+
+    let out = relay.disconnect(HOST);
+    assert_eq!(messages(&out, fresh)[0], ServerMessage::RoomClosed);
+    let new_host = ClientId(5);
+    let out = relay.connect(new_host);
+    assert!(matches!(
+        &server(&out[1].text),
+        ServerMessage::Rooms { rooms } if rooms.is_empty()
+    ));
+    let out = join(&mut relay, new_host, 1);
+    assert_eq!(
+        messages(&out, new_host)[0],
+        ServerMessage::Error {
+            message: String::from("room is gone")
+        }
+    );
+}
+
+#[test]
+fn test_relay_close_dissolves_room() {
+    let relay = bind_test_relay();
+    let mut host = connect_stream(&relay);
+    assert!(matches!(
+        read_server(&mut host),
+        ServerMessage::Hello { .. }
+    ));
+    assert!(matches!(
+        read_server(&mut host),
+        ServerMessage::Rooms { rooms } if rooms.is_empty()
+    ));
+    send_text(
+        &mut host,
+        &WireMessage::create("duel", "1").encode().expect("encode"),
+    );
+    assert!(matches!(
+        read_server(&mut host),
+        ServerMessage::Room { room, role: Role::Host } if room.players == 1
+    ));
+
+    let mut guest = connect_stream(&relay);
+    assert!(matches!(
+        read_server(&mut guest),
+        ServerMessage::Hello { .. }
+    ));
+    assert!(matches!(
+        read_server(&mut guest),
+        ServerMessage::Rooms { rooms } if rooms.len() == 1
+    ));
+    send_text(&mut guest, &WireMessage::join(1).encode().expect("encode"));
+    assert!(matches!(
+        read_server(&mut guest),
+        ServerMessage::Room { room, role: Role::Guest } if room.players == 2
+    ));
+    assert!(matches!(
+        read_server(&mut host),
+        ServerMessage::Room { room, role: Role::Host } if room.players == 2
+    ));
+    send_text(
+        &mut host,
+        &WireMessage::playing(true).encode().expect("encode"),
+    );
+    assert!(matches!(
+        read_server(&mut host),
+        ServerMessage::Room { room, .. } if room.playing
+    ));
+    assert!(matches!(
+        read_server(&mut guest),
+        ServerMessage::Room { room, .. } if room.playing
+    ));
+
+    guest
+        .shutdown(std::net::Shutdown::Both)
+        .expect("close guest");
+    drop(guest);
+    match read_server(&mut host) {
+        ServerMessage::Room {
+            room,
+            role: Role::Host,
+        } => {
+            assert_eq!(room.players, 1);
+            assert!(!room.playing);
+        }
+        other => panic!("unexpected host message: {other:?}"),
+    }
+
+    let mut back = connect_stream(&relay);
+    assert!(matches!(
+        read_server(&mut back),
+        ServerMessage::Hello { .. }
+    ));
+    assert!(matches!(
+        read_server(&mut back),
+        ServerMessage::Rooms { rooms }
+            if rooms.len() == 1 && rooms[0].players == 1 && !rooms[0].playing
+    ));
+    send_text(&mut back, &WireMessage::info().encode().expect("encode"));
+    assert_eq!(
+        read_server(&mut back),
+        ServerMessage::Info { rooms: 1 },
+        "the seat is free and reconnect has no resume state"
+    );
+    send_text(&mut back, &WireMessage::join(1).encode().expect("encode"));
+    assert!(matches!(
+        read_server(&mut back),
+        ServerMessage::Room { room, role: Role::Guest } if room.players == 2
+    ));
+    assert!(matches!(
+        read_server(&mut host),
+        ServerMessage::Room { room, role: Role::Host } if room.players == 2
+    ));
+
+    host.shutdown(std::net::Shutdown::Both).expect("close host");
+    drop(host);
+    assert_eq!(read_server(&mut back), ServerMessage::RoomClosed);
+    assert!(matches!(
+        read_server(&mut back),
+        ServerMessage::Rooms { rooms } if rooms.is_empty()
+    ));
+
+    let mut fresh_host = connect_stream(&relay);
+    assert!(matches!(
+        read_server(&mut fresh_host),
+        ServerMessage::Hello { .. }
+    ));
+    assert!(matches!(
+        read_server(&mut fresh_host),
+        ServerMessage::Rooms { rooms } if rooms.is_empty()
+    ));
+    send_text(
+        &mut fresh_host,
+        &WireMessage::join(1).encode().expect("encode"),
+    );
+    assert_eq!(
+        read_server(&mut fresh_host),
+        ServerMessage::Error {
+            message: String::from("room is gone")
+        }
+    );
+    assert!(matches!(
+        read_server(&mut fresh_host),
+        ServerMessage::Rooms { rooms } if rooms.is_empty()
+    ));
+}
+
+#[test]
+fn test_forwards_blind_peer_messages() {
+    let mut relay = two_players();
+    let forged_end = PeerWire::end(LanResult {
+        stage_name: String::from("1"),
+        scores: vec![999],
+        cleared: false,
+    })
+    .encode()
+    .expect("encode");
+    assert_eq!(
+        relay.handle(GUEST, &forged_end),
+        vec![Outgoing {
+            to: HOST,
+            text: forged_end.clone()
+        }],
+        "a guest can send end-shaped peer data"
+    );
+
+    let room_like = "(t: \"room\", room: (id: 1, name: \"duel\", stage: \"1\", players: 2, playing: false), role: Host)";
+    assert_eq!(
+        relay.handle(GUEST, room_like),
+        vec![Outgoing {
+            to: HOST,
+            text: String::from(room_like)
+        }]
+    );
+
+    let paused = PeerWire::paused(Some(Role::Guest))
+        .encode()
+        .expect("encode");
+    assert_eq!(
+        relay.handle(GUEST, &paused),
+        vec![Outgoing {
+            to: HOST,
+            text: paused
+        }]
+    );
+
+    let pause = PeerWire::pause(true).encode().expect("encode");
+    assert_eq!(
+        relay.handle(HOST, &pause),
+        vec![Outgoing {
+            to: GUEST,
+            text: pause.clone()
+        }],
+        "a host can send pause-shaped data"
+    );
+    assert_eq!(
+        relay.handle(GUEST, &pause)[0].to,
+        HOST,
+        "the guest direction is not rejected either"
+    );
+
+    let server_shaped = ServerMessage::Hello {
+        lan_urls: Vec::new(),
+    }
+    .encode()
+    .expect("encode");
+    assert!(
+        relay.handle(GUEST, &server_shaped).is_empty(),
+        "relay enum text is not forwarded as a tagged peer map"
+    );
+    assert!(relay.handle(GUEST, "not ron").is_empty());
+}
+
+#[test]
+fn test_relay_shutdown_drops_clients() {
+    let mut relay = bind_test_relay();
+    let addr = relay.local_addr();
+    let mut first = connect_stream(&relay);
+    let mut second = connect_stream(&relay);
+    for stream in [&mut first, &mut second] {
+        assert!(matches!(read_server(stream), ServerMessage::Hello { .. }));
+        assert!(matches!(read_server(stream), ServerMessage::Rooms { .. }));
+    }
+
+    relay.shutdown();
+    for stream in [&mut first, &mut second] {
+        if let Ok(Some(text)) = read_frame(stream) {
+            panic!("unexpected frame after shutdown: {text}");
+        }
+    }
+    relay.shutdown();
+    assert_eq!(relay.local_addr(), addr);
+    assert!(
+        TcpStream::connect_timeout(&addr, Duration::from_millis(500)).is_err(),
+        "the listener is closed"
+    );
+}
+
+#[test]
+fn test_probe_is_not_forwarded() {
+    let mut relay = two_players();
+    let probe = WireMessage::info().encode().expect("encode");
+    let out = relay.handle(HOST, &probe);
+    assert_eq!(messages(&out, HOST), vec![ServerMessage::Info { rooms: 1 }]);
+    assert!(
+        messages(&out, GUEST).is_empty(),
+        "the probe is not forwarded"
+    );
+
+    relay.connect(LOBBY);
+    let out = relay.handle(LOBBY, &probe);
+    assert_eq!(
+        messages(&out, LOBBY),
+        vec![ServerMessage::Info { rooms: 1 }]
+    );
+    assert!(messages(&out, HOST).is_empty());
+    assert!(messages(&out, GUEST).is_empty());
+    assert_eq!(relay.room_count(), 1);
+}
+
+#[test]
+fn test_relay_service_serves_probe() {
+    let relay = bind_test_relay();
+    let mut first = connect_stream(&relay);
+    assert!(matches!(
+        read_server(&mut first),
+        ServerMessage::Hello { .. }
+    ));
+    assert!(matches!(
+        read_server(&mut first),
+        ServerMessage::Rooms { rooms } if rooms.is_empty()
+    ));
+    send_text(&mut first, &WireMessage::info().encode().expect("encode"));
+    assert_eq!(read_server(&mut first), ServerMessage::Info { rooms: 0 });
+
+    send_text(
+        &mut first,
+        &WireMessage::create("dev", "2").encode().expect("encode"),
+    );
+    assert!(matches!(
+        read_server(&mut first),
+        ServerMessage::Room { room, role: Role::Host } if room.name == "dev"
+    ));
+
+    let mut second = connect_stream(&relay);
+    assert!(matches!(
+        read_server(&mut second),
+        ServerMessage::Hello { .. }
+    ));
+    assert!(matches!(
+        read_server(&mut second),
+        ServerMessage::Rooms { rooms } if rooms.len() == 1
+    ));
+    send_text(&mut second, &WireMessage::info().encode().expect("encode"));
+    assert_eq!(read_server(&mut second), ServerMessage::Info { rooms: 1 });
 }
