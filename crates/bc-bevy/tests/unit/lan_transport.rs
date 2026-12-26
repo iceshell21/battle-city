@@ -125,12 +125,14 @@ fn test_transport_delivers_peer_messages() {
         other => panic!("unexpected: {other:?}"),
     };
     assert!(guest.send(WireMessage::join(room_id).encode().unwrap()));
-    wait_for_server(&host, |message| {
-        matches!(message, ServerMessage::Room { room, .. } if room.players == 2)
-    });
-    wait_for_server(&guest, |message| {
-        matches!(message, ServerMessage::Room { room, .. } if room.players == 2)
-    });
+    wait_for_server(
+        &host,
+        |message| matches!(message, ServerMessage::Room { room, .. } if room.players == 2),
+    );
+    wait_for_server(
+        &guest,
+        |message| matches!(message, ServerMessage::Room { room, .. } if room.players == 2),
+    );
 
     let peer = PeerWire::input(5).encode().unwrap();
     assert!(guest.send(peer));
