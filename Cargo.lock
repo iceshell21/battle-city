@@ -448,6 +448,7 @@ name = "bc-bevy"
 version = "0.3.0"
 dependencies = [
  "bc-core",
+ "bc-lan",
  "bevy",
  "ron",
  "serde",
