@@ -43,10 +43,16 @@ pub struct StatisticsLayer;
 #[derive(Component, Debug, Clone, Copy)]
 pub struct PauseLayer;
 
+/// Marker of the full-screen lobby overlay sprite.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct LobbyLayer;
+
 /// Z of the statistics overlay: above every battlefield layer, below the HUD.
 pub const STATISTICS_Z: f32 = 9.5;
 /// Z of the pause menu: above the HUD.
 pub const PAUSE_Z: f32 = 11.0;
+/// Z of the lobby overlay: above the HUD, below the pause menu.
+pub const LOBBY_Z: f32 = 10.5;
 
 /// Visibility of the blinking overlay widgets at one instant.
 ///
@@ -371,6 +377,12 @@ pub(crate) fn spawn_hud(root: &mut ChildSpawnerCommands) {
         Visibility::Hidden,
     ));
     root.spawn((HudLayer, Sprite::default(), at(HUD_Z)));
+    root.spawn((
+        LobbyLayer,
+        Sprite::default(),
+        at(LOBBY_Z),
+        Visibility::Hidden,
+    ));
     root.spawn((
         PauseLayer,
         Sprite::default(),
