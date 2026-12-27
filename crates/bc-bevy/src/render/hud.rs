@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use bc_core::constants::{BLOCK_SIZE, PLAYER1_SPAWN, PLAYER2_SPAWN};
 use bc_core::session::{GameSession, Pilot, SessionPhase};
 use bevy::prelude::*;
+use serde::{Deserialize, Serialize};
 
 use super::atlas::image_from_canvas;
 use super::draw::PixelCanvas;
@@ -139,7 +140,7 @@ pub struct HudRender {
 }
 
 /// Snapshot of the battle HUD state.
-#[derive(Resource, Debug, Clone, PartialEq)]
+#[derive(Resource, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HudView {
     /// Whether the HUD column and borrow hints are shown.
     pub hud_visible: bool,

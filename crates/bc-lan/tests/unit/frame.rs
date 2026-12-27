@@ -127,6 +127,19 @@ fn test_encoder_new_scene_increments_id() {
 }
 
 #[test]
+fn test_detect_new_scene_stage_in_same_storage() {
+    let mut slot = Some(scene());
+    let mut encoder = SceneEncoder::new();
+    let first = encoder.encode(slot.as_ref()).expect("frame");
+    assert_eq!(first.id, 1);
+    assert!(first.map.is_some());
+    slot.as_mut().expect("scene").stage_number = 2;
+    let second = encoder.encode(slot.as_ref()).expect("frame");
+    assert_eq!(second.id, 2);
+    assert!(second.map.is_some());
+}
+
+#[test]
 fn test_mirror_gating() {
     let mut mirror = SceneMirror::default();
     mirror.apply(Some(&base_frame(1, 5.0)));
