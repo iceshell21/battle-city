@@ -5,6 +5,7 @@
 //! asymmetry is deliberate and preserved.
 
 use bevy::prelude::*;
+use serde::{Deserialize, Serialize};
 
 /// Points per destroyed tank by level (basic, fast, power, armor).
 pub const TANK_KILL_SCORE: [i32; 4] = [100, 200, 300, 400];
@@ -100,7 +101,7 @@ use crate::render::draw::PixelCanvas;
 use crate::render::text::draw_text;
 
 /// Snapshot shown by the statistics screen.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct StatisticsView {
     /// Stage name.
     pub stage_name: String,

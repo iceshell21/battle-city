@@ -348,7 +348,7 @@ pub struct FrameMessage {
 /// Encodes a battle scene into frames, sending only what changed.
 #[derive(Debug, Default)]
 pub struct SceneEncoder {
-    scene: Option<usize>,
+    scene: Option<(usize, u32)>,
     scene_id: u32,
     terrain_version: Option<u32>,
 }
@@ -410,9 +410,9 @@ impl SceneEncoder {
                 .map(ScorePopupFrame::from_score_popup)
                 .collect(),
         };
-        let address = std::ptr::from_ref(scene) as usize;
-        if self.scene != Some(address) {
-            self.scene = Some(address);
+        let identity = (std::ptr::from_ref(scene) as usize, scene.stage_number);
+        if self.scene != Some(identity) {
+            self.scene = Some(identity);
             self.scene_id += 1;
             frame.id = self.scene_id;
             frame.map = Some(MapFrame::from_terrain(map));
