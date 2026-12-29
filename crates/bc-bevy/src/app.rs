@@ -5,6 +5,7 @@ use bevy::window::WindowResolution;
 
 use crate::audio::SoundPlugin;
 use crate::input::InputPlugin;
+use crate::lan::runtime::LanRuntimePlugin;
 use crate::render::{stage, RenderPlugin, FIELD_COLOR, WINDOW_HEIGHT, WINDOW_TITLE, WINDOW_WIDTH};
 use crate::screens::battle::BattlePlugin;
 use crate::screens::NavigationPlugin;
@@ -35,6 +36,7 @@ pub fn run() {
             NavigationPlugin,
             StorePlugin,
             BattlePlugin,
+            LanRuntimePlugin,
             crate::render::ui::UiPlugin,
         ))
         .run();
