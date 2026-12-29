@@ -1111,7 +1111,7 @@ fn step_lan_battle(mut runtime: NonSendMut<LanRuntime>, mut audio: ResMut<AudioM
 }
 
 /// Starts the in-process relay host when `BC_RELAY_HOST` is enabled.
-fn start_relay_host(mut commands: Commands, existing: Option<Res<RelayHost>>) {
+pub(crate) fn start_relay_host(mut commands: Commands, existing: Option<Res<RelayHost>>) {
     if existing.is_some() {
         return;
     }
