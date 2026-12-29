@@ -1,17 +1,27 @@
 //! Title screen model: menu choices, navigation, score line and the options
 //! shortcut rule.
 
+use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::sync::Mutex;
+
 use bc_core::constants::BLOCK_SIZE;
 use bc_core::systems::input::{KeyCode, PlayerControls};
-use bevy::input::keyboard::KeyCode as PhysicalKey;
+use bevy::ecs::system::SystemParam;
+use bevy::input::keyboard::{KeyCode as PhysicalKey, KeyboardInput};
+use bevy::input::ButtonState;
 use bevy::prelude::*;
 
-use crate::input::Bindings;
-use crate::render::atlas::{MissingTexture, SpriteAtlas};
+use crate::input::{physical_key, Bindings};
+use crate::lan::transport::relay_reachable;
+use crate::render::atlas::{image_from_canvas, MissingTexture, SharedAtlas, SpriteAtlas};
 use crate::render::draw::PixelCanvas;
+use crate::render::hud::TitleLayer;
 use crate::render::terrain::brick_shape;
 use crate::render::text::{draw_text, draw_text_half, text_width};
-use crate::screens::route::{LobbyView, Route};
+use crate::render::ui::{ScreenPointer, TextButton};
+use crate::render::RenderSet;
+use crate::screens::battle::BattleSet;
+use crate::screens::route::{LobbyView, Route, RouteHistory};
 use crate::store::{format_score, UiStore};
 
 /// One title menu choice.
@@ -224,6 +234,9 @@ pub fn draw_score_line(canvas: &mut PixelCanvas, store: &UiStore) {
     );
 }
 
+/// Logical code of the `O` key used by the options shortcut rule.
+pub const OPTIONS_SHORTCUT_KEY: KeyCode = KeyCode::new(77);
+
 /// Whether the `O` options shortcut is free: no player binds that key.
 pub fn options_shortcut_allowed(bindings: &Bindings, o: KeyCode) -> bool {
     !bindings
@@ -394,7 +407,7 @@ pub fn render_title(
     atlas: &SpriteAtlas,
 ) -> Result<PixelCanvas, MissingTexture> {
     let mut canvas = render_title_content(view, store, atlas)?;
-    let version = format!("v{}", env!("CARGO_PKG_VERSION"));
+    let version = format!("v{}", about_version());
     draw_text_half(&mut canvas, &version, 8, 232, GRAY_TEXT);
     draw_gear(&mut canvas, 224, 228);
     draw_text(&mut canvas, "?", 240, 228, Color::WHITE);
@@ -615,8 +628,9 @@ pub fn about_version() -> &'static str {
 
 /// Build timestamp shown in the about dialog.
 ///
-/// The value is injected at build time from `BC_BUILD_TIME`; until the build
-/// pipeline provides it, the dialog shows `unknown`.
+/// The value is injected at build time by `build.rs` as a locale-style local
+/// timestamp (`YYYY/M/D HH:MM:SS`), or from an explicit `BC_BUILD_TIME`
+/// environment override. Without either it falls back to `unknown`.
 pub fn about_build() -> &'static str {
     option_env!("BC_BUILD_TIME").unwrap_or("unknown")
 }
@@ -903,6 +917,470 @@ pub fn gear_hit_area() -> (i32, i32, i32, i32) {
 pub fn gear_contains(x: i32, y: i32) -> bool {
     let (gx, gy, width, height) = gear_hit_area();
     (gx..gx + width).contains(&x) && (gy..gy + height).contains(&y)
+}
+
+/// Help columns of the title screen.
+pub fn title_help_columns() -> Vec<Vec<HelpSection>> {
+    vec![vec![HelpSection {
+        title: None,
+        rows: vec![
+            HelpRow {
+                keys: "up/down",
+                action: "select",
+            },
+            HelpRow {
+                keys: "fire",
+                action: "confirm",
+            },
+            HelpRow {
+                keys: "o",
+                action: "options",
+            },
+        ],
+    }]]
+}
+
+/// Maps one key to a title menu key: arrows, Enter and both players' bindings.
+pub fn title_menu_key(key: PhysicalKey, controls: &[PlayerControls]) -> Option<MenuKey> {
+    match key {
+        PhysicalKey::ArrowUp => return Some(MenuKey::Up),
+        PhysicalKey::ArrowDown => return Some(MenuKey::Down),
+        PhysicalKey::Enter => return Some(MenuKey::Confirm),
+        _ => {}
+    }
+    for control in controls {
+        for (code, menu) in [
+            (control.fire, MenuKey::Confirm),
+            (control.up, MenuKey::Up),
+            (control.down, MenuKey::Down),
+        ] {
+            if physical_key(code) == Some(key) {
+                return Some(menu);
+            }
+        }
+    }
+    None
+}
+
+/// State of the title screen: menu view and open overlays.
+#[derive(Resource, Debug, Default, PartialEq, Eq)]
+pub struct TitleScreen {
+    /// Menu and LAN entry state.
+    pub view: TitleView,
+    /// About dialog state.
+    pub about: AboutState,
+    /// Help overlay state.
+    pub help: HelpState,
+}
+
+impl TitleScreen {
+    /// Creates the screen with the LAN entry enabled when available.
+    pub fn new(lan: bool) -> Self {
+        Self {
+            view: TitleView::new(lan),
+            about: AboutState::default(),
+            help: HelpState::default(),
+        }
+    }
+
+    /// Returns to the initial selection and closed overlays, keeping the LAN
+    /// entry availability already probed.
+    fn reset(&mut self) {
+        let lan = self.view.lan;
+        self.view = TitleView::new(lan);
+        self.about = AboutState::default();
+        self.help = HelpState::default();
+        bevy::log::debug!(lan, "title screen state reset");
+    }
+}
+
+/// State of the one-shot LAN relay probe.
+#[derive(Debug)]
+struct LanProbeState {
+    receiver: Option<Receiver<bool>>,
+    resolved: Option<bool>,
+}
+
+/// One-shot background probe of whether a LAN relay is reachable.
+#[derive(Resource, Debug)]
+pub struct LanProbe {
+    state: Mutex<LanProbeState>,
+}
+
+impl Default for LanProbe {
+    fn default() -> Self {
+        Self {
+            state: Mutex::new(LanProbeState {
+                receiver: None,
+                resolved: None,
+            }),
+        }
+    }
+}
+
+impl LanProbe {
+    /// Creates a probe already resolved to the given availability.
+    pub fn resolved(available: bool) -> Self {
+        Self {
+            state: Mutex::new(LanProbeState {
+                receiver: None,
+                resolved: Some(available),
+            }),
+        }
+    }
+
+    /// Starts the background probe unless one is already running or resolved.
+    fn start(&self) {
+        let Ok(mut state) = self.state.lock() else {
+            return;
+        };
+        if state.resolved.is_some() || state.receiver.is_some() {
+            return;
+        }
+        let (sender, receiver) = mpsc::channel();
+        state.receiver = Some(receiver);
+        std::thread::spawn(move || {
+            let available = relay_reachable();
+            let _ = sender.send(available);
+        });
+    }
+
+    /// Polls the background probe and returns the resolved availability.
+    fn poll(&self) -> Option<bool> {
+        let Ok(mut state) = self.state.lock() else {
+            return None;
+        };
+        if let Some(receiver) = state.receiver.as_ref() {
+            match receiver.try_recv() {
+                Ok(available) => {
+                    state.receiver = None;
+                    state.resolved = Some(available);
+                }
+                Err(TryRecvError::Empty) => {}
+                Err(TryRecvError::Disconnected) => {
+                    state.receiver = None;
+                    state.resolved = Some(false);
+                }
+            }
+        }
+        state.resolved
+    }
+}
+
+/// Snapshot of the state that affects the baked title canvas.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct TitleRenderKey {
+    view: TitleView,
+    about: bool,
+    help: bool,
+    score: String,
+}
+
+/// Baked state of the title layer.
+#[derive(Resource, Default)]
+pub struct TitleRender {
+    last: Option<TitleRenderKey>,
+    image: Option<Handle<Image>>,
+    pending_removal: Option<Handle<Image>>,
+    visible: bool,
+}
+
+/// Resets the title state when the route enters the title screen.
+fn title_lifecycle(
+    history: Res<RouteHistory>,
+    mut screen: ResMut<TitleScreen>,
+    mut was_on_title: Local<bool>,
+) {
+    let on_title = matches!(history.current(), Some(Route::Title));
+    if on_title && !*was_on_title {
+        screen.reset();
+    }
+    *was_on_title = on_title;
+}
+
+/// Starts and polls the LAN relay probe, enabling the menu entry when reachable.
+fn probe_lan(
+    probe: Res<LanProbe>,
+    mut screen: ResMut<TitleScreen>,
+    mut logged_unavailable: Local<bool>,
+) {
+    probe.start();
+    let Some(available) = probe.poll() else {
+        return;
+    };
+    if available {
+        if !screen.view.lan {
+            screen.view.menu.enable_lan();
+            screen.view.lan = true;
+            bevy::log::info!("LAN relay reachable, enabling the title LAN entry");
+        }
+    } else if !*logged_unavailable {
+        *logged_unavailable = true;
+        bevy::log::debug!("LAN relay not reachable, title LAN entry stays hidden");
+    }
+}
+
+/// Whether a point is inside a menu row's text button.
+fn title_choice_at(view: &TitleView, x: i32, y: i32) -> Option<Choice> {
+    let row = view.menu.row_height();
+    let point = (x, y);
+    view.menu
+        .choices()
+        .iter()
+        .enumerate()
+        .find_map(|(index, choice)| {
+            let row_y = 8 * BLOCK_SIZE as i32 + (index as f64 * row).round() as i32;
+            let button = TextButton::new(choice.label(), 5 * BLOCK_SIZE as i32 + 8, row_y);
+            button.hit_rect().contains(point).then_some(*choice)
+        })
+}
+
+/// Applies one key press to the title screen; returns whether it was consumed.
+fn handle_title_key(
+    screen: &mut TitleScreen,
+    history: &mut RouteHistory,
+    bindings: &Bindings,
+    key: PhysicalKey,
+    repeat: bool,
+) -> bool {
+    let controls = bindings.players;
+    if screen.about.is_open() {
+        if repeat {
+            return true;
+        }
+        return screen.about.handle_key(key, &controls);
+    }
+    if screen.help.is_open() {
+        if repeat {
+            return true;
+        }
+        return screen.help.handle_key(key, &controls);
+    }
+    if !repeat && screen.help.handle_open_key(key, true, false) {
+        return true;
+    }
+    if key == PhysicalKey::KeyO
+        && !repeat
+        && options_shortcut_allowed(bindings, OPTIONS_SHORTCUT_KEY)
+    {
+        bevy::log::debug!("title options shortcut pressed");
+        history.push(Route::Options);
+        return true;
+    }
+    let Some(menu_key) = title_menu_key(key, &controls) else {
+        return false;
+    };
+    match menu_key {
+        MenuKey::Up | MenuKey::Down => {
+            let before = screen.view.menu.selected();
+            screen.view.menu.handle(menu_key);
+            let after = screen.view.menu.selected();
+            if before != after {
+                bevy::log::debug!(?after, "title menu selection changed");
+            }
+            true
+        }
+        MenuKey::Confirm => {
+            if let Some(route) = screen.view.menu.handle(MenuKey::Confirm) {
+                bevy::log::debug!(?route, "title menu route activated");
+                history.push(route);
+            }
+            true
+        }
+    }
+}
+
+/// Applies one pointer click release on the title screen.
+fn handle_title_click(screen: &mut TitleScreen, history: &mut RouteHistory, x: i32, y: i32) {
+    if screen.about.is_open() {
+        if let Some(click) = screen.about.handle_click(x, y) {
+            apply_about_click(click);
+        }
+        return;
+    }
+    if screen.help.is_open() {
+        screen.help.handle_click();
+        return;
+    }
+    if help_button_contains(x, y) {
+        screen.help.show();
+        return;
+    }
+    if gear_contains(x, y) {
+        bevy::log::debug!("title options gear clicked");
+        history.push(Route::Options);
+        return;
+    }
+    if version_label_contains(x, y) {
+        screen.about.open();
+        return;
+    }
+    if let Some(choice) = title_choice_at(&screen.view, x, y) {
+        bevy::log::debug!(?choice, "title menu row clicked");
+        history.push(choice.route());
+    }
+}
+
+/// Keyboard input of the title screen.
+fn title_keyboard(
+    mut keys: MessageReader<KeyboardInput>,
+    mut screen: ResMut<TitleScreen>,
+    mut history: ResMut<RouteHistory>,
+    store: Res<UiStore>,
+) {
+    let events: Vec<_> = keys.read().collect();
+    if !matches!(history.current(), Some(Route::Title)) {
+        return;
+    }
+    for event in events {
+        if event.state != ButtonState::Pressed {
+            continue;
+        }
+        if !matches!(history.current(), Some(Route::Title)) {
+            break;
+        }
+        handle_title_key(
+            &mut screen,
+            &mut history,
+            &store.bindings,
+            event.key_code,
+            event.repeat,
+        );
+    }
+}
+
+/// Pointer hover and click input of the title screen.
+fn title_pointer(
+    pointer: Res<ScreenPointer>,
+    mut screen: ResMut<TitleScreen>,
+    mut history: ResMut<RouteHistory>,
+    mut hovered: Local<Option<Choice>>,
+) {
+    if !matches!(history.current(), Some(Route::Title)) {
+        *hovered = None;
+        return;
+    }
+    let (x, y) = pointer.pointer.position();
+    let menu_open = !screen.about.is_open() && !screen.help.is_open();
+    if pointer.pointer.is_inside() && menu_open {
+        match title_choice_at(&screen.view, x, y) {
+            Some(choice) => {
+                if *hovered != Some(choice) {
+                    screen.view.menu.select(choice);
+                    *hovered = Some(choice);
+                    bevy::log::debug!(?choice, "title menu hovered");
+                }
+            }
+            None => *hovered = None,
+        }
+    } else {
+        *hovered = None;
+    }
+    if pointer.pointer.just_released() {
+        handle_title_click(&mut screen, &mut history, x, y);
+    }
+}
+
+/// Render resources shared by the title layer bake.
+#[derive(SystemParam)]
+struct TitleBake<'w> {
+    store: Res<'w, UiStore>,
+    atlas: Option<Res<'w, SharedAtlas>>,
+    images: ResMut<'w, Assets<Image>>,
+    render: ResMut<'w, TitleRender>,
+}
+
+/// Bakes the title layer while the title route is shown and hides it otherwise.
+fn sync_title_overlay(
+    mut commands: Commands,
+    history: Res<RouteHistory>,
+    screen: Res<TitleScreen>,
+    mut bake: TitleBake,
+    layer: Query<Entity, With<TitleLayer>>,
+) {
+    let Ok(entity) = layer.single() else {
+        return;
+    };
+    if let Some(old) = bake.render.pending_removal.take() {
+        bake.images.remove(&old);
+    }
+    if !matches!(history.current(), Some(Route::Title)) {
+        if bake.render.visible {
+            if let Some(old) = bake.render.image.take() {
+                bake.render.pending_removal = Some(old);
+            }
+            bake.render.last = None;
+            bake.render.visible = false;
+            commands.entity(entity).insert(Visibility::Hidden);
+            bevy::log::debug!("title screen hidden");
+        }
+        return;
+    }
+    let Some(atlas) = bake.atlas.as_ref() else {
+        return;
+    };
+    let key = TitleRenderKey {
+        view: screen.view.clone(),
+        about: screen.about.is_open(),
+        help: screen.help.is_open(),
+        score: score_line(&bake.store),
+    };
+    if bake.render.visible && bake.render.last.as_ref() == Some(&key) {
+        return;
+    }
+    let mut canvas = match render_title(&screen.view, &bake.store, &atlas.0) {
+        Ok(canvas) => canvas,
+        Err(error) => {
+            bevy::log::error!(%error, "title screen failed to render");
+            return;
+        }
+    };
+    if screen.help.is_open() {
+        draw_help_overlay(&mut canvas, &title_help_columns());
+    }
+    if screen.about.is_open() {
+        draw_about_overlay(&mut canvas);
+    }
+    let handle = bake.images.add(image_from_canvas(&canvas));
+    bake.render.pending_removal = bake.render.image.replace(handle.clone());
+    bake.render.last = Some(key);
+    bake.render.visible = true;
+    commands
+        .entity(entity)
+        .insert((Sprite::from_image(handle), Visibility::Visible));
+    bevy::log::debug!(
+        lan = screen.view.lan,
+        about = screen.about.is_open(),
+        help = screen.help.is_open(),
+        "title screen baked"
+    );
+}
+
+/// Title screen plugin: bakes the title layer and drives its menu and overlays.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TitlePlugin;
+
+impl Plugin for TitlePlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<LanProbe>()
+            .init_resource::<TitleScreen>()
+            .init_resource::<TitleRender>()
+            .init_resource::<crate::render::ui::ScreenPointer>()
+            .init_resource::<ButtonInput<MouseButton>>()
+            .add_message::<KeyboardInput>()
+            .add_systems(
+                Update,
+                (title_lifecycle, probe_lan, title_keyboard, title_pointer)
+                    .chain()
+                    .in_set(BattleSet::Feed),
+            )
+            .add_systems(
+                Update,
+                sync_title_overlay
+                    .after(BattleSet::Bake)
+                    .before(RenderSet::Mount),
+            );
+    }
 }
 
 #[cfg(test)]

@@ -701,8 +701,8 @@ Implementation status by task and milestone.
 | TASK-H-72 | M4 LAN multiplayer | LAN results, scores and view reset | done |
 | TASK-H-73 | M4 LAN multiplayer | LAN runtime plugin and battle schedule split | done |
 | TASK-H-74 | M4 LAN multiplayer | LAN wiring quality gates and documentation sync | done |
-| TASK-I-09 | M5 Platform and data | Build-time version and build timestamp constants | todo |
-| TASK-I-15 | M5 Platform and data | Application entry wiring | todo |
+| TASK-I-09 | M5 Platform and data | Build-time version and build timestamp constants | done |
+| TASK-I-15 | M5 Platform and data | Application entry wiring | done |
 | TASK-J-01 | M6 Behavioral contracts | Eight-pixel alignment helpers | todo |
 | TASK-J-02 | M6 Behavioral contracts | Rectangle collision threshold | todo |
 | TASK-J-03 | M6 Behavioral contracts | Direction helpers | todo |

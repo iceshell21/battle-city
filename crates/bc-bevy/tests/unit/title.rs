@@ -1,5 +1,11 @@
+use bevy::input::keyboard::{Key, NativeKey};
+use bevy::transform::TransformPlugin;
+
 use super::*;
 use crate::input::Action;
+use crate::render::hud::TitleLayer;
+use crate::render::ui::{PointerEvent, ScreenPointer};
+use crate::render::RenderPlugin;
 use crate::store::GameResult;
 
 fn store_with_scores(scores: &[u32]) -> UiStore {
@@ -312,10 +318,20 @@ fn test_about_content_is_neutral() {
 #[test]
 fn test_about_version_and_build() {
     assert_eq!(about_version(), env!("CARGO_PKG_VERSION"));
-    assert_eq!(
-        about_build(),
-        option_env!("BC_BUILD_TIME").unwrap_or("unknown")
-    );
+    let build = about_build();
+    assert_eq!(build, env!("BC_BUILD_TIME"));
+    assert_ne!(build, "unknown");
+    let (date, time) = build.split_once(' ').expect("date and time");
+    let date_parts: Vec<_> = date.split('/').collect();
+    assert_eq!(date_parts.len(), 3);
+    assert!(date_parts
+        .iter()
+        .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit())));
+    let time_parts: Vec<_> = time.split(':').collect();
+    assert_eq!(time_parts.len(), 3);
+    assert!(time_parts
+        .iter()
+        .all(|part| part.len() == 2 && part.chars().all(|c| c.is_ascii_digit())));
 }
 
 #[test]
@@ -469,4 +485,379 @@ fn test_options_shortcut_allowed() {
     let mut bound = Bindings::default();
     bound.set(0, Action::Fire, o);
     assert!(!options_shortcut_allowed(&bound, o));
+}
+
+fn title_key_event(key: PhysicalKey, state: ButtonState, repeat: bool) -> KeyboardInput {
+    KeyboardInput {
+        key_code: key,
+        logical_key: Key::Unidentified(NativeKey::Unidentified),
+        state,
+        text: None,
+        repeat,
+        window: Entity::PLACEHOLDER,
+    }
+}
+
+fn title_app(route: Route, lan: bool) -> App {
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, TransformPlugin));
+    app.insert_resource(Assets::<Image>::default());
+    app.insert_resource(RouteHistory::new(route));
+    app.insert_resource(UiStore::default());
+    app.insert_resource(LanProbe::resolved(lan));
+    app.add_plugins((RenderPlugin, TitlePlugin));
+    app.update();
+    app
+}
+
+fn current_title_route(app: &App) -> Route {
+    app.world()
+        .resource::<RouteHistory>()
+        .current()
+        .cloned()
+        .expect("a route")
+}
+
+fn title_layer_visibility(app: &mut App) -> Visibility {
+    let world = app.world_mut();
+    let mut query = world.query_filtered::<&Visibility, With<TitleLayer>>();
+    *query.single(world).expect("title layer")
+}
+
+fn press_title_key(app: &mut App, key: PhysicalKey) {
+    app.world_mut()
+        .write_message(title_key_event(key, ButtonState::Pressed, false));
+    app.update();
+    app.world_mut()
+        .write_message(title_key_event(key, ButtonState::Released, false));
+    app.update();
+}
+
+fn move_title_pointer(app: &mut App, x: i32, y: i32) {
+    let window = Vec2::new((x * 2) as f32, (y * 2) as f32);
+    let mut pointer = app.world_mut().resource_mut::<ScreenPointer>();
+    pointer.window = window;
+    pointer.pointer.apply(PointerEvent::Move(window));
+}
+
+fn click_title_pointer(app: &mut App, x: i32, y: i32) {
+    let window = Vec2::new((x * 2) as f32, (y * 2) as f32);
+    let mut pointer = app.world_mut().resource_mut::<ScreenPointer>();
+    pointer.window = window;
+    pointer.pointer.apply(PointerEvent::Up(window));
+    app.update();
+    app.world_mut()
+        .resource_mut::<ScreenPointer>()
+        .pointer
+        .end_frame();
+}
+
+fn row_center_x() -> i32 {
+    5 * BLOCK_SIZE as i32 + 8 + 4
+}
+
+fn row_center_y(menu: &TitleMenu, index: usize) -> i32 {
+    8 * BLOCK_SIZE as i32 + (index as f64 * menu.row_height()).round() as i32 + 3
+}
+
+#[test]
+fn test_title_help_columns() {
+    let columns = title_help_columns();
+    assert_eq!(columns.len(), 1);
+    assert_eq!(columns[0].len(), 1);
+    let section = &columns[0][0];
+    assert_eq!(section.title, None);
+    let rows: Vec<_> = section
+        .rows
+        .iter()
+        .map(|row| (row.keys, row.action))
+        .collect();
+    assert_eq!(
+        rows,
+        vec![("up/down", "select"), ("fire", "confirm"), ("o", "options")]
+    );
+}
+
+#[test]
+fn test_title_menu_key_mapping() {
+    let bindings = Bindings::default();
+    assert_eq!(
+        title_menu_key(PhysicalKey::ArrowUp, &bindings.players),
+        Some(MenuKey::Up)
+    );
+    assert_eq!(
+        title_menu_key(PhysicalKey::ArrowDown, &bindings.players),
+        Some(MenuKey::Down)
+    );
+    assert_eq!(
+        title_menu_key(PhysicalKey::Enter, &bindings.players),
+        Some(MenuKey::Confirm)
+    );
+    assert_eq!(
+        title_menu_key(PhysicalKey::KeyW, &bindings.players),
+        Some(MenuKey::Up)
+    );
+    assert_eq!(
+        title_menu_key(PhysicalKey::KeyS, &bindings.players),
+        Some(MenuKey::Down)
+    );
+    assert_eq!(
+        title_menu_key(PhysicalKey::KeyJ, &bindings.players),
+        Some(MenuKey::Confirm)
+    );
+    assert_eq!(title_menu_key(PhysicalKey::KeyZ, &bindings.players), None);
+}
+
+#[test]
+fn test_title_plugin_shows_on_startup() {
+    let mut app = title_app(Route::Title, false);
+    assert_eq!(title_layer_visibility(&mut app), Visibility::Visible);
+    let render_image = app.world().resource::<TitleRender>().image.clone();
+    assert!(render_image.is_some());
+    let entity = {
+        let world = app.world_mut();
+        let mut query = world.query_filtered::<Entity, With<TitleLayer>>();
+        query.single(world).expect("title layer")
+    };
+    let sprite_image = app
+        .world()
+        .get::<Sprite>(entity)
+        .map(|sprite| sprite.image.clone());
+    assert_eq!(render_image, sprite_image);
+}
+
+#[test]
+fn test_title_overlay_hides_off_title() {
+    let mut app = title_app(Route::Title, false);
+    assert_eq!(title_layer_visibility(&mut app), Visibility::Visible);
+
+    {
+        let mut screen = app.world_mut().resource_mut::<TitleScreen>();
+        screen.view.menu.select(Choice::Gallery);
+        screen.about.open();
+        screen.help.show();
+    }
+    app.world_mut()
+        .resource_mut::<RouteHistory>()
+        .replace(Route::Battle {
+            stage_name: Some(String::from("1")),
+            multi: false,
+        });
+    app.update();
+    assert_eq!(title_layer_visibility(&mut app), Visibility::Hidden);
+
+    app.world_mut()
+        .resource_mut::<RouteHistory>()
+        .replace(Route::Title);
+    app.update();
+    assert_eq!(title_layer_visibility(&mut app), Visibility::Visible);
+    let screen = app.world().resource::<TitleScreen>();
+    assert_eq!(screen.view.menu.selected(), Choice::SinglePlayer);
+    assert!(!screen.about.is_open());
+    assert!(!screen.help.is_open());
+}
+
+#[test]
+fn test_title_menu_keys_route() {
+    let mut app = title_app(Route::Title, false);
+    press_title_key(&mut app, PhysicalKey::ArrowDown);
+    assert_eq!(
+        app.world().resource::<TitleScreen>().view.menu.selected(),
+        Choice::MultiPlayers
+    );
+    press_title_key(&mut app, PhysicalKey::Enter);
+    assert_eq!(
+        current_title_route(&app),
+        Route::ChooseStage {
+            stage_name: None,
+            multi: true
+        }
+    );
+}
+
+#[test]
+fn test_title_pointer_selects_and_clicks() {
+    let mut app = title_app(Route::Title, false);
+    let menu = TitleMenu::new(false);
+    let y = row_center_y(&menu, 1);
+    move_title_pointer(&mut app, row_center_x(), y);
+    app.update();
+    app.world_mut()
+        .resource_mut::<ScreenPointer>()
+        .pointer
+        .end_frame();
+    assert_eq!(
+        app.world().resource::<TitleScreen>().view.menu.selected(),
+        Choice::MultiPlayers
+    );
+
+    click_title_pointer(&mut app, row_center_x(), y);
+    assert_eq!(
+        current_title_route(&app),
+        Route::ChooseStage {
+            stage_name: None,
+            multi: true
+        }
+    );
+}
+
+#[test]
+fn test_title_lan_entry_enables_and_routes() {
+    let mut app = title_app(Route::Title, true);
+    {
+        let screen = app.world().resource::<TitleScreen>();
+        assert!(screen.view.lan);
+        assert!(screen.view.menu.choices().contains(&Choice::Lan));
+        assert_eq!(screen.view.menu.selected(), Choice::SinglePlayer);
+    }
+    let menu = TitleMenu::new(true);
+    move_title_pointer(&mut app, row_center_x(), row_center_y(&menu, 2));
+    app.update();
+    app.world_mut()
+        .resource_mut::<ScreenPointer>()
+        .pointer
+        .end_frame();
+    assert_eq!(
+        app.world().resource::<TitleScreen>().view.menu.selected(),
+        Choice::Lan
+    );
+    press_title_key(&mut app, PhysicalKey::ArrowUp);
+    assert_eq!(
+        app.world().resource::<TitleScreen>().view.menu.selected(),
+        Choice::MultiPlayers
+    );
+    press_title_key(&mut app, PhysicalKey::ArrowDown);
+    press_title_key(&mut app, PhysicalKey::Enter);
+    assert_eq!(
+        current_title_route(&app),
+        Route::Lobby {
+            view: LobbyView::List
+        }
+    );
+
+    let hidden = title_app(Route::Title, false);
+    assert!(!hidden.world().resource::<TitleScreen>().view.lan);
+    assert!(!hidden
+        .world()
+        .resource::<TitleScreen>()
+        .view
+        .menu
+        .choices()
+        .contains(&Choice::Lan));
+}
+
+#[test]
+fn test_title_options_shortcut() {
+    let mut screen = TitleScreen::new(false);
+    let mut history = RouteHistory::new(Route::Title);
+    let bindings = Bindings::default();
+
+    assert!(!handle_title_key(
+        &mut screen,
+        &mut history,
+        &bindings,
+        PhysicalKey::KeyO,
+        true
+    ));
+    assert_eq!(history.current(), Some(&Route::Title));
+
+    assert!(handle_title_key(
+        &mut screen,
+        &mut history,
+        &bindings,
+        PhysicalKey::KeyO,
+        false
+    ));
+    assert_eq!(history.current(), Some(&Route::Options));
+
+    let mut bound = Bindings::default();
+    bound.set(0, Action::Fire, OPTIONS_SHORTCUT_KEY);
+    let mut history = RouteHistory::new(Route::Title);
+    assert!(!handle_title_key(
+        &mut screen,
+        &mut history,
+        &bound,
+        PhysicalKey::KeyO,
+        false
+    ));
+    assert_eq!(history.current(), Some(&Route::Title));
+
+    let mut history = RouteHistory::new(Route::Title);
+    handle_title_click(
+        &mut screen,
+        &mut history,
+        gear_hit_area().0 + 4,
+        gear_hit_area().1 + 4,
+    );
+    assert_eq!(history.current(), Some(&Route::Options));
+}
+
+#[test]
+fn test_title_overlays_consume_input() {
+    let mut screen = TitleScreen::new(false);
+    let mut history = RouteHistory::new(Route::Title);
+    let bindings = Bindings::default();
+
+    let (vx, vy, vw, vh) = version_label_hit_area();
+    handle_title_click(&mut screen, &mut history, vx + vw / 2, vy + vh / 2);
+    assert!(screen.about.is_open());
+
+    assert!(handle_title_key(
+        &mut screen,
+        &mut history,
+        &bindings,
+        PhysicalKey::KeyO,
+        false
+    ));
+    assert!(screen.about.is_open());
+    assert_eq!(history.current(), Some(&Route::Title));
+
+    assert!(handle_title_key(
+        &mut screen,
+        &mut history,
+        &bindings,
+        PhysicalKey::Slash,
+        false
+    ));
+    assert!(!screen.about.is_open());
+    assert_eq!(history.current(), Some(&Route::Title));
+
+    assert!(handle_title_key(
+        &mut screen,
+        &mut history,
+        &bindings,
+        PhysicalKey::Slash,
+        false
+    ));
+    assert!(screen.help.is_open());
+
+    assert!(handle_title_key(
+        &mut screen,
+        &mut history,
+        &bindings,
+        PhysicalKey::ArrowDown,
+        false
+    ));
+    assert_eq!(
+        screen.view.menu.selected(),
+        Choice::SinglePlayer,
+        "help suspends menu navigation"
+    );
+    assert_eq!(history.current(), Some(&Route::Title));
+
+    handle_title_click(&mut screen, &mut history, 10, 10);
+    assert!(!screen.help.is_open());
+
+    let (hx, hy, hw, hh) = help_button_hit_area();
+    handle_title_click(&mut screen, &mut history, hx + hw / 2, hy + hh / 2);
+    assert!(screen.help.is_open());
+
+    handle_title_click(&mut screen, &mut history, 10, 10);
+    assert!(!screen.help.is_open());
+
+    handle_title_click(&mut screen, &mut history, vx + vw / 2, vy + vh / 2);
+    assert!(screen.about.is_open());
+    handle_title_click(&mut screen, &mut history, 10, 10);
+    assert!(!screen.about.is_open());
+    assert_eq!(history.current(), Some(&Route::Title));
 }

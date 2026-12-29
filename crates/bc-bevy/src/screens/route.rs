@@ -294,18 +294,14 @@ impl Route {
 }
 
 /// Initial route of the application: the `BC_ROUTE` deep link when present,
-/// the first stage battle otherwise.
+/// the title screen otherwise.
 ///
-/// Starting directly in the battle is a temporary demo default until the
-/// title screen is displayed in the app; the native app has no address bar,
-/// so `BC_ROUTE` stays the way to open any other route from outside.
+/// The native app has no address bar, so `BC_ROUTE` stays the way to open any
+/// other route from outside.
 pub fn initial_route(value: Option<&str>) -> Route {
     match value {
         Some(text) => Route::parse(text),
-        None => Route::Battle {
-            stage_name: Some(String::from("1")),
-            multi: false,
-        },
+        None => Route::Title,
     }
 }
 

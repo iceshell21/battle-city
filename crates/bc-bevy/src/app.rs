@@ -8,6 +8,7 @@ use crate::input::InputPlugin;
 use crate::lan::runtime::LanRuntimePlugin;
 use crate::render::{stage, RenderPlugin, FIELD_COLOR, WINDOW_HEIGHT, WINDOW_TITLE, WINDOW_WIDTH};
 use crate::screens::battle::BattlePlugin;
+use crate::screens::title::TitlePlugin;
 use crate::screens::NavigationPlugin;
 use crate::store::StorePlugin;
 
@@ -36,6 +37,7 @@ pub fn run() {
             NavigationPlugin,
             StorePlugin,
             BattlePlugin,
+            TitlePlugin,
             LanRuntimePlugin,
             crate::render::ui::UiPlugin,
         ))

@@ -197,6 +197,27 @@ pub fn relay_host_enabled() -> bool {
         .unwrap_or(false)
 }
 
+/// Probes whether the configured relay accepts a TCP connection.
+///
+/// The probe tries every resolved address with a short timeout. Any failure
+/// (resolution, refused connection, timeout) means the LAN entry stays hidden.
+pub fn relay_reachable() -> bool {
+    let address = relay_address();
+    let Ok(addresses) = address.to_socket_addrs() else {
+        bevy::log::debug!(%address, "LAN relay probe could not resolve the address");
+        return false;
+    };
+    let timeout = Duration::from_millis(200);
+    for candidate in addresses {
+        if TcpStream::connect_timeout(&candidate, timeout).is_ok() {
+            bevy::log::debug!(%address, "LAN relay probe connected");
+            return true;
+        }
+    }
+    bevy::log::debug!(%address, "LAN relay probe found no reachable relay");
+    false
+}
+
 /// Relay host configuration built from the environment.
 ///
 /// The host binds every interface starting at `BC_RELAY_PORT` (default 8080)
