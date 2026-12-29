@@ -3,6 +3,21 @@
 All notable changes to this project are documented in this file.
 The format follows Keep a Changelog, and the project uses semantic versioning.
 
+## [0.4.0] - 2026-12-29
+
+### Added
+
+- `bc-lan` crate: wire protocol and TCP framing with endpoint constants and transport limits, room registry with a 32-room cap, monotonic room IDs, host and guest seats, snapshot notifications and host/guest leave semantics, plus LAN address discovery and info probe mapping.
+- LAN relay service: connection handshake, control-versus-relay classification, opaque peer forwarding under the blind peer trust model, abrupt idempotent shutdown and in-process host startup behind `BC_RELAY_HOST`.
+- LAN client session: connect/disconnect lifecycle, outbound send guard, inbound routing, partner notices, room-closed handling, lobby actions, start-game guard, finish-game reporting and no reconnection or room resume.
+- Frame protocol: scene frames with packed terrain bitmaps, rounded entity tuples, full-map plus brick/steel deltas, mirror reconstruction with id gating, optional view and statistics payloads, and the sound cap.
+- Input relay: one-byte input sample codec, guest sampling loop, synthetic remote keys, host tick counter and remote input reconciliation.
+- Pause ownership: host pause pipeline, guest pause requests and notifications, auto-pause on background focus loss and per-role pause UI.
+- Lobby UI and adapter: connection, room list, create and room pages with keyboard and focus handling, room rows, stage previews, result line and render priority.
+- Battle runtime: host setup with fixed-step broadcast cadence and end-of-game handling, guest fixed-step input loop and mirrored render loop with no prediction or lockstep.
+- Bevy LAN runtime wiring: `LanRuntime` state and route lifecycle, LAN transport pump, lobby overlay baking, host/guest battle schedule integration, score recording and view reset, and the `BattleSet` feed/bake/step ordering.
+- LAN lobby is reachable through the `BC_ROUTE=#/lobby` deep link; title and menu entry wiring is added in M5.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added
