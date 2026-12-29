@@ -693,6 +693,14 @@ Implementation status by task and milestone.
 | TASK-H-64 | M4 LAN multiplayer | Peer trust surface | done |
 | TASK-H-65 | M4 LAN multiplayer | Relay shutdown | done |
 | TASK-H-66 | M4 LAN multiplayer | LAN relay service | done |
+| TASK-H-67 | M4 LAN multiplayer | LAN runtime state and route lifecycle | done |
+| TASK-H-68 | M4 LAN multiplayer | LAN lobby keys, create form and transport messages | done |
+| TASK-H-69 | M4 LAN multiplayer | LAN lobby overlay layer | done |
+| TASK-H-70 | M4 LAN multiplayer | LAN host battle wiring | done |
+| TASK-H-71 | M4 LAN multiplayer | LAN guest battle wiring | done |
+| TASK-H-72 | M4 LAN multiplayer | LAN results, scores and view reset | done |
+| TASK-H-73 | M4 LAN multiplayer | LAN runtime plugin and battle schedule split | done |
+| TASK-H-74 | M4 LAN multiplayer | LAN wiring quality gates and documentation sync | done |
 | TASK-I-09 | M5 Platform and data | Build-time version and build timestamp constants | todo |
 | TASK-I-15 | M5 Platform and data | Application entry wiring | todo |
 | TASK-J-01 | M6 Behavioral contracts | Eight-pixel alignment helpers | todo |

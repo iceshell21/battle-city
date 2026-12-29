@@ -118,6 +118,11 @@ struct PauseRender {
 pub enum BattleSet {
     /// Mount, restart, unmount and pause actions.
     Lifecycle,
+    /// LAN presentation writes shared battle overlays after the local
+    /// lifecycle and before the overlay layers are baked.
+    Feed,
+    /// Bake the statistics and pause overlay sprites.
+    Bake,
     /// One fixed simulation step.
     Step,
     /// Mirroring the session into the renderer views.
@@ -691,6 +696,12 @@ impl Plugin for BattlePlugin {
                     .before(crate::input::end_input_tick),
             )
             .add_systems(PreUpdate, toggle_battle_pause)
+            .configure_sets(
+                Update,
+                (BattleSet::Lifecycle, BattleSet::Feed, BattleSet::Bake)
+                    .chain()
+                    .before(crate::render::RenderSet::Mount),
+            )
             .add_systems(
                 Update,
                 (
@@ -698,12 +709,15 @@ impl Plugin for BattlePlugin {
                     pause_menu_input,
                     pause_menu_mouse,
                     battle_lifecycle,
-                    sync_statistics_overlay,
-                    sync_pause_overlay,
                 )
                     .chain()
-                    .in_set(BattleSet::Lifecycle)
-                    .before(crate::render::RenderSet::Mount),
+                    .in_set(BattleSet::Lifecycle),
+            )
+            .add_systems(
+                Update,
+                (sync_statistics_overlay, sync_pause_overlay)
+                    .chain()
+                    .in_set(BattleSet::Bake),
             )
             .add_systems(
                 FixedUpdate,
