@@ -703,26 +703,26 @@ Implementation status by task and milestone.
 | TASK-H-74 | M4 LAN multiplayer | LAN wiring quality gates and documentation sync | done |
 | TASK-I-09 | M5 Platform and data | Build-time version and build timestamp constants | done |
 | TASK-I-15 | M5 Platform and data | Application entry wiring | done |
-| TASK-J-01 | M6 Behavioral contracts | Eight-pixel alignment helpers | todo |
-| TASK-J-02 | M6 Behavioral contracts | Rectangle collision threshold | todo |
-| TASK-J-03 | M6 Behavioral contracts | Direction helpers | todo |
-| TASK-J-04 | M6 Behavioral contracts | Tank movement speed by side and level | todo |
-| TASK-J-05 | M6 Behavioral contracts | Bullet power, limit and interval | todo |
-| TASK-J-06 | M6 Behavioral contracts | Tank collision: bounds, brick and snow | todo |
-| TASK-J-07 | M6 Behavioral contracts | Forward movement and axis alignment | todo |
-| TASK-J-08 | M6 Behavioral contracts | Blocked movement and turning | todo |
-| TASK-J-09 | M6 Behavioral contracts | Snow lookup is per 16 px cell, edges inclusive | todo |
-| TASK-J-10 | M6 Behavioral contracts | Snow is decided by the tank's center cell | todo |
-| TASK-J-11 | M6 Behavioral contracts | Starting a slide | todo |
-| TASK-J-12 | M6 Behavioral contracts | Slide lock period | todo |
-| TASK-J-13 | M6 Behavioral contracts | Single tap slides out the full remaining amount | todo |
-| TASK-J-14 | M6 Behavioral contracts | Holding forward after the lock | todo |
-| TASK-J-15 | M6 Behavioral contracts | Turning after the lock, then releasing | todo |
-| TASK-J-16 | M6 Behavioral contracts | Sliding into a wall | todo |
-| TASK-J-17 | M6 Behavioral contracts | Leaving the ice during the lock | todo |
-| TASK-J-18 | M6 Behavioral contracts | Re-entering ice below the lock line | todo |
-| TASK-J-19 | M6 Behavioral contracts | Frozen tanks on ice | todo |
-| TASK-J-20 | M6 Behavioral contracts | Plain ground behaves exactly like `applyInput` | todo |
+| TASK-J-01 | M6 Behavioral contracts | Eight-pixel alignment helpers | done |
+| TASK-J-02 | M6 Behavioral contracts | Rectangle collision threshold | done |
+| TASK-J-03 | M6 Behavioral contracts | Direction helpers | done |
+| TASK-J-04 | M6 Behavioral contracts | Tank movement speed by side and level | done |
+| TASK-J-05 | M6 Behavioral contracts | Bullet power, limit and interval | done |
+| TASK-J-06 | M6 Behavioral contracts | Tank collision: bounds, brick and snow | done |
+| TASK-J-07 | M6 Behavioral contracts | Forward movement and axis alignment | done |
+| TASK-J-08 | M6 Behavioral contracts | Blocked movement and turning | done |
+| TASK-J-09 | M6 Behavioral contracts | Snow lookup is per 16 px cell, edges inclusive | done |
+| TASK-J-10 | M6 Behavioral contracts | Snow is decided by the tank's center cell | done |
+| TASK-J-11 | M6 Behavioral contracts | Starting a slide | done |
+| TASK-J-12 | M6 Behavioral contracts | Slide lock period | done |
+| TASK-J-13 | M6 Behavioral contracts | Single tap slides out the full remaining amount | done |
+| TASK-J-14 | M6 Behavioral contracts | Holding forward after the lock | done |
+| TASK-J-15 | M6 Behavioral contracts | Turning after the lock, then releasing | done |
+| TASK-J-16 | M6 Behavioral contracts | Sliding into a wall | done |
+| TASK-J-17 | M6 Behavioral contracts | Leaving the ice during the lock | done |
+| TASK-J-18 | M6 Behavioral contracts | Re-entering ice below the lock line | done |
+| TASK-J-19 | M6 Behavioral contracts | Frozen tanks on ice | done |
+| TASK-J-20 | M6 Behavioral contracts | Plain ground behaves exactly like `applyInput` | done |
 | TASK-J-21 | M6 Behavioral contracts | Minimum bounding rectangle | todo |
 | TASK-J-22 | M6 Behavioral contracts | Bullet hitbox spread | todo |
 | TASK-J-23 | M6 Behavioral contracts | Parallel bullets do not collide | todo |
