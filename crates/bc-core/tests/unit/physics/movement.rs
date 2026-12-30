@@ -1,4 +1,5 @@
 use super::*;
+use crate::map::TerrainMap;
 
 #[derive(Default)]
 struct FakeWorld {
@@ -55,6 +56,35 @@ fn test_blocks_out_of_field() {
         &tank(1, 200.0, 64.0, Direction::Up),
         MOVE_THRESHOLD
     ));
+}
+
+#[test]
+fn test_blocks_tank_at_map_bounds_and_bricks() {
+    let empty = TerrainMap::new();
+    let open = tank(1, 32.0, 32.0, Direction::Up);
+    assert!(can_tank_move(&empty, &open, MOVE_THRESHOLD));
+    assert!(!can_tank_move(
+        &empty,
+        &tank(1, -1.0, 32.0, Direction::Up),
+        MOVE_THRESHOLD
+    ));
+    assert!(!can_tank_move(
+        &empty,
+        &tank(1, 193.0, 32.0, Direction::Up),
+        MOVE_THRESHOLD
+    ));
+
+    let mut brick = TerrainMap::new();
+    for row in 8..12 {
+        for col in 8..12 {
+            brick.set_brick(row, col, true);
+        }
+    }
+    assert!(!can_tank_move(&brick, &open, MOVE_THRESHOLD));
+
+    let mut snow = TerrainMap::new();
+    snow.set_snow(2, 2, true);
+    assert!(can_tank_move(&snow, &open, MOVE_THRESHOLD));
 }
 
 #[test]

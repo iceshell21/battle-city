@@ -17,6 +17,8 @@ fn test_collide_is_inclusive_at_zero_threshold() {
     assert!(!test_collide(a, touching, -0.01));
     let overlapping = Rect::new(15.98, 0.0, 16.0, 16.0);
     assert!(test_collide(a, overlapping, -0.01));
+    let inner = Rect::new(8.0, 8.0, 4.0, 4.0);
+    assert!(test_collide(a, inner, -0.01));
     let apart = Rect::new(17.0, 0.0, 16.0, 16.0);
     assert!(!test_collide(a, apart, 0.0));
 }
@@ -27,6 +29,14 @@ fn test_field_bounds_include_edges() {
     assert!(is_in_field(Rect::new(192.0, 192.0, 16.0, 16.0)));
     assert!(!is_in_field(Rect::new(193.0, 0.0, 16.0, 16.0)));
     assert!(!is_in_field(Rect::new(-1.0, 0.0, 16.0, 16.0)));
+}
+
+#[test]
+fn test_rounds_alignment_helpers_to_eight_pixels() {
+    assert_eq!(round8(12.0), 16.0);
+    assert_eq!(round8(11.0), 8.0);
+    assert_eq!(floor8(12.0), 8.0);
+    assert_eq!(ceil8(12.0), 16.0);
 }
 
 #[test]
