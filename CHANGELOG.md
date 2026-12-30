@@ -3,6 +3,14 @@
 All notable changes to this project are documented in this file.
 The format follows Keep a Changelog, and the project uses semantic versioning.
 
+## [0.5.0] - 2026-12-30
+
+### Added
+
+- Build-time version and build timestamp constants: the Bevy build script injects `BC_BUILD_TIME` as a local timestamp in `YYYY/M/D HH:MM:SS` form (with an explicit `BC_BUILD_TIME` environment override), and the about dialog shows the crate version and injected build timestamp.
+- Application entry wiring: the title screen is the default startup route with its topmost title layer, canvas bake on route entry, state reset and hiding off-title, keyboard and pointer menu input, about and help overlays with input consumption, the options shortcut binding rule and preserved `BC_ROUTE` deep links.
+- Title LAN entry: a one-shot background TCP probe of the configured relay address enables the `lan battle` row only when the relay is reachable, preserving the current selection; `BC_RELAY_HOST=1` starts the in-process relay before the probe.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added
