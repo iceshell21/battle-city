@@ -68,6 +68,18 @@ fn test_removes_bricks_and_bumps_version_once() {
 }
 
 #[test]
+fn test_checks_snow_cell_edges_inclusively() {
+    let mut map = TerrainMap::new();
+    map.set_snow(3, 4, true);
+    assert!(map.is_snow_at(4.0 * 16.0, 3.0 * 16.0));
+    assert!(map.is_snow_at(5.0 * 16.0 - 1.0, 4.0 * 16.0 - 1.0));
+    assert!(!map.is_snow_at(4.0 * 16.0 - 1.0, 3.0 * 16.0));
+    assert!(!map.is_snow_at(4.0 * 16.0, 3.0 * 16.0 - 1.0));
+    assert!(!map.is_snow_at(-1.0, 3.0 * 16.0));
+    assert!(!map.is_snow_at(4.0 * 16.0, 13.0 * 16.0));
+}
+
+#[test]
 fn test_looks_up_snow_by_pixel() {
     let mut map = TerrainMap::new();
     map.set_snow(1, 2, true);

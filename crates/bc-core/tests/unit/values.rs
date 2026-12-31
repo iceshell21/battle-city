@@ -19,6 +19,46 @@ fn test_moves_players_faster_than_bots() {
 }
 
 #[test]
+fn test_moves_player_speed_per_60hz_tick() {
+    let step_ms = 1000.0 / 60.0;
+    let speed = move_speed(TankStats::new(TankSide::Player, TankLevel::Basic));
+    assert_eq!(speed, 0.045);
+    assert!((speed * step_ms - 0.75).abs() < 1e-9);
+}
+
+#[test]
+fn test_scales_bullet_power_limit_and_interval() {
+    assert_eq!(
+        bullet_power(TankStats::new(TankSide::Player, TankLevel::Armor)),
+        3
+    );
+    assert_eq!(
+        bullet_power(TankStats::new(TankSide::Bot, TankLevel::Power)),
+        2
+    );
+    assert_eq!(
+        bullet_power(TankStats::new(TankSide::Player, TankLevel::Basic)),
+        1
+    );
+    assert_eq!(
+        bullet_limit(TankStats::new(TankSide::Player, TankLevel::Power)),
+        2
+    );
+    assert_eq!(
+        bullet_limit(TankStats::new(TankSide::Bot, TankLevel::Power)),
+        1
+    );
+    assert_eq!(
+        bullet_interval(TankStats::new(TankSide::Player, TankLevel::Basic)),
+        300.0
+    );
+    assert_eq!(
+        bullet_interval(TankStats::new(TankSide::Player, TankLevel::Fast)),
+        200.0
+    );
+}
+
+#[test]
 fn test_scales_bullet_speed_by_side_and_level() {
     let speed = |side, level| bullet_speed(TankStats::new(side, level));
     assert_eq!(speed(TankSide::Player, TankLevel::Basic), 0.12);
