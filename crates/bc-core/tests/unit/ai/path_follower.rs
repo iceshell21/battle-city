@@ -1,6 +1,9 @@
 use super::*;
-use crate::ai::spots::N;
-use crate::types::TankSide;
+use crate::ai::pathfinding::find_path;
+use crate::ai::spots::{build_spots, get_tank_spot, spot_to_tank_pos, N};
+use crate::map::TerrainMap;
+use crate::systems::movement::apply_input;
+use crate::types::{Point, TankSide};
 
 fn tank(x: f64, y: f64) -> Tank {
     Tank::new(1, TankSide::Bot, x, y)
@@ -143,6 +146,65 @@ fn test_step_reports_blocked_after_timeout() {
         }
     }
     assert!(blocked);
+}
+
+#[test]
+fn test_drives_along_path_to_target_spot_exactly() {
+    const STEP_MS: f64 = 1000.0 / 60.0;
+    let terrain = TerrainMap::new();
+    let spots = build_spots(&terrain);
+    let mut tank = Tank::new(1, TankSide::Bot, 32.0, 32.0);
+    tank.direction = Direction::Down;
+    let target = 20 * N + 12;
+    let start = get_tank_spot(Point {
+        x: tank.x,
+        y: tank.y,
+    });
+    let path = find_path(&spots, start, &|spot| spot.t == target);
+    let mut follower = PathFollower::default();
+    assert!(follower.begin(&tank, path.as_deref()));
+
+    let mut status = FollowStatus::Moving;
+    let mut ticks = 0;
+    while ticks < 2000 && status == FollowStatus::Moving {
+        let step = follower.step(&tank, STEP_MS);
+        apply_input(&terrain, &mut tank, step.movement, STEP_MS);
+        status = step.status;
+        ticks += 1;
+    }
+    assert_eq!(status, FollowStatus::Arrived);
+    let expected = spot_to_tank_pos(target);
+    assert_eq!((tank.x, tank.y), (expected.x, expected.y));
+}
+
+#[test]
+fn test_times_out_blocked_after_200ms_without_displacement() {
+    const STEP_MS: f64 = 1000.0 / 60.0;
+    let terrain = TerrainMap::new();
+    let spots = build_spots(&terrain);
+    let mut tank = Tank::new(1, TankSide::Player, 32.0, 32.0);
+    tank.direction = Direction::Up;
+    let target = 10 * N + 5;
+    let start = get_tank_spot(Point {
+        x: tank.x,
+        y: tank.y,
+    });
+    let path = find_path(&spots, start, &|spot| spot.t == target);
+    let mut follower = PathFollower::default();
+    assert!(follower.begin(&tank, path.as_deref()));
+
+    tank.frozen_timeout = 1000.0;
+    for _ in 0..30 {
+        assert_eq!(follower.step(&tank, STEP_MS).status, FollowStatus::Moving);
+    }
+    tank.frozen_timeout = 0.0;
+    let statuses: Vec<FollowStatus> = (0..13)
+        .map(|_| follower.step(&tank, STEP_MS).status)
+        .collect();
+    assert!(statuses[..12]
+        .iter()
+        .all(|status| *status == FollowStatus::Moving));
+    assert_eq!(statuses[12], FollowStatus::Blocked);
 }
 
 #[test]

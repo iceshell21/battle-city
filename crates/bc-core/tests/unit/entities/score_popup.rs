@@ -32,6 +32,19 @@ fn test_zero_delay_is_visible_immediately() {
 }
 
 #[test]
+fn test_plays_score_popup_after_delay_for_48_frames() {
+    let mut popup = ScorePopup::new(1, 100, 0.0, 0.0, frame(36));
+    popup.advance(frame(35));
+    assert!(!popup.visible());
+    popup.advance(frame(2));
+    assert!(popup.visible());
+    popup.advance(frame(46));
+    assert!(!popup.done);
+    popup.advance(frame(2));
+    assert!(popup.done);
+}
+
+#[test]
 fn test_large_delta_skips_delay_remaining_untouched() {
     let mut popup = ScorePopup::new(1, 100, 0.0, 0.0, frame(36));
     popup.advance(frame(36) + 5.0);

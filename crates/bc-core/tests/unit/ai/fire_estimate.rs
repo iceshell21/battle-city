@@ -25,6 +25,18 @@ fn test_ai_fire_count_and_resist() {
 }
 
 #[test]
+fn test_tiers_ai_fire_count_by_brick_count() {
+    assert_eq!(get_ai_fire_count(&estimate(2, 0)), 1);
+    assert_eq!(get_ai_fire_count(&estimate(4, 0)), 2);
+    assert_eq!(get_ai_fire_count(&estimate(6, 0)), 2);
+}
+
+#[test]
+fn test_weights_steel_at_100_in_fire_resist() {
+    assert_eq!(get_fire_resist(&estimate(1, 1)), 101);
+}
+
+#[test]
 fn test_origin_entry() {
     let map = get_ideal_fire_est_map(&TerrainMap::new(), spot(5, 5));
     let origin = map.get(spot(5, 5)).expect("origin entry");
