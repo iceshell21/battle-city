@@ -1,5 +1,6 @@
 use super::*;
-use crate::entities::BulletInit;
+use crate::entities::{BulletInit, IdAllocator};
+use crate::systems::fire::fire_tank;
 use crate::types::{Direction, TankSide};
 
 const DELTA: f64 = 16.0;
@@ -370,6 +371,69 @@ fn test_audio_priority_prefers_steel_and_border() {
     let mut audio = RecordingAudio::default();
     brick_only.update_bullets(DELTA, &mut audio);
     assert_eq!(audio.sounds, vec![SoundName::BulletHit2]);
+}
+
+fn shoot_mate(helmet_duration: f64) -> (BulletTickResult, BattleWorld) {
+    let mut world = BattleWorld::default();
+    let mate_id = world.spawn_tank(TankSide::Player, 96.0, 96.0);
+    world.tanks[0].helmet_duration = helmet_duration;
+    push_bullet(
+        &mut world,
+        TankSide::Player,
+        mate_id + 1,
+        Direction::Down,
+        1,
+        102.0,
+        90.0,
+    );
+    let mut audio = RecordingAudio::default();
+    let result = world.update_bullets(100.0, &mut audio);
+    (result, world)
+}
+
+#[test]
+fn test_vanishes_bullet_on_helmeted_teammate() {
+    let (result, world) = shoot_mate(1000.0);
+    assert!(result.tank_hits.is_empty());
+    assert!(world.bullets.is_empty());
+    assert!(world.explosions.is_empty());
+
+    let (result, _) = shoot_mate(0.0);
+    assert_eq!(result.tank_hits.len(), 1);
+}
+
+#[test]
+fn test_cancels_bullet_hit_after_muzzle_counter_shot() {
+    const STEP_MS: f64 = 1000.0 / 60.0;
+    let mut world = BattleWorld::default();
+    let tank_id = world.spawn_tank(TankSide::Player, 80.0, 80.0);
+    world.tanks[0].direction = Direction::Right;
+    push_bullet(
+        &mut world,
+        TankSide::Bot,
+        tank_id + 1,
+        Direction::Left,
+        2,
+        98.0,
+        86.0,
+    );
+    world.bullets[0].speed = 0.24;
+
+    let mut audio = RecordingAudio::default();
+    let mut bullet_ids = IdAllocator::new();
+    fire_tank(
+        &mut world.tanks[0],
+        true,
+        STEP_MS,
+        &mut world.bullets,
+        &mut bullet_ids,
+        &mut audio,
+    );
+    assert_eq!(world.bullets.len(), 2);
+
+    let result = world.update_bullets(STEP_MS, &mut audio);
+    assert!(world.bullets.is_empty());
+    assert!(result.tank_hits.is_empty());
 }
 
 #[test]
