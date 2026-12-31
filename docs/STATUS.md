@@ -723,18 +723,18 @@ Implementation status by task and milestone.
 | TASK-J-18 | M6 Behavioral contracts | Re-entering ice below the lock line | done |
 | TASK-J-19 | M6 Behavioral contracts | Frozen tanks on ice | done |
 | TASK-J-20 | M6 Behavioral contracts | Plain ground behaves exactly like `applyInput` | done |
-| TASK-J-21 | M6 Behavioral contracts | Minimum bounding rectangle | todo |
-| TASK-J-22 | M6 Behavioral contracts | Bullet hitbox spread | todo |
-| TASK-J-23 | M6 Behavioral contracts | Parallel bullets do not collide | todo |
-| TASK-J-24 | M6 Behavioral contracts | Opposite bullets collide | todo |
-| TASK-J-25 | M6 Behavioral contracts | Bullet versus teammate with helmet | todo |
-| TASK-J-26 | M6 Behavioral contracts | Muzzle-cancelled bullet cannot hit in the same frame | todo |
-| TASK-J-27 | M6 Behavioral contracts | BFS pathfinding on spots | todo |
-| TASK-J-28 | M6 Behavioral contracts | PathFollower drives to the goal spot exactly | todo |
-| TASK-J-29 | M6 Behavioral contracts | PathFollower blocked timeout | todo |
-| TASK-J-30 | M6 Behavioral contracts | AI fire estimate | todo |
-| TASK-J-31 | M6 Behavioral contracts | Bot group expansion order | todo |
-| TASK-J-32 | M6 Behavioral contracts | Score popup timing | todo |
+| TASK-J-21 | M6 Behavioral contracts | Minimum bounding rectangle | done |
+| TASK-J-22 | M6 Behavioral contracts | Bullet hitbox spread | done |
+| TASK-J-23 | M6 Behavioral contracts | Parallel bullets do not collide | done |
+| TASK-J-24 | M6 Behavioral contracts | Opposite bullets collide | done |
+| TASK-J-25 | M6 Behavioral contracts | Bullet versus teammate with helmet | done |
+| TASK-J-26 | M6 Behavioral contracts | Muzzle-cancelled bullet cannot hit in the same frame | done |
+| TASK-J-27 | M6 Behavioral contracts | BFS pathfinding on spots | done |
+| TASK-J-28 | M6 Behavioral contracts | PathFollower drives to the goal spot exactly | done |
+| TASK-J-29 | M6 Behavioral contracts | PathFollower blocked timeout | done |
+| TASK-J-30 | M6 Behavioral contracts | AI fire estimate | done |
+| TASK-J-31 | M6 Behavioral contracts | Bot group expansion order | done |
+| TASK-J-32 | M6 Behavioral contracts | Score popup timing | done |
 | TASK-J-33 | M6 Behavioral contracts | Brick quadrant bit parsing | todo |
 | TASK-J-34 | M6 Behavioral contracts | Built-in stage set parses with exactly one eagle | todo |
 | TASK-J-35 | M6 Behavioral contracts | Two eagles are rejected | todo |
