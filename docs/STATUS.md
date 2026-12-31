@@ -735,16 +735,16 @@ Implementation status by task and milestone.
 | TASK-J-30 | M6 Behavioral contracts | AI fire estimate | done |
 | TASK-J-31 | M6 Behavioral contracts | Bot group expansion order | done |
 | TASK-J-32 | M6 Behavioral contracts | Score popup timing | done |
-| TASK-J-33 | M6 Behavioral contracts | Brick quadrant bit parsing | todo |
-| TASK-J-34 | M6 Behavioral contracts | Built-in stage set parses with exactly one eagle | todo |
-| TASK-J-35 | M6 Behavioral contracts | Two eagles are rejected | todo |
-| TASK-J-36 | M6 Behavioral contracts | Stage 1 enemy composition | todo |
-| TASK-J-37 | M6 Behavioral contracts | Every stage has 20 enemies | todo |
-| TASK-J-38 | M6 Behavioral contracts | Bot group counts are integers 0-99 | todo |
-| TASK-J-39 | M6 Behavioral contracts | Editor round-trip preserves built-in stages | todo |
-| TASK-J-40 | M6 Behavioral contracts | Editor serialization format | todo |
-| TASK-J-41 | M6 Behavioral contracts | Fewer than four enemy groups are padded | todo |
-| TASK-J-42 | M6 Behavioral contracts | More than four enemy groups cannot be edited | todo |
+| TASK-J-33 | M6 Behavioral contracts | Brick quadrant bit parsing | done |
+| TASK-J-34 | M6 Behavioral contracts | Built-in stage set parses with exactly one eagle | done |
+| TASK-J-35 | M6 Behavioral contracts | Two eagles are rejected | done |
+| TASK-J-36 | M6 Behavioral contracts | Stage 1 enemy composition | done |
+| TASK-J-37 | M6 Behavioral contracts | Every stage has 20 enemies | done |
+| TASK-J-38 | M6 Behavioral contracts | Bot group counts are integers 0-99 | done |
+| TASK-J-39 | M6 Behavioral contracts | Editor round-trip preserves built-in stages | done |
+| TASK-J-40 | M6 Behavioral contracts | Editor serialization format | done |
+| TASK-J-41 | M6 Behavioral contracts | Fewer than four enemy groups are padded | done |
+| TASK-J-42 | M6 Behavioral contracts | More than four enemy groups cannot be edited | done |
 | TASK-J-43 | M6 Behavioral contracts | Fire demo lifecycle | todo |
 | TASK-J-44 | M6 Behavioral contracts | Fire demo pause | todo |
 | TASK-J-45 | M6 Behavioral contracts | `releaseAll` suspends held keys | todo |
