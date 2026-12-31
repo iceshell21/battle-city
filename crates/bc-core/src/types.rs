@@ -216,8 +216,8 @@ pub enum LoadError {
     /// A brick hex string is invalid.
     #[error("invalid brick hex: {0}")]
     BrickHex(String),
-    /// The map does not contain exactly one eagle.
-    #[error("expected exactly one eagle, found {0}")]
+    /// The map contains more than one eagle.
+    #[error("Eagle appears more than once, found {0}")]
     EagleCount(usize),
 }
 

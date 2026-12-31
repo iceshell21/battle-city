@@ -1,5 +1,5 @@
 use super::*;
-use crate::constants::{N_BRICK, N_STEEL};
+use crate::constants::{N_BRICK, N_RIVER, N_STEEL};
 use crate::map::stage::{parse_stage, parse_stage_bots, parse_stage_map};
 use crate::types::{BotGroupConfig, Point, TankLevel};
 
@@ -581,6 +581,102 @@ fn test_keeps_duplicate_bot_groups_separate() {
             count: 7
         }
     );
+}
+
+#[test]
+fn test_parses_builtin_stages_with_one_eagle() {
+    let registry = StageRegistry::builtin().expect("built-ins load");
+    assert_eq!(registry.len(), 35);
+    for stage in registry.stages() {
+        let parsed =
+            parse_stage(stage).unwrap_or_else(|error| panic!("stage {}: {error}", stage.name));
+        assert!(parsed.terrain.eagle().is_some(), "stage {}", stage.name);
+        assert_eq!(
+            parsed.terrain.brick_cells().len(),
+            N_BRICK * N_BRICK,
+            "stage {}",
+            stage.name
+        );
+        assert_eq!(
+            parsed.terrain.steel_cells().len(),
+            N_STEEL * N_STEEL,
+            "stage {}",
+            stage.name
+        );
+        assert_eq!(
+            parsed.terrain.river_cells().len(),
+            N_RIVER * N_RIVER,
+            "stage {}",
+            stage.name
+        );
+    }
+}
+
+#[test]
+fn test_parses_stage_one_bot_groups() {
+    let registry = StageRegistry::builtin().expect("built-ins load");
+    let stage = registry.get_stage_by_name("1").expect("stage 1 exists");
+    let groups = parse_stage_bots(&stage.bots).expect("bot groups parse");
+    assert_eq!(
+        groups,
+        vec![
+            BotGroupConfig {
+                tank_level: TankLevel::Basic,
+                count: 18,
+            },
+            BotGroupConfig {
+                tank_level: TankLevel::Fast,
+                count: 2,
+            },
+        ]
+    );
+    let parsed = parse_stage(stage).expect("stage 1 parses");
+    assert_eq!(parsed.bots.len(), 20);
+    assert_eq!(
+        parsed
+            .bots
+            .iter()
+            .filter(|level| **level == TankLevel::Basic)
+            .count(),
+        18
+    );
+    assert_eq!(
+        parsed
+            .bots
+            .iter()
+            .filter(|level| **level == TankLevel::Fast)
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn test_sums_twenty_bots_per_stage() {
+    let registry = StageRegistry::builtin().expect("built-ins load");
+    for stage in registry.stages() {
+        let groups = parse_stage_bots(&stage.bots).expect("bot groups parse");
+        let total: u32 = groups.iter().map(|group| group.count).sum();
+        assert_eq!(total, 20, "stage {}", stage.name);
+    }
+}
+
+#[test]
+fn test_validates_bot_group_counts() {
+    let registry = StageRegistry::builtin().expect("built-ins load");
+    let mut raw = registry
+        .get_stage_by_name("1")
+        .expect("stage 1 exists")
+        .clone();
+    raw.bots = vec![String::from("99*basic"), String::from("0*fast")];
+    let parsed = parse_stage(&raw).expect("valid bot counts parse");
+    assert_eq!(parsed.bots.len(), 99);
+    for bad in ["1e309*basic", "100*basic", "-1*basic", "1.5*basic"] {
+        raw.bots = vec![String::from(bad)];
+        assert!(
+            matches!(parse_stage(&raw), Err(LoadError::BotDescriptor(_))),
+            "{bad} is rejected"
+        );
+    }
 }
 
 #[test]
