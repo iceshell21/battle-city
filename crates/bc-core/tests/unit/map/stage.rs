@@ -46,6 +46,38 @@ fn test_rejects_invalid_brick_hex() {
 }
 
 #[test]
+fn test_parses_brick_quadrant_bits() {
+    assert_eq!(parse_brick_bits("1").expect("valid"), 0xf000);
+    assert_eq!(parse_brick_bits("2").expect("valid"), 0x0f00);
+    assert_eq!(parse_brick_bits("4").expect("valid"), 0x00f0);
+    assert_eq!(parse_brick_bits("8").expect("valid"), 0x000f);
+    assert_eq!(parse_brick_bits("f").expect("valid"), 0xffff);
+    assert_eq!(parse_brick_bits("ffff").expect("valid"), 0xffff);
+    assert_eq!(parse_brick_bits("abcd").expect("valid"), 0xabcd);
+    assert!(matches!(
+        parse_brick_bits("abc"),
+        Err(LoadError::BrickHex(_))
+    ));
+}
+
+#[test]
+fn test_rejects_duplicate_eagle_stage() {
+    let mut rows = empty_rows();
+    set_cell(&mut rows, 0, 0, "E");
+    set_cell(&mut rows, 12, 6, "E");
+    let raw = RawStageConfig {
+        name: String::from("bad"),
+        custom: false,
+        difficulty: 1,
+        map: rows,
+        bots: vec![String::from("20*basic")],
+    };
+    let error = parse_stage(&raw).expect_err("two eagles are rejected");
+    assert!(matches!(error, LoadError::EagleCount(2)));
+    assert!(error.to_string().contains("Eagle"), "{error}");
+}
+
+#[test]
 fn test_maps_brick_nibbles_to_quadrants() {
     let map = parse_stage_map(&stage_rows("bffff")).expect("map parses");
     for row in 24..28 {

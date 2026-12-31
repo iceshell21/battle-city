@@ -1,4 +1,5 @@
 use super::*;
+use bc_core::map::{parse_stage, StageRegistry};
 
 fn raw_stage() -> RawStageConfig {
     let mut rows: Vec<Vec<&str>> = vec![vec!["x"; 13]; 13];
@@ -171,6 +172,149 @@ fn test_editor_to_raw_rows_and_bots() {
     assert_eq!(raw.map.len(), 13);
     assert!(raw.map.iter().all(|row| row.chars().count() == 39));
     assert_eq!(raw.bots, vec![String::from("2*fast")]);
+}
+
+#[test]
+fn test_round_trips_builtin_stages_through_editor() {
+    let registry = StageRegistry::builtin().expect("built-ins load");
+    assert_eq!(registry.len(), 35);
+    for stage in registry.stages() {
+        let editor = raw_to_editor(stage).expect("built-in opens in editor");
+        let round_trip = editor_to_raw(&editor);
+        let expected = parse_stage(stage).expect("original parses");
+        let actual = parse_stage(&round_trip).expect("round-trip parses");
+        assert_eq!(
+            actual.difficulty, expected.difficulty,
+            "stage {}",
+            stage.name
+        );
+        assert_eq!(
+            actual.terrain.eagle(),
+            expected.terrain.eagle(),
+            "stage {}",
+            stage.name
+        );
+        for (label, actual_cells, expected_cells) in [
+            (
+                "bricks",
+                actual.terrain.brick_cells(),
+                expected.terrain.brick_cells(),
+            ),
+            (
+                "steels",
+                actual.terrain.steel_cells(),
+                expected.terrain.steel_cells(),
+            ),
+            (
+                "rivers",
+                actual.terrain.river_cells(),
+                expected.terrain.river_cells(),
+            ),
+            (
+                "snows",
+                actual.terrain.snow_cells(),
+                expected.terrain.snow_cells(),
+            ),
+            (
+                "forests",
+                actual.terrain.forest_cells(),
+                expected.terrain.forest_cells(),
+            ),
+        ] {
+            assert_eq!(actual_cells, expected_cells, "stage {} {label}", stage.name);
+        }
+        assert_eq!(actual.bots, expected.bots, "stage {}", stage.name);
+    }
+}
+
+#[test]
+fn test_serializes_editor_stage_format() {
+    let mut stage = empty_editor_stage();
+    stage.name = String::from("My-1");
+    stage.items[0] = MapItem {
+        kind: MapItemType::Brick,
+        hex: 0b0101,
+    };
+    stage.items[1] = MapItem {
+        kind: MapItemType::Steel,
+        hex: 0xf,
+    };
+    stage.items[2] = MapItem {
+        kind: MapItemType::Brick,
+        hex: 0,
+    };
+    stage.items[12 * 13 + 6] = MapItem {
+        kind: MapItemType::Eagle,
+        hex: 0xf,
+    };
+    let raw = editor_to_raw(&stage);
+    assert_eq!(raw.name, "my-1");
+    assert_eq!(
+        raw.map[0].split_whitespace().take(3).collect::<Vec<_>>(),
+        vec!["B5", "Tf", "X"]
+    );
+    assert_eq!(raw.map[12].split_whitespace().nth(6), Some("E"));
+    assert_eq!(
+        raw.bots,
+        vec![
+            String::from("10*basic"),
+            String::from("4*fast"),
+            String::from("4*power"),
+            String::from("2*armor"),
+        ]
+    );
+    let back = raw_to_editor(&raw).expect("raw converts back");
+    assert_eq!(
+        back.items[0],
+        MapItem {
+            kind: MapItemType::Brick,
+            hex: 0b0101,
+        }
+    );
+}
+
+#[test]
+fn test_pads_missing_bot_groups_with_zeros() {
+    let mut raw = editor_to_raw(&empty_editor_stage());
+    raw.bots = vec![String::from("20*fast")];
+    let editor = raw_to_editor(&raw).expect("raw converts");
+    assert_eq!(
+        editor.bots,
+        vec![
+            BotGroupConfig {
+                tank_level: TankLevel::Fast,
+                count: 20,
+            },
+            BotGroupConfig {
+                tank_level: TankLevel::Basic,
+                count: 0,
+            },
+            BotGroupConfig {
+                tank_level: TankLevel::Basic,
+                count: 0,
+            },
+            BotGroupConfig {
+                tank_level: TankLevel::Basic,
+                count: 0,
+            },
+        ]
+    );
+}
+
+#[test]
+fn test_rejects_editing_more_than_four_bot_groups() {
+    let mut raw = editor_to_raw(&empty_editor_stage());
+    raw.bots = vec![
+        String::from("4*basic"),
+        String::from("4*fast"),
+        String::from("4*power"),
+        String::from("4*armor"),
+        String::from("4*basic"),
+    ];
+    assert!(matches!(
+        raw_to_editor(&raw),
+        Err(EditorError::TooManyBotGroups)
+    ));
 }
 
 #[test]
