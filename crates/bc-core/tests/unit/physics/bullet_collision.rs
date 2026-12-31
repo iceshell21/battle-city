@@ -16,6 +16,20 @@ fn test_returns_contact_points_for_closing_bullets() {
 }
 
 #[test]
+fn test_ignores_parallel_bullets() {
+    let first = BulletMotion::new(10.0, 100.0, 10.0, 102.0, Direction::Up, 0.12);
+    let second = BulletMotion::new(12.0, 100.0, 12.0, 102.0, Direction::Up, 0.24);
+    assert_eq!(get_bullet_collision(&first, &second, 17.0), None);
+}
+
+#[test]
+fn test_detects_opposite_bullets() {
+    let player = BulletMotion::new(10.0, 10.0, 10.0, 16.0, Direction::Up, 0.12);
+    let bot = BulletMotion::new(10.0, 13.0, 10.0, 7.0, Direction::Down, 0.12);
+    assert!(get_bullet_collision(&player, &bot, 33.0).is_some());
+}
+
+#[test]
 fn test_places_explosion_flush_with_border() {
     let border = border_collision_rect(208.0);
     let right = BulletMotion::new(200.0, 50.0, 199.0, 50.0, Direction::Right, 0.12);

@@ -10,6 +10,21 @@ fn test_bounds_rectangles() {
 }
 
 #[test]
+fn test_computes_minimum_bounding_rectangle() {
+    let mbr = get_mbr(&[
+        Rect::new(0.0, 0.0, 3.0, 3.0),
+        Rect::new(10.0, 5.0, 3.0, 3.0),
+    ]);
+    assert_eq!(mbr, Rect::new(0.0, 0.0, 13.0, 8.0));
+}
+
+#[test]
+fn test_expands_bullet_hitbox_perpendicular_to_travel() {
+    let spread = spread_bullet(Rect::new(10.0, 10.0, 3.0, 3.0), Direction::Up);
+    assert!(spread.width > 3.0);
+}
+
+#[test]
 fn test_bounds_nothing_to_degenerate_rect() {
     let mbr = get_mbr(&[]);
     assert_eq!(mbr.x, f64::INFINITY);

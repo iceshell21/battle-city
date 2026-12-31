@@ -1,5 +1,6 @@
 use super::*;
-use crate::ai::spots::N;
+use crate::ai::spots::{build_spots, N};
+use crate::map::TerrainMap;
 
 fn grid(blocked: &[usize]) -> Vec<Spot> {
     (0..N * N)
@@ -27,6 +28,24 @@ fn test_impassable_start_is_never_expanded() {
 fn test_unreachable_returns_none() {
     let spots = grid(&[]);
     assert_eq!(find_path(&spots, 27, &|_| false), None);
+}
+
+#[test]
+fn test_finds_bfs_path_between_spots() {
+    let spots = build_spots(&TerrainMap::new());
+    let start = 5 * N + 5;
+    let target = 8 * N + 10;
+    let path = find_path(&spots, start, &|spot| spot.t == target).expect("path exists");
+    assert_eq!(path.first().copied(), Some(start));
+    assert_eq!(path.last().copied(), Some(target));
+}
+
+#[test]
+fn test_returns_none_for_impassable_border_spot() {
+    let spots = build_spots(&TerrainMap::new());
+    let start = 5 * N + 5;
+    assert!(!spots[0].can_pass);
+    assert_eq!(find_path(&spots, start, &|spot| spot.t == 0), None);
 }
 
 #[test]

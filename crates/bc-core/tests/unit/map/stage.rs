@@ -125,6 +125,24 @@ fn test_expands_bot_queue_in_order() {
     );
 }
 
+#[test]
+fn test_expands_bot_groups_in_declared_order() {
+    let groups = [
+        BotGroupConfig {
+            tank_level: TankLevel::Basic,
+            count: 2,
+        },
+        BotGroupConfig {
+            tank_level: TankLevel::Fast,
+            count: 1,
+        },
+    ];
+    assert_eq!(
+        expand_bots(&groups),
+        vec![TankLevel::Basic, TankLevel::Basic, TankLevel::Fast]
+    );
+}
+
 fn empty_rows() -> Vec<String> {
     (0..13).map(|_| vec!["x"; 13].join(" ")).collect()
 }
