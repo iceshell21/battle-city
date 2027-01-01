@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use super::*;
 use bc_core::map::{ParsedStage, TerrainMap};
-use bc_lan::{RoomInfo, ServerMessage};
+use bc_lan::{FrameMessage, RoomInfo, ServerMessage};
 use bevy::input::keyboard::{Key, NativeKey};
 use bevy::time::TimeUpdateStrategy;
 use bevy::transform::TransformPlugin;
@@ -422,6 +422,87 @@ fn test_guest_battle_input_pause_and_end() {
             view: LobbyView::Room
         })
     );
+}
+
+#[test]
+fn test_guest_end_updates_hi_score_without_last_game() {
+    let mut runtime = test_runtime();
+    let mut history = RouteHistory::new(Route::Lobby {
+        view: LobbyView::List,
+    });
+    open_lobby(&mut runtime, &mut history);
+    let room = RoomInfo {
+        id: 7,
+        name: String::from("room 7"),
+        stage: String::from("3"),
+        players: 2,
+        playing: false,
+    };
+    runtime.handle_text(&room_text(&room, Role::Guest), &mut history);
+    let start = PeerWire::start("3").encode().expect("start message");
+    let out = runtime.handle_text(&start, &mut history);
+    assert!(out.result.is_none());
+    assert!(runtime.client().state().playing);
+    assert!(runtime.client().mirror().is_some());
+
+    let bindings = Bindings::default();
+    let out = runtime.sync_battle_mount(1000.0, &bindings, None);
+    assert!(out.reset_views);
+    assert!(matches!(runtime.battle(), Some(LanBattle::Guest(_))));
+
+    let frame = PeerWire::frame(FrameMessage {
+        scene: None,
+        sounds: vec![SoundName::StageStart],
+        ..FrameMessage::default()
+    })
+    .encode()
+    .expect("frame message");
+    let out = runtime.handle_text(&frame, &mut history);
+    assert!(out.frames.is_empty());
+    let mirror = runtime.client().mirror().expect("mirror");
+    assert_eq!(mirror.frames(), 1);
+    assert_eq!(mirror.frame_mirror().sounds, vec![SoundName::StageStart]);
+
+    let result = LanResult {
+        stage_name: String::from("4"),
+        scores: vec![1200, 300],
+        cleared: false,
+    };
+    let end = PeerWire::end(result.clone()).encode().expect("end message");
+    let out = runtime.handle_text(&end, &mut history);
+    assert_eq!(out.result, Some(result.clone()));
+    assert!(out.reset_views);
+    assert!(runtime.battle().is_none());
+    assert!(!runtime.client().state().playing);
+    assert_eq!(
+        runtime.client().state().room.as_ref().map(|room| room.id),
+        Some(7)
+    );
+    assert_eq!(runtime.client().state().last_result, Some(result));
+    assert!(runtime.client().mirror().is_none());
+
+    let mut transport = LanTransport::manual();
+    let mut audio = AudioManager::default();
+    let mut store = UiStore {
+        hi_score: 1000,
+        ..UiStore::default()
+    };
+    let mut stage_view = StageView::default();
+    let mut hud = HudView::default();
+    let mut statistics = StatisticsOverlay::default();
+    let mut pause = PauseOverlay::default();
+    apply_lan_output(
+        out,
+        &mut transport,
+        &mut audio,
+        &mut store,
+        &mut stage_view,
+        &mut hud,
+        &mut statistics,
+        &mut pause,
+    );
+    assert_eq!(store.hi_score, 1200);
+    assert!(store.last_game.is_none());
 }
 
 #[test]
