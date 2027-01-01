@@ -470,3 +470,100 @@ fn test_shared_key_drives_every_binding() {
     input.key_down(OTHER);
     assert!(input.consume_fire(p2.fire));
 }
+
+#[test]
+fn test_suspends_held_keys_after_release_all() {
+    let mut input = manager();
+    let controls = controls();
+    input.key_down(FIRE);
+    input.key_down(UP);
+    assert!(input.consume_fire(FIRE));
+
+    input.release_all();
+    assert!(!input.consume_fire(FIRE));
+    assert_eq!(input.last_pressed(&[UP]), None);
+
+    input.key_down(FIRE);
+    assert!(!input.consume_fire(FIRE));
+    input.key_down(UP);
+    assert_eq!(input.last_pressed(&[UP]), None);
+
+    input.key_up(FIRE);
+    input.key_down(FIRE);
+    assert!(input.consume_fire(FIRE));
+    assert!(input.touched(&controls));
+}
+
+#[test]
+fn test_tracks_touched_per_player() {
+    let p1 = PlayerControls::new(UP, DOWN, LEFT, RIGHT, FIRE);
+    let p2 = PlayerControls::new(
+        KeyCode::new(11),
+        KeyCode::new(12),
+        KeyCode::new(13),
+        KeyCode::new(14),
+        KeyCode::new(15),
+    );
+    let escape = KeyCode::new(99);
+    let mut input = InputManager::new(&[p1, p2]);
+    input.key_down(escape);
+    input.key_down(p2.up);
+    assert!(!input.touched(&p1));
+    assert!(input.touched(&p2));
+
+    input.key_down(p1.left);
+    input.key_up(p1.left);
+    assert!(input.touched(&p1));
+    input.end_tick();
+    assert!(!input.touched(&p1));
+    assert!(!input.touched(&p2));
+}
+
+#[test]
+fn test_separates_held_from_logical_down() {
+    let mut input = manager();
+    let controls = controls();
+    input.key_down(UP);
+    input.release_all();
+    assert!(!input.touched(&controls));
+    assert!(input.held(&controls));
+
+    input.key_down(UP);
+    assert!(input.touched(&controls));
+    assert!(!input.is_down(UP));
+
+    input.key_up(UP);
+    assert!(!input.held(&controls));
+}
+
+#[test]
+fn test_counts_shared_key_for_both_players() {
+    let p1 = PlayerControls::new(UP, DOWN, LEFT, RIGHT, FIRE);
+    let p2 = PlayerControls::new(
+        KeyCode::new(11),
+        KeyCode::new(12),
+        KeyCode::new(13),
+        KeyCode::new(14),
+        p1.fire,
+    );
+    let mut input = InputManager::new(&[p1, p2]);
+    input.key_down(p1.fire);
+    assert!(input.touched(&p1));
+    assert!(input.touched(&p2));
+}
+
+#[test]
+fn test_handles_remapped_bound_keys() {
+    let space = KeyCode::new(10);
+    let default = InputManager::new(&[controls()]);
+    assert!(default.is_handled(FIRE));
+    assert!(default.is_handled(UP));
+    assert!(!default.is_handled(space));
+
+    let remapped = PlayerControls::new(UP, DOWN, LEFT, RIGHT, space);
+    let input = InputManager::new(&[remapped]);
+    assert!(input.is_handled(space));
+    assert!(input.is_handled(UP));
+    assert!(!input.is_handled(FIRE));
+    assert!(!input.is_handled(OTHER));
+}
