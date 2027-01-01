@@ -760,18 +760,18 @@ Implementation status by task and milestone.
 | TASK-J-55 | M6 Behavioral contracts | Guest leaves | done |
 | TASK-J-56 | M6 Behavioral contracts | Host leaves | done |
 | TASK-J-58 | M6 Behavioral contracts | LAN address selection order | done |
-| TASK-J-59 | M6 Behavioral contracts | Input bit encoding round-trips | todo |
-| TASK-J-60 | M6 Behavioral contracts | Host-side virtual keys from remote input | todo |
-| TASK-J-61 | M6 Behavioral contracts | Remote input drives the host's 2P tank | todo |
-| TASK-J-62 | M6 Behavioral contracts | Pause ownership | todo |
-| TASK-J-63 | M6 Behavioral contracts | `releaseAll` suspends remote virtual keys | todo |
-| TASK-J-64 | M6 Behavioral contracts | Terrain bit packing | todo |
-| TASK-J-65 | M6 Behavioral contracts | Frame mirror fidelity | todo |
-| TASK-J-66 | M6 Behavioral contracts | Frame size budget | todo |
-| TASK-J-67 | M6 Behavioral contracts | Full terrain is resent per `BattleScene` | todo |
-| TASK-J-69 | M6 Behavioral contracts | Guest client message handling | todo |
-| TASK-J-70 | M6 Behavioral contracts | Host notices a guest leaving mid-game | todo |
-| TASK-J-71 | M6 Behavioral contracts | Guest handles room closure | todo |
+| TASK-J-59 | M6 Behavioral contracts | Input bit encoding round-trips | done |
+| TASK-J-60 | M6 Behavioral contracts | Host-side virtual keys from remote input | done |
+| TASK-J-61 | M6 Behavioral contracts | Remote input drives the host's 2P tank | done |
+| TASK-J-62 | M6 Behavioral contracts | Pause ownership | done |
+| TASK-J-63 | M6 Behavioral contracts | `releaseAll` suspends remote virtual keys | done |
+| TASK-J-64 | M6 Behavioral contracts | Terrain bit packing | done |
+| TASK-J-65 | M6 Behavioral contracts | Frame mirror fidelity | done |
+| TASK-J-66 | M6 Behavioral contracts | Frame size budget | done |
+| TASK-J-67 | M6 Behavioral contracts | Full terrain is resent per `BattleScene` | done |
+| TASK-J-69 | M6 Behavioral contracts | Guest client message handling | done |
+| TASK-J-70 | M6 Behavioral contracts | Host notices a guest leaving mid-game | done |
+| TASK-J-71 | M6 Behavioral contracts | Guest handles room closure | done |
 | TASK-J-73 | M6 Behavioral contracts | Entry curtain sequence | todo |
 | TASK-J-74 | M6 Behavioral contracts | Stage clear carries level and score, costs no life | todo |
 | TASK-J-75 | M6 Behavioral contracts | Final stage ends the game as cleared | todo |
