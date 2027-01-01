@@ -49,6 +49,16 @@ fn two_players() -> Relay {
     relay
 }
 
+fn room_info(id: u32, name: &str, stage: &str, players: u8, playing: bool) -> RoomInfo {
+    RoomInfo {
+        id,
+        name: String::from(name),
+        stage: String::from(stage),
+        players,
+        playing,
+    }
+}
+
 #[test]
 fn test_connect_greets_with_hello_then_rooms() {
     let mut relay = relay();
@@ -374,6 +384,30 @@ fn test_share_address() {
     assert_eq!(
         share_address(Ipv4Addr::new(192, 168, 1, 7), 8080),
         "192.168.1.7:8080"
+    );
+}
+
+#[test]
+fn test_orders_lan_address_candidates() {
+    let discovered = [
+        Ipv4Addr::new(127, 0, 0, 1),
+        Ipv4Addr::new(100, 96, 1, 2),
+        Ipv4Addr::new(10, 0, 0, 5),
+        Ipv4Addr::new(172, 20, 0, 1),
+        Ipv4Addr::new(192, 168, 31, 218),
+    ];
+    let candidates: Vec<Ipv4Addr> = discovered
+        .into_iter()
+        .filter(|address| !address.is_loopback())
+        .collect();
+    assert_eq!(
+        lan_addresses(&candidates),
+        vec![
+            Ipv4Addr::new(192, 168, 31, 218),
+            Ipv4Addr::new(10, 0, 0, 5),
+            Ipv4Addr::new(172, 20, 0, 1),
+            Ipv4Addr::new(100, 96, 1, 2),
+        ]
     );
 }
 
@@ -761,4 +795,163 @@ fn test_relay_service_serves_probe() {
     ));
     send_text(&mut second, &WireMessage::info().encode().expect("encode"));
     assert_eq!(read_server(&mut second), ServerMessage::Info { rooms: 1 });
+}
+
+#[test]
+fn test_orders_hello_before_empty_room_list() {
+    let urls = vec![
+        String::from("http://192.168.0.5:8080/battle-city/#/lobby"),
+        String::from("http://10.0.0.5:8080/battle-city/#/lobby"),
+    ];
+    let mut relay = Relay::new(urls.clone());
+    let out = relay.connect(HOST);
+    assert_eq!(out.len(), 2);
+    assert!(out.iter().all(|message| message.to == HOST));
+    assert_eq!(
+        server(&out[0].text),
+        ServerMessage::Hello { lan_urls: urls }
+    );
+    assert_eq!(
+        server(&out[1].text),
+        ServerMessage::Rooms { rooms: Vec::new() }
+    );
+}
+
+#[test]
+fn test_forwards_small_frame_unchanged() {
+    let mut relay = two_players();
+    let frame = String::from("(t: \"f\", scene: None)");
+    assert_eq!(
+        relay.handle(HOST, &frame),
+        vec![Outgoing {
+            to: GUEST,
+            text: frame
+        }]
+    );
+}
+
+#[test]
+fn test_creates_joins_and_caps_room() {
+    let mut relay = relay();
+    relay.connect(LOBBY);
+    relay.connect(HOST);
+    let out = create(&mut relay, HOST, "duel", "3");
+    let waiting = room_info(1, "duel", "3", 1, false);
+    assert_eq!(
+        messages(&out, HOST),
+        vec![ServerMessage::Room {
+            room: waiting.clone(),
+            role: Role::Host,
+        }]
+    );
+    assert_eq!(
+        messages(&out, LOBBY),
+        vec![ServerMessage::Rooms {
+            rooms: vec![waiting],
+        }]
+    );
+
+    relay.connect(GUEST);
+    let out = join(&mut relay, GUEST, 1);
+    let full = room_info(1, "duel", "3", 2, false);
+    assert_eq!(
+        messages(&out, GUEST),
+        vec![ServerMessage::Room {
+            room: full.clone(),
+            role: Role::Guest,
+        }]
+    );
+    assert_eq!(
+        messages(&out, HOST),
+        vec![ServerMessage::Room {
+            room: full.clone(),
+            role: Role::Host,
+        }]
+    );
+    assert_eq!(
+        messages(&out, LOBBY),
+        vec![ServerMessage::Rooms { rooms: vec![full] }]
+    );
+
+    let extra = ClientId(4);
+    relay.connect(extra);
+    let out = join(&mut relay, extra, 1);
+    assert_eq!(
+        messages(&out, extra),
+        vec![ServerMessage::Error {
+            message: String::from("room is full"),
+        }]
+    );
+}
+
+#[test]
+fn test_forwards_messages_and_playing_state() {
+    let mut relay = two_players();
+    let start = String::from("(t: \"start\", stage: \"3\")");
+    assert_eq!(
+        relay.handle(HOST, &start),
+        vec![Outgoing {
+            to: GUEST,
+            text: start
+        }]
+    );
+    let input = String::from("(t: \"i\", b: 9)");
+    assert_eq!(
+        relay.handle(GUEST, &input),
+        vec![Outgoing {
+            to: HOST,
+            text: input
+        }]
+    );
+
+    let playing = WireMessage::playing(true).encode().expect("encode");
+    let out = relay.handle(HOST, &playing);
+    let room = room_info(1, "duo", "1", 2, true);
+    assert_eq!(
+        messages(&out, HOST),
+        vec![ServerMessage::Room {
+            room: room.clone(),
+            role: Role::Host,
+        }]
+    );
+    assert_eq!(
+        messages(&out, GUEST),
+        vec![ServerMessage::Room {
+            room,
+            role: Role::Guest,
+        }]
+    );
+    assert!(out.iter().all(|message| message.text != playing));
+}
+
+#[test]
+fn test_disconnects_guest_keeping_host_room() {
+    let mut relay = two_players();
+    let playing = WireMessage::playing(true).encode().expect("encode");
+    relay.handle(HOST, &playing);
+    let out = relay.disconnect(GUEST);
+    assert_eq!(relay.room_count(), 1);
+    assert!(messages(&out, GUEST).is_empty());
+    assert_eq!(
+        messages(&out, HOST),
+        vec![ServerMessage::Room {
+            room: room_info(1, "duo", "1", 1, false),
+            role: Role::Host,
+        }]
+    );
+}
+
+#[test]
+fn test_disconnects_host_dissolving_room() {
+    let mut relay = two_players();
+    let out = relay.disconnect(HOST);
+    assert_eq!(relay.room_count(), 0);
+    assert!(messages(&out, HOST).is_empty());
+    assert_eq!(
+        messages(&out, GUEST),
+        vec![
+            ServerMessage::RoomClosed,
+            ServerMessage::Rooms { rooms: Vec::new() },
+        ]
+    );
 }

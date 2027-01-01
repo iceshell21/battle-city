@@ -753,13 +753,13 @@ Implementation status by task and milestone.
 | TASK-J-48 | M6 Behavioral contracts | A key shared by two players counts for both | done |
 | TASK-J-49 | M6 Behavioral contracts | Window blur clears all input | done |
 | TASK-J-50 | M6 Behavioral contracts | Bound keys are consumed and not passed through | done |
-| TASK-J-51 | M6 Behavioral contracts | Relay hello and room list | todo |
-| TASK-J-52 | M6 Behavioral contracts | Compression negotiation and relay | todo |
-| TASK-J-53 | M6 Behavioral contracts | Room creation, joining and capacity | todo |
-| TASK-J-54 | M6 Behavioral contracts | Message forwarding and playing state | todo |
-| TASK-J-55 | M6 Behavioral contracts | Guest leaves | todo |
-| TASK-J-56 | M6 Behavioral contracts | Host leaves | todo |
-| TASK-J-58 | M6 Behavioral contracts | LAN address selection order | todo |
+| TASK-J-51 | M6 Behavioral contracts | Relay hello and room list | done |
+| TASK-J-52 | M6 Behavioral contracts | Compression negotiation and relay | done |
+| TASK-J-53 | M6 Behavioral contracts | Room creation, joining and capacity | done |
+| TASK-J-54 | M6 Behavioral contracts | Message forwarding and playing state | done |
+| TASK-J-55 | M6 Behavioral contracts | Guest leaves | done |
+| TASK-J-56 | M6 Behavioral contracts | Host leaves | done |
+| TASK-J-58 | M6 Behavioral contracts | LAN address selection order | done |
 | TASK-J-59 | M6 Behavioral contracts | Input bit encoding round-trips | todo |
 | TASK-J-60 | M6 Behavioral contracts | Host-side virtual keys from remote input | todo |
 | TASK-J-61 | M6 Behavioral contracts | Remote input drives the host's 2P tank | todo |
