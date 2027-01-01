@@ -1,5 +1,15 @@
 use super::*;
 
+const STEP_MS: f64 = 1000.0 / 60.0;
+
+fn run(demo: &mut FireDemo, ms: f64) {
+    let mut elapsed = 0.0;
+    while elapsed < ms {
+        demo.step(STEP_MS);
+        elapsed += STEP_MS;
+    }
+}
+
 #[test]
 fn test_demo_starts_with_spawn_flickers() {
     let demo = FireDemo::new();
@@ -101,4 +111,80 @@ fn test_demo_bot_respawn_timer() {
     demo.step(20.0);
     assert_eq!(demo.bot_respawn_timer, None);
     assert_eq!(demo.world.flickers.len(), flickers + 1);
+}
+
+fn count_true(cells: &[bool]) -> usize {
+    cells.iter().filter(|&&cell| cell).count()
+}
+
+#[test]
+fn test_destroys_and_respawns_demo_bot() {
+    let mut demo = FireDemo::new();
+    let bricks_before = count_true(demo.world.terrain.brick_cells());
+    let steels_before = count_true(demo.world.terrain.steel_cells());
+
+    run(&mut demo, 2500.0);
+    let players = demo
+        .world
+        .tanks
+        .iter()
+        .filter(|tank| tank.side == TankSide::Player)
+        .count();
+    assert_eq!(players, 2, "both demo players have spawned");
+    assert!(
+        demo.world
+            .tanks
+            .iter()
+            .any(|tank| tank.side == TankSide::Bot),
+        "the demo bot is present"
+    );
+
+    let mut elapsed = 0;
+    while demo
+        .world
+        .tanks
+        .iter()
+        .any(|tank| tank.side == TankSide::Bot)
+        && elapsed < 10_000
+    {
+        run(&mut demo, 100.0);
+        elapsed += 100;
+    }
+    assert!(
+        !demo
+            .world
+            .tanks
+            .iter()
+            .any(|tank| tank.side == TankSide::Bot),
+        "player fire destroys the bot within 10 s"
+    );
+    assert!(count_true(demo.world.terrain.brick_cells()) < bricks_before);
+    assert_eq!(count_true(demo.world.terrain.steel_cells()), steels_before);
+
+    run(&mut demo, 9000.0);
+    assert!(
+        !demo
+            .world
+            .tanks
+            .iter()
+            .any(|tank| tank.side == TankSide::Bot),
+        "the bot stays absent 9 s after destruction"
+    );
+    run(&mut demo, 3500.0);
+    assert!(
+        demo.world
+            .tanks
+            .iter()
+            .any(|tank| tank.side == TankSide::Bot),
+        "the bot is present again 3.5 s later"
+    );
+}
+
+#[test]
+fn test_pauses_demo_world() {
+    let mut demo = FireDemo::new();
+    demo.paused = true;
+    run(&mut demo, 3000.0);
+    assert_eq!(demo.time, 0.0);
+    assert!(demo.world.tanks.is_empty());
 }

@@ -745,14 +745,14 @@ Implementation status by task and milestone.
 | TASK-J-40 | M6 Behavioral contracts | Editor serialization format | done |
 | TASK-J-41 | M6 Behavioral contracts | Fewer than four enemy groups are padded | done |
 | TASK-J-42 | M6 Behavioral contracts | More than four enemy groups cannot be edited | done |
-| TASK-J-43 | M6 Behavioral contracts | Fire demo lifecycle | todo |
-| TASK-J-44 | M6 Behavioral contracts | Fire demo pause | todo |
-| TASK-J-45 | M6 Behavioral contracts | `releaseAll` suspends held keys | todo |
-| TASK-J-46 | M6 Behavioral contracts | `touched` semantics | todo |
-| TASK-J-47 | M6 Behavioral contracts | `held` vs logical down after `releaseAll` | todo |
-| TASK-J-48 | M6 Behavioral contracts | A key shared by two players counts for both | todo |
-| TASK-J-49 | M6 Behavioral contracts | Window blur clears all input | todo |
-| TASK-J-50 | M6 Behavioral contracts | Bound keys are consumed and not passed through | todo |
+| TASK-J-43 | M6 Behavioral contracts | Fire demo lifecycle | done |
+| TASK-J-44 | M6 Behavioral contracts | Fire demo pause | done |
+| TASK-J-45 | M6 Behavioral contracts | `releaseAll` suspends held keys | done |
+| TASK-J-46 | M6 Behavioral contracts | `touched` semantics | done |
+| TASK-J-47 | M6 Behavioral contracts | `held` vs logical down after `releaseAll` | done |
+| TASK-J-48 | M6 Behavioral contracts | A key shared by two players counts for both | done |
+| TASK-J-49 | M6 Behavioral contracts | Window blur clears all input | done |
+| TASK-J-50 | M6 Behavioral contracts | Bound keys are consumed and not passed through | done |
 | TASK-J-51 | M6 Behavioral contracts | Relay hello and room list | todo |
 | TASK-J-52 | M6 Behavioral contracts | Compression negotiation and relay | todo |
 | TASK-J-53 | M6 Behavioral contracts | Room creation, joining and capacity | todo |
