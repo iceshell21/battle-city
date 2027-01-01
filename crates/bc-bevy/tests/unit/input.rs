@@ -202,3 +202,32 @@ fn test_release_all_keeps_held() {
     assert!(!input.manager().is_down(KEY_W));
     assert!(input.manager().held(&PLAYER_1_CONTROLS));
 }
+
+#[test]
+fn test_clears_suspended_input_on_focus_loss() {
+    let mut app = test_app();
+    app.world_mut()
+        .write_message(key_event(PhysicalKey::KeyW, ButtonState::Pressed));
+    app.world_mut()
+        .write_message(key_event(PhysicalKey::KeyJ, ButtonState::Pressed));
+    app.update();
+    app.world_mut().resource_mut::<PlayerInput>().release_all();
+    app.world_mut()
+        .write_message(key_event(PhysicalKey::KeyA, ButtonState::Pressed));
+    app.update();
+    assert!(app
+        .world()
+        .resource::<PlayerInput>()
+        .manager()
+        .held(&PLAYER_1_CONTROLS));
+
+    app.world_mut().write_message(WindowFocused {
+        window: Entity::PLACEHOLDER,
+        focused: false,
+    });
+    app.update();
+    let input = app.world().resource::<PlayerInput>();
+    assert!(!input.manager().held(&PLAYER_1_CONTROLS));
+    assert!(!input.manager().consume_fire(KEY_J));
+    assert!(!input.manager().is_down(KEY_A));
+}
