@@ -359,6 +359,89 @@ fn test_end_clears_mirror() {
 }
 
 #[test]
+fn test_guest_builds_mirror_and_records_result() {
+    let mut client = opened();
+    let guest_room = RoomInfo {
+        id: 7,
+        name: String::from("room 7"),
+        stage: String::from("3"),
+        players: 2,
+        playing: false,
+    };
+    client.handle_message(&text(&ServerMessage::Room {
+        room: guest_room.clone(),
+        role: Role::Guest,
+    }));
+    client.handle_message(&text(&PeerWire::start("3")));
+    assert!(client.state().playing);
+    assert!(client.mirror().is_some());
+
+    let frame = PeerWire::frame(FrameMessage {
+        scene: None,
+        sounds: vec![SoundName::StageStart],
+        ..FrameMessage::default()
+    });
+    client.handle_message(&text(&frame));
+    let mirror = client.mirror().expect("mirror");
+    assert_eq!(mirror.frames(), 1);
+    assert_eq!(mirror.frame_mirror().sounds, vec![SoundName::StageStart]);
+
+    let result = LanResult {
+        stage_name: String::from("4"),
+        scores: vec![1200, 300],
+        cleared: false,
+    };
+    client.handle_message(&text(&PeerWire::end(result.clone())));
+    assert!(!client.state().playing);
+    assert_eq!(client.state().last_result, Some(result));
+    assert_eq!(client.state().room, Some(guest_room));
+    assert_eq!(client.state().role, Some(Role::Guest));
+    assert!(client.mirror().is_none());
+}
+
+#[test]
+fn test_host_stops_battle_when_guest_leaves() {
+    let mut client = opened();
+    room_message(&mut client, 2, false);
+    client.state.playing = true;
+    room_message(&mut client, 1, false);
+    assert!(!client.state().playing);
+    assert_eq!(client.state().notice.as_deref(), Some("Ⅱp left the battle"));
+    assert_eq!(
+        client.state().room.as_ref().map(|room| room.players),
+        Some(1)
+    );
+}
+
+#[test]
+fn test_guest_resets_when_room_closes() {
+    let mut client = opened();
+    let guest_room = RoomInfo {
+        id: 7,
+        name: String::from("room 7"),
+        stage: String::from("3"),
+        players: 2,
+        playing: false,
+    };
+    client.handle_message(&text(&ServerMessage::Room {
+        room: guest_room,
+        role: Role::Guest,
+    }));
+    client.handle_message(&text(&PeerWire::start("3")));
+    assert!(client.mirror().is_some());
+
+    client.handle_message(&text(&ServerMessage::RoomClosed));
+    assert!(client.state().room.is_none());
+    assert!(client.state().role.is_none());
+    assert!(!client.state().playing);
+    assert_eq!(
+        client.state().notice.as_deref(),
+        Some("Ⅰp left, room closed")
+    );
+    assert!(client.mirror().is_none());
+}
+
+#[test]
 fn test_peer_routing() {
     let mut client = opened();
     let input = PeerWire {

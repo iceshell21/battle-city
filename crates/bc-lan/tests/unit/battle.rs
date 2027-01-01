@@ -2,7 +2,7 @@ use super::*;
 use crate::input::InputSample;
 use bc_core::map::TerrainMap;
 use bc_core::systems::input::{InputState, KeyCode};
-use bc_core::types::Direction;
+use bc_core::types::{Direction, TankLevel, TankSide};
 
 fn controls() -> PlayerControls {
     PlayerControls::new(
@@ -524,6 +524,69 @@ fn test_latest_wins_input() {
     let update = render.frame(&mut mirror, true);
     assert!(update.scene_rendered);
     assert_eq!(render.rendered_frames(), 1);
+}
+
+#[test]
+fn test_remote_input_drives_second_player_tank() {
+    let mut playing = stage("1");
+    playing.bots = vec![TankLevel::Basic];
+    let mut battle = HostBattle::new(vec![playing], "1", controls(), 1);
+    let mut audio = RecordingAudio::default();
+    for _ in 0..2000 {
+        if battle
+            .session()
+            .scene
+            .as_ref()
+            .is_some_and(|scene| scene.controllable(1))
+        {
+            break;
+        }
+        battle.step(&mut audio);
+    }
+    assert!(battle
+        .session()
+        .scene
+        .as_ref()
+        .is_some_and(|scene| scene.controllable(1)));
+    let scene = battle.session().scene.as_ref().expect("scene");
+    let p2 = scene
+        .world
+        .tanks
+        .iter()
+        .find(|tank| tank.side == TankSide::Player && tank.color == TankColor::Green)
+        .expect("green 2P tank");
+    let p2_id = p2.id;
+    let y0 = p2.y;
+
+    for _ in 0..30 {
+        battle.input_mut().apply_remote(&InputSample {
+            direction: Some(Direction::Up),
+            fire_held: false,
+            fire_pressed: false,
+        });
+        battle.step(&mut audio);
+    }
+    let scene = battle.session().scene.as_ref().expect("scene");
+    let p2 = scene
+        .world
+        .tanks
+        .iter()
+        .find(|tank| tank.id == p2_id)
+        .expect("green 2P tank");
+    assert!(p2.y < y0, "remote up should move the green tank up");
+
+    battle.input_mut().apply_remote(&InputSample {
+        direction: None,
+        fire_held: false,
+        fire_pressed: true,
+    });
+    battle.step(&mut audio);
+    let scene = battle.session().scene.as_ref().expect("scene");
+    assert!(scene
+        .world
+        .bullets
+        .iter()
+        .any(|bullet| bullet.tank_id == p2_id));
 }
 
 #[test]

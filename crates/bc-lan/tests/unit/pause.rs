@@ -16,6 +16,21 @@ fn test_next_paused_by() {
 }
 
 #[test]
+fn test_resolves_pause_owner_by_requester() {
+    assert_eq!(next_paused_by(None, Role::Guest, true), Some(Role::Guest));
+    assert_eq!(
+        next_paused_by(Some(Role::Guest), Role::Host, false),
+        Some(Role::Guest)
+    );
+    assert_eq!(
+        next_paused_by(Some(Role::Guest), Role::Host, true),
+        Some(Role::Guest)
+    );
+    assert_eq!(next_paused_by(Some(Role::Guest), Role::Guest, false), None);
+    assert_eq!(next_paused_by(None, Role::Host, false), None);
+}
+
+#[test]
 fn test_host_pause_pipeline() {
     let mut host = HostPause::default();
     assert_eq!(host.request(PauseRequest::Toggle), Some(Some(Role::Host)));
