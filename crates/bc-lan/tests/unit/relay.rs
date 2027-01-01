@@ -387,6 +387,30 @@ fn test_share_address() {
     );
 }
 
+#[test]
+fn test_orders_lan_address_candidates() {
+    let discovered = [
+        Ipv4Addr::new(127, 0, 0, 1),
+        Ipv4Addr::new(100, 96, 1, 2),
+        Ipv4Addr::new(10, 0, 0, 5),
+        Ipv4Addr::new(172, 20, 0, 1),
+        Ipv4Addr::new(192, 168, 31, 218),
+    ];
+    let candidates: Vec<Ipv4Addr> = discovered
+        .into_iter()
+        .filter(|address| !address.is_loopback())
+        .collect();
+    assert_eq!(
+        lan_addresses(&candidates),
+        vec![
+            Ipv4Addr::new(192, 168, 31, 218),
+            Ipv4Addr::new(10, 0, 0, 5),
+            Ipv4Addr::new(172, 20, 0, 1),
+            Ipv4Addr::new(100, 96, 1, 2),
+        ]
+    );
+}
+
 fn bind_test_relay() -> LanRelay {
     LanRelay::bind(&RelayConfig {
         host: String::from("127.0.0.1"),
