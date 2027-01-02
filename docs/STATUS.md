@@ -772,17 +772,17 @@ Implementation status by task and milestone.
 | TASK-J-69 | M6 Behavioral contracts | Guest client message handling | done |
 | TASK-J-70 | M6 Behavioral contracts | Host notices a guest leaving mid-game | done |
 | TASK-J-71 | M6 Behavioral contracts | Guest handles room closure | done |
-| TASK-J-73 | M6 Behavioral contracts | Entry curtain sequence | todo |
-| TASK-J-74 | M6 Behavioral contracts | Stage clear carries level and score, costs no life | todo |
-| TASK-J-75 | M6 Behavioral contracts | Final stage ends the game as cleared | todo |
-| TASK-J-76 | M6 Behavioral contracts | Eagle destruction path | todo |
-| TASK-J-77 | M6 Behavioral contracts | Statistics reveal sequence | todo |
-| TASK-J-78 | M6 Behavioral contracts | Spawn flicker timing | todo |
-| TASK-J-79 | M6 Behavioral contracts | Bot spawn points cycle middle -> right -> left, max 4 alive | todo |
-| TASK-J-80 | M6 Behavioral contracts | Bot spawn interval formula | todo |
-| TASK-J-81 | M6 Behavioral contracts | Last life still spawning is not a loss | todo |
-| TASK-J-82 | M6 Behavioral contracts | Two-player life borrowing | todo |
-| TASK-J-83 | M6 Behavioral contracts | Snow sliding inside a real session | todo |
+| TASK-J-73 | M6 Behavioral contracts | Entry curtain sequence | done |
+| TASK-J-74 | M6 Behavioral contracts | Stage clear carries level and score, costs no life | done |
+| TASK-J-75 | M6 Behavioral contracts | Final stage ends the game as cleared | done |
+| TASK-J-76 | M6 Behavioral contracts | Eagle destruction path | done |
+| TASK-J-77 | M6 Behavioral contracts | Statistics reveal sequence | done |
+| TASK-J-78 | M6 Behavioral contracts | Spawn flicker timing | done |
+| TASK-J-79 | M6 Behavioral contracts | Bot spawn points cycle middle -> right -> left, max 4 alive | done |
+| TASK-J-80 | M6 Behavioral contracts | Bot spawn interval formula | done |
+| TASK-J-81 | M6 Behavioral contracts | Last life still spawning is not a loss | done |
+| TASK-J-82 | M6 Behavioral contracts | Two-player life borrowing | done |
+| TASK-J-83 | M6 Behavioral contracts | Snow sliding inside a real session | done |
 | TASK-J-90 | M6 Behavioral contracts | Bot breaks out when walled in | todo |
 | TASK-J-91 | M6 Behavioral contracts | Bot switches goal to the eagle over time | todo |
 | TASK-J-92 | M6 Behavioral contracts | Bot turns to a nearby side player and fires | todo |
